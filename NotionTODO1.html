@@ -2547,10 +2547,21 @@
   </div>
   <div class="week-nav" id="weekNav"></div>
   <div class="cal-view-switch" id="calViewSwitch">
+    <!-- 天気ボタン：今日（15時以降は明日）の天気アイコン＋外干しの可否だけ。押すと詳細がふわっと出る -->
+    <button id="wxChip" class="wx-chip" onclick="wxPopOpen()" aria-label="天気と洗濯"><span class="wx-chip-ico">☀️</span><span class="wx-chip-mk">…</span></button>
     <button id="cvs-day" class="cvs-btn active" onclick="setSchedView('day')">日</button>
     <button id="cvs-week" class="cvs-btn" onclick="setSchedView('week')">週</button>
     <button id="cvs-month" class="cvs-btn" onclick="setSchedView('month')">月</button>
     <button id="cvs-loc" class="cvs-btn cvs-loc" onclick="attQuickLocation()" title="いまの場所を出社場所として記録">📍場所</button>
+  </div>
+</div>
+
+<!-- 天気 & 洗濯の詳細（天気ボタンから開くポップアップ。外側か✕で閉じる。Open-Meteo 使用・APIキー不要） -->
+<div id="wxPop" class="wx-pop" aria-hidden="true">
+  <div class="wx-pop-bg" onclick="wxPopClose()"></div>
+  <div class="wx-pop-card" role="dialog" aria-label="天気と洗濯">
+    <button class="wx-pop-x" onclick="wxPopClose()" aria-label="閉じる">✕</button>
+    <div id="weatherPanel" class="wx-panel" style="display:none;"></div>
   </div>
 </div>
 
@@ -3067,8 +3078,6 @@
   <!-- 終日エリア（スティッキー固定） -->
   <div id="alldaySticky" style="position:sticky;top:0;z-index:50;background:#fff;"></div>
   <div class="timeline-scroll" id="timelineScroll">
-    <!-- 天気 & 洗濯パネル（Open-Meteo 使用・APIキー不要） -->
-    <div id="weatherPanel" class="wx-panel" style="display:none;"></div>
     <div id="calView" style="display:none;"></div>
     <div class="timeline" id="timeline">
       <div class="timeline-line"></div>
@@ -22865,7 +22874,7 @@
         + '</div>';
     }
 
-    function wxCollapsed(){ try { return localStorage.getItem('wxCollapsed') === '1'; } catch(e){ return false; } }
+    function wxCollapsed(){ return false; }   // 以前の折りたたみ表示は、天気ボタン（日/週/月の左）に置き換えた
     function wxToggleCollapse(){ try { localStorage.setItem('wxCollapsed', wxCollapsed()?'0':'1'); } catch(e){} wxPaint(); }
     window.wxToggleCollapse = wxToggleCollapse;
 
@@ -23053,7 +23062,7 @@
       if (cfg.notify) bell += '<button class="wx-bell' + (cfg.eve !== false ? ' on' : '') + '" onclick="wxToggleEve()" title="夜の通知（明日の洗濯）" style="' + (cfg.eve !== false ? '' : 'opacity:.4;') + '">🌙</button>';
       var header = ''
         + '<div class="wx-top">'
-        +   '<div class="wx-title" onclick="wxToggleCollapse()">' + (collapsed?'▸':'▾') + ' 🧺 天気 &amp; 洗濯</div>'
+        +   '<div class="wx-title">🧺 天気 &amp; 洗濯</div>'
         +   '<div class="wx-top-r">' + bell + '<button class="wx-refresh" onclick="wxRefresh()" title="更新">↻</button></div>'
         + '</div>'
         + wxPushStatusHTML(cfg);
@@ -23103,7 +23112,37 @@
     function wxPaint(){
       var el = document.getElementById('weatherPanel'); if (!el) return;
       var h = wxCacheGet() || wxCacheGet(true); if (h) el.innerHTML = wxRenderDays(h.days);
+      wxUpdateChip(h && h.days);
     }
+    // 天気ボタン：家の天気アイコン＋外干しの可否（◎○△✕）だけ。15時までは今日、それ以降は明日
+    function wxUpdateChip(days){
+      var b = document.getElementById('wxChip'); if (!b) return;
+      if (!days || !days.length){ b.innerHTML = '<span class="wx-chip-ico">☀️</span><span class="wx-chip-mk" style="color:#a7a4b6">…</span>'; return; }
+      var idx = (new Date().getHours() < 15 || !days[1]) ? 0 : 1;
+      var d = days[idx], info = wxInfo(d.code), mk = wxLaundryMark(d.score);
+      b.title = (idx ? '明日 ' : '今日 ') + info[1] + '・' + mk.word;
+      b.innerHTML = '<span class="wx-chip-ico">' + info[0] + '</span><span class="wx-chip-mk" style="color:' + mk.color + '">' + mk.mark + '</span>';
+      try { if (window.simpleIconsConvert) window.simpleIconsConvert(b); } catch(e){}
+    }
+    function wxPopOpen(){
+      var pop = document.getElementById('wxPop'), chip = document.getElementById('wxChip'); if (!pop) return;
+      var card = pop.querySelector('.wx-pop-card');
+      if (chip && card){
+        var r = chip.getBoundingClientRect();
+        card.style.top = Math.round(r.bottom + 8) + 'px';
+        card.style.transformOrigin = Math.round(r.left + r.width / 2 - 10) + 'px 0px';   // ボタンの位置からふわっと広がる
+      }
+      pop.classList.remove('closing'); pop.classList.add('open'); pop.setAttribute('aria-hidden', 'false');
+      renderWeatherPanel();
+    }
+    function wxPopClose(){
+      var pop = document.getElementById('wxPop'); if (!pop || !pop.classList.contains('open')) return;
+      pop.classList.add('closing');
+      setTimeout(function(){ pop.classList.remove('open', 'closing'); pop.setAttribute('aria-hidden', 'true'); }, 180);
+    }
+    window.wxPopOpen = wxPopOpen;
+    window.wxPopClose = wxPopClose;
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') wxPopClose(); });
 
     function renderWeatherPanel(){
       var el = document.getElementById('weatherPanel');
@@ -23112,7 +23151,7 @@
       el.style.display = 'block';
       if (cfg.lat == null || cfg.lon == null){ el.innerHTML = wxHtmlNeedLocation(); return; }
       var cached = wxCacheGet() || wxCacheGet(true);
-      if (cached){ el.innerHTML = wxRenderDays(cached.days); }
+      if (cached){ el.innerHTML = wxRenderDays(cached.days); wxUpdateChip(cached.days); }
       else { el.innerHTML = '<div class="wx-loading">☀️ 天気を読み込み中…</div>'; }
       // 家の予報
       wxEnsureForecast(false).then(function(days){
@@ -23480,6 +23519,19 @@
     // ---- スタイル注入 ----
     var css = ''
     + '.wx-panel{margin:10px 12px 4px;font-family:inherit;}'
+    + '.wx-chip{flex:none;display:inline-flex;align-items:center;gap:3px;font-family:inherit;background:#fff;border:1px solid #e7e4f2;border-radius:9px;padding:0 9px;height:30px;cursor:pointer;-webkit-tap-highlight-color:transparent;}'
+    + '.wx-chip:active{transform:scale(.94);}'
+    + '.wx-chip-ico{font-size:16px;line-height:1;display:inline-flex;}.wx-chip-ico svg{width:18px;height:18px;}'
+    + '.wx-chip-mk{font-size:14px;font-weight:900;line-height:1;}'
+    + '.wx-pop{position:fixed;inset:0;z-index:10040;display:none;}.wx-pop.open{display:block;}'
+    + '.wx-pop-bg{position:absolute;inset:0;background:rgba(20,16,40,.22);animation:wxBgIn .25s ease both;}'
+    + '.wx-pop-card{position:absolute;left:10px;right:10px;top:120px;max-height:min(68vh,calc(100vh - 190px));overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(40,30,90,.22);padding:6px 0 10px;animation:wxPopIn .42s cubic-bezier(.34,1.56,.64,1) both;}'
+    + '.wx-pop.closing .wx-pop-card{animation:wxPopOut .18s ease-in both;}.wx-pop.closing .wx-pop-bg{animation:wxBgOut .18s ease-in both;}'
+    + '.wx-pop-x{position:absolute;top:8px;right:8px;z-index:2;width:32px;height:32px;border:none;border-radius:50%;background:#f2f1f7;color:#6b6880;font-size:15px;font-weight:700;cursor:pointer;}'
+    + '.wx-pop .wx-top-r{margin-right:40px;}'
+    + '@keyframes wxPopIn{0%{opacity:0;transform:scale(.25);}60%{opacity:1;}100%{opacity:1;transform:scale(1);}}'
+    + '@keyframes wxPopOut{to{opacity:0;transform:scale(.6);}}'
+    + '@keyframes wxBgIn{from{opacity:0;}}@keyframes wxBgOut{to{opacity:0;}}'
     + '.wx-loading{padding:18px;text-align:center;color:#8e8b9e;font-size:13px;background:#faf9fd;border:1px solid #efedf6;border-radius:16px;}'
     + '.wx-need{padding:16px;background:#faf9fd;border:1px solid #efedf6;border-radius:16px;text-align:center;}'
     + '.wx-need-t{font-size:14px;font-weight:800;color:#1c1c1e;margin-bottom:6px;}'
