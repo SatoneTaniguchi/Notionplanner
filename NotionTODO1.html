@@ -2476,6 +2476,13 @@
   .later-more-sheet button.on { background: var(--primary-soft); }
   .later-more-sheet .ic { width:22px; text-align:center; font-size:16px; }
   .later-more-sheet .tx { display:flex; flex-direction:column; font-size:14px; font-weight:600; }
+  /* 下部タブ：選択中＝紫、非選択＝薄いグレー。線の太さは1.8で統一 */
+  .bottom-nav-item { color: var(--text-3); }
+  .bottom-nav-item.active { color: var(--primary); }
+  .bottom-nav-item .nav-ico svg { stroke-width: 1.8; }
+  /* 閉じる×ボタン：見た目は小さいまま、押せる範囲を44px以上に広げる */
+  .modal-close, .chal-panel-close { position: relative; }
+  .modal-close::after, .chal-panel-close::after { content:''; position:absolute; inset:-6px; }
   .later-section-title { position: sticky; top: 0; z-index: 1; background: inherit; }
   .later-more-sheet small { font-size:11.5px; color: var(--text-2); font-weight:500; margin-top:1px; }
 </style>
@@ -24459,10 +24466,11 @@
 .gtd-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:11px;background:#fafafd;border:1px solid #eeecf6}
 .gtd-item .nm{flex:1;min-width:0;font-size:13.5px;color:#2d2b3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gtd-item .dt{font-size:11px;color:#8e8b9e;flex:none}
+.gtd-item.overdue .dt{color:#c1121f;background:#fdecec;border-radius:999px;padding:1px 7px;font-weight:700}
 .gtd-item .ico{width:20px;flex:none;color:#8e8b9e;display:flex;align-items:center}
 .gtd-item .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .gtd-item.due .dt{color:#e5484d;font-weight:700}
-.gtd-item.overdue{background:#fff5f5;border-color:#ffd9da}
+.gtd-item.overdue{background:#fff;border-color:#eeecf6}
 .gtd-empty{font-size:12px;color:#b3b0c2;padding:10px 2px}
 .gtd-chk{width:38px;height:38px;flex:none;border:none;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gtd-chk .cc{width:22px;height:22px;border-radius:50%;border:2px solid #c9c5d8;display:flex;align-items:center;justify-content:center;box-sizing:border-box;transition:background .15s,border-color .15s,transform .08s}
@@ -26667,9 +26675,8 @@
 .wt-head .cnt{margin-left:auto;font-size:11px;font-weight:700;color:#8e8b9e;background:#f3f2f8;border-radius:8px;padding:2px 8px}
 .wt-list{display:flex;flex-direction:column;gap:6px}
 .wt-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;background:#fafafd;border:1px solid #eeecf6;cursor:pointer}
-.wt-row.due-now{background:#fff1f0;border-color:#ffd2ce}
-.wt-row.due-soon{background:#fff6ec;border-color:#ffe1c0}
-.wt-row.overdue{background:#ffecea;border-color:#ffc4bd}
+/* 期限が近い・過ぎたカードも地は白のまま。状態は残り時間の小さなチップで示す（デザイン Phase 3） */
+.wt-row.due-now,.wt-row.due-soon,.wt-row.overdue{background:#fff;border-color:#eeecf6}
 .wt-check{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid #cfc9e0;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .wt-check:active{transform:scale(.9)}
 .wt-check svg{width:13px;height:13px;stroke:#12a150;stroke-width:3;fill:none;display:none}
@@ -26678,6 +26685,8 @@
 .wt-meta{font-size:11px;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .wt-count{font-weight:800}
 .wt-count.c-now{color:#e5484d}.wt-count.c-soon{color:#d9822b}.wt-count.c-ok{color:#12a150}.wt-count.c-over{color:#c1121f}
+.wt-count.c-over,.wt-count.c-now{background:#fdecec;border-radius:999px;padding:1px 8px;font-weight:700}
+.wt-count.c-soon{background:#fdf2e3;border-radius:999px;padding:1px 8px;font-weight:700}
 .wt-diff{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px}
 .wt-diff.d-easy{background:#eafaef;color:#12813f}
 .wt-diff.d-normal{background:#eef2ff;color:#3b4ba8}
@@ -27418,7 +27427,20 @@
     'arrow-right':'<path d="M4 12h15M13 6l6 6-6 6"/>',
     'send':'<path d="M21 3L10 14M21 3l-6.5 18-3.5-7.5L3.5 10 21 3z"/>',
     'image':'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5.5-5 4 3.5 3-2.5 4 4"/>',
-    'gear':'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.2" stroke-dasharray="3 2.6"/>'
+    'gear':'<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.2" stroke-dasharray="3 2.6"/>',
+    // 2026-12 追加（デザイン Phase 3：画面の部品に残っていた絵文字を線アイコンに）
+    'clipboard':'<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M8.5 11h7M8.5 15h5"/>',
+    'card':'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    'umbrella':'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/>',
+    'wind':'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/>',
+    'shirt':'<path d="M8 4l-4.5 3 2 4 2-1v10h9V10l2 1 2-4L16 4c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4z"/>',
+    'pants':'<path d="M7 3h10l1 18h-4l-2-11-2 11H6L7 3z"/>',
+    'shoe':'<path d="M3 17v-5l5-1 3 2 5 1.5 4.5 1.5V17H3z"/>',
+    'scarf':'<path d="M6 6c3 2 9 2 12 0M7 7v4c2 1.5 8 1.5 10 0V7M13 11v9h3v-9"/>',
+    'book':'<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
+    'ticket':'<path d="M3.5 7.5h17v3a2 2 0 0 0 0 3v3h-17v-3a2 2 0 0 0 0-3z"/><path d="M14 7.5v9" stroke-dasharray="2 2"/>',
+    'calculator':'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+    'ban':'<circle cx="12" cy="12" r="8.5"/><path d="M7 12h10"/>'
   };
 
   // 絵文字 → [アイコン名, 色(任意), 塗りつぶし(任意)]
@@ -27434,7 +27456,9 @@
     '⏸':['pause'], '⏹':['stop'], '📲':['phone'], '🚉':['train'], '🤖':['robot'], '➤':['send'], '🖼':['image'], '🏆':['trophy'],
     '🌱':['sprout'], '👜':['bag'], '💄':['sparkles'], '📭':['inbox'], '💧':['droplet'], '🛟':['lifebuoy'], '⭐':['star','#f5b301',1],
     '🌟':['star','#f5b301',1], '💫':['sparkles','#f5b301'], '🌅':['sunrise'], '💪':['thumbs-up'], '🏁':['flag'], '🚩':['flag'], '📨':['mail'],
-    '🌡':['thermometer'], '🏙':['city'], '🌙':['moon'], '🔎':['search'], '🪙':['coin'], '🫧':['bubbles'], '⚙':['gear'], '✎':['pencil']
+    '🌡':['thermometer'], '🏙':['city'], '🌙':['moon'], '🔎':['search'], '🪙':['coin'], '🫧':['bubbles'], '⚙':['gear'], '✎':['pencil'],
+    '📋':['clipboard'], '💳':['card'], '🌂':['umbrella'], '💨':['wind'], '👕':['shirt'], '🧥':['shirt'], '👖':['pants'], '👟':['shoe'],
+    '🧣':['scarf'], '📖':['book'], '🎟':['ticket'], '🎴':['ticket'], '🧮':['calculator'], '⛔':['ban'], '🥵':['thermometer','#e5484d'], '🥶':['thermometer','#3b82f6']
   };
 
   var keys = Object.keys(MAP).sort(function(a,b){ return b.length - a.length; });
