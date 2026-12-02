@@ -2533,7 +2533,8 @@
   .cvs-seg { flex:1; display:flex; gap:2px; background:#f4f1f1; border-radius:11px; padding:3px; height:34px; box-sizing:border-box; }
   .cvs-seg .cvs-btn { flex:1; max-width:none; height:28px; padding:0; background:transparent; color:#716b78; font-weight:700; font-size:13px; border-radius:8px; transition:background .15s, color .15s; }
   .cvs-seg .cvs-btn.active { background:#fff; color: var(--primary-ink); box-shadow:0 1px 3px rgba(42,39,48,.12), 0 0 0 .5px rgba(42,39,48,.05); }
-  .cvs-loc { flex:none; height:34px; padding:0 12px !important; border-radius:11px !important; }
+  .cvs-loc { flex:none; height:34px; padding:0 10px !important; border-radius:11px !important; max-width:92px !important; }
+  .cvs-seg { min-width:120px; }
   .wx-chip { height:34px !important; border-radius:11px !important; }
   .task-check { border-width:1.5px !important; }
   /* 入力シートの「・あとで」などの小見出しは、下のタブと同じことを言っているので出さない */
@@ -2545,6 +2546,17 @@
   /* 勤怠：見出しの横のチップ（残り○日）が長く、見出しが2行に折れていたので下の行へ */
   .att-card h3:has(#attTgtTag) { flex-wrap:wrap; row-gap:6px; }
   #attTgtTag { flex-basis:100%; width:max-content; max-width:max-content; margin-left:0 !important; }
+  /* 今日のTODOボタン（日/週/月の左）とポップアップ */
+  .tdy-chip { flex:none; display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 10px; border:1px solid #eee9ec; border-radius:11px; background:#fff; font-family:inherit; font-size:13px; font-weight:800; color: var(--text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; font-variant-numeric: tabular-nums; }
+  .tdy-chip svg { width:16px; height:16px; fill:none; stroke: var(--primary); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  .tdy-chip.all-done { color:#3e8c76; border-color:#c4e6d8; background:#e7f5ef; }
+  .tdy-chip.all-done svg { stroke:#3e8c76; }
+  .tdy-chip:active { transform:scale(.94); }
+  #tdyOverlay.as-pop { background: rgba(42,39,48,.22); overflow:hidden; animation: wxBgIn .25s ease both; }
+  #tdyOverlay.as-pop .tdy-wrap { position:absolute; left:10px; right:10px; top: var(--tdy-top, 110px); max-height: calc(100% - var(--tdy-top, 110px) - 12px); overflow:auto; -webkit-overflow-scrolling:touch;
+    background:#fbfaf8; border-radius:18px; box-shadow:0 14px 40px rgba(40,30,90,.22); padding:6px 14px 14px; box-sizing:border-box;
+    transform-origin: var(--tdy-org, 60px 0px); animation: wxPopIn .42s cubic-bezier(.34,1.56,.64,1) both; }
+  #tdyOverlay.as-pop .tdy-head { height:28px; }
 </style>
 
 <style id="palette-v2">
@@ -2595,6 +2607,8 @@
   <div class="cal-view-switch" id="calViewSwitch">
     <!-- 天気ボタン：今日（15時以降は明日）の天気アイコン＋外干しの可否だけ。押すと詳細がふわっと出る -->
     <button id="wxChip" class="wx-chip" onclick="wxPopOpen()" aria-label="天気と洗濯"><span class="wx-chip-ico">☀️</span><span class="wx-chip-mk">…</span></button>
+    <!-- 今日のTODO：完了数/件数だけ。押すと今日の一覧がふわっと出る（下のTODOタブの代わり） -->
+    <button id="tdyChip" class="tdy-chip" onclick="openTdyScreen()" aria-label="今日のTODO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.6 2.6L16 9.4"/></svg><span id="tdyChipTx">0/0</span></button>
     <!-- 日/週/月はひとまとまりの切り替え（iOSのセグメント風：選ばれた1つだけ白く浮く） -->
     <div class="cvs-seg">
       <button id="cvs-day" class="cvs-btn active" onclick="setSchedView('day')">日</button>
@@ -3371,7 +3385,7 @@
     </span>
     <span class="nav-label">スケジュール</span>
   </button>
-  <button class="bottom-nav-item" id="navTdy" onclick="openTdyScreen()">
+  <button class="bottom-nav-item" id="navTdy" onclick="openTdyScreen()" style="display:none" aria-hidden="true">
     <span class="nav-ico">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.6 2.6L16 9.4"/>
@@ -5650,6 +5664,7 @@
   // タイムラインの時刻表示：「09:00」と「9:30」が混ざらないよう、先頭の0を取る（表示だけ）
   function _tlHM(x) { return String(x == null ? '' : x).replace(/^0(\d):/, '$1:'); }
   function renderTimeline() {
+    try { setTimeout(updateTdyChip, 0); } catch (e) {}
     // 以前の終日エリアを削除
     document.querySelectorAll('.allday-area').forEach(el => el.remove());
     const _stickyEl = document.getElementById('alldaySticky');
@@ -15003,7 +15018,25 @@
       if (el) el.classList.remove('open');
     });
   }
-  function openTdyScreen() { navMoreClose(); closeAppOverlays('tdy'); const b = document.getElementById('tdyLaunch'); if (b) b.click(); navSetActive('navTdy'); syncNavHeight(); }
+  // 今日のTODO：以前は下のタブ（全画面）。今はスケジュールの「✓ 0/7」ボタンから、ボタンの位置にふわっと出るポップアップ
+  function openTdyScreen() {
+    navMoreClose(); closeAppOverlays('tdy');
+    const ov = document.getElementById('tdyOverlay'), chip = document.getElementById('tdyChip');
+    if (ov) {
+      ov.classList.add('as-pop');
+      const r = (chip && chip.offsetParent) ? chip.getBoundingClientRect() : null;
+      ov.style.setProperty('--tdy-top', (r ? Math.round(r.bottom + 8) : 110) + 'px');
+      ov.style.setProperty('--tdy-org', (r ? Math.round(r.left + r.width / 2 - 10) : 60) + 'px 0px');
+    }
+    const b = document.getElementById('tdyLaunch'); if (b) b.click();
+  }
+  // ボタンの「完了/件数」を今の状態に合わせる
+  function updateTdyChip() {
+    const tx = document.getElementById('tdyChipTx'); if (!tx || typeof window.tdyCount !== 'function') return;
+    const c = window.tdyCount(); tx.textContent = c.done + '/' + c.total;
+    const chip = document.getElementById('tdyChip'); if (chip) chip.classList.toggle('all-done', c.total > 0 && c.done >= c.total);
+  }
+  window.updateTdyChip = updateTdyChip;
   // タイマーは「もっと」メニューから開くので、ナビ上は日課を点灯させておく
   function openTimerScreen() { navMoreClose(); closeAppOverlays('timer'); const b = document.getElementById('mzLaunch'); if (b) b.click(); navSetActive('navRoutine'); syncNavHeight(); }
   // プロジェクトタブ: 全画面オーバーレイが開いていれば閉じてから切り替える
@@ -24115,6 +24148,7 @@
 
     var total=items.length, done=items.filter(function(t){return t['(A)done'];}).length;
     $('tdyDone').textContent=done; $('tdyTotal').textContent=total;
+    try{ if(window.updateTdyChip) window.updateTdyChip(); }catch(e){}
     // その日の見込み時間の合計を表示（(C)見込み/h を活用）
     try{
       var estMin=items.reduce(function(s,t){ var h=t&&t['(C)見込み/h']; return s + (h? Math.round(h*60):0); },0);
@@ -24175,11 +24209,15 @@
   }
 
   function open(){ selDate=new Date(); selDate.setHours(0,0,0,0); $('tdyOverlay').classList.add('open'); render(); }
+  // スケジュールの「✓ 0/7」ボタン用：今日の完了数と件数
+  window.tdyCount=function(){ try{ var d=new Date(); d.setHours(0,0,0,0); var it=dayItems(d); return { done: it.filter(function(t){return t['(A)done'];}).length, total: it.length }; }catch(e){ return {done:0,total:0}; } };
   function close(){ $('tdyOverlay').classList.remove('open'); }
 
   function init(){
     $('tdyLaunch').onclick=open;
     $('tdyClose').onclick=close;
+    // ポップアップのとき：カードの外（暗いところ）をタップで閉じる
+    $('tdyOverlay').addEventListener('click', function(e){ if(e.target===this && this.classList.contains('as-pop')) close(); });
     $('tdyPrev').onclick=function(){ selDate.setDate(selDate.getDate()-7); render(); };
     $('tdyNext').onclick=function(){ selDate.setDate(selDate.getDate()+7); render(); };
     $('tdyDays').addEventListener('click', onWeekClick);
