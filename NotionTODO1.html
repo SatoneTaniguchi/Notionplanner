@@ -5719,6 +5719,8 @@
   // --- 状態 ---
   let currentDate = new Date();
   let tasks = JSON.parse(localStorage.getItem('tasks') || '[]').map(migrateTask);
+  // 毎月・毎年・間隔の繰り返しに残った曜日データを掃除（表示が毎週扱いになって毎日のリストに出続けるのを防ぐ）
+  tasks.forEach(function(t){ try{ var rc=t && t._repeatConfig; if(rc && /^(monthly|yearly|interval)$/.test(rc.type||'') && Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length){ rc.daysOfWeek=[]; } }catch(e){} });
   let _scheduleLaterTasks = []; // 空き時間カードの「さらに表示」ポップアップ用
   let laterExpanded = false;
   let currentTab = 'later';
@@ -6149,7 +6151,7 @@
       const rc = t._repeatConfig || {};
       if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
       if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
-      if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0) {
+      if (_rcDowsOk(rc)) {
         return rc.daysOfWeek.includes(cur.getDay());
       }
       if (rc.type === 'monthly') return _rMatchMonthly(rc, cur);
@@ -6237,7 +6239,7 @@
         if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
         if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
         // 曜日指定があればその曜日のみ
-        if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0) {
+        if (_rcDowsOk(rc)) {
           return rc.daysOfWeek.includes(cur.getDay());
         }
         if (rc.type === 'monthly') return _rMatchMonthly(rc, cur);
@@ -7132,7 +7134,7 @@
     const rc = t._repeatConfig || {};
     if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
     if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
-    if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0) return rc.daysOfWeek.includes(cur.getDay());
+    if (_rcDowsOk(rc)) return rc.daysOfWeek.includes(cur.getDay());
     if (rc.type === 'monthly') return _rMatchMonthly(rc, cur);
     if (rc.type === 'yearly')  return _rMatchYearly(rc, cur);
     return true;
@@ -8849,7 +8851,7 @@
             end: endVal,
             time: rTime,
             allDay: rAllday,
-            daysOfWeek: repeatDaysOfWeek.slice().sort((a,b)=>a-b)
+            daysOfWeek: (repeatType === 'daily' || repeatType === 'weekly') ? repeatDaysOfWeek.slice().sort((a,b)=>a-b) : []
           };
           Object.assign(task._repeatConfig, repeatExtraCfg());
           task._allDay = rAllday;
@@ -8907,7 +8909,7 @@
           end:   (repeatDateLimitOn && repeatEndDate)   ? repeatEndDate.toDateString()   : null,
           time: rTime,
           allDay: rAllday,
-          daysOfWeek: repeatDaysOfWeek.slice().sort((a,b)=>a-b)
+          daysOfWeek: (repeatType === 'daily' || repeatType === 'weekly') ? repeatDaysOfWeek.slice().sort((a,b)=>a-b) : []
         };
         Object.assign(task._repeatConfig, repeatExtraCfg());
         task._allDay = rAllday;
@@ -11856,7 +11858,7 @@
     const rc = t._repeatConfig || {};
     if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
     if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
-    if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0) return rc.daysOfWeek.includes(cur.getDay());
+    if (_rcDowsOk(rc)) return rc.daysOfWeek.includes(cur.getDay());
     if (rc.type === 'monthly') return _rMatchMonthly(rc, cur);
     if (rc.type === 'yearly')  return _rMatchYearly(rc, cur);
     return true; // daily / 指定なし
@@ -12512,6 +12514,10 @@
     const target = (dom > dim) ? dim : dom; // 31日指定で短い月は末日に丸める
     return d.getDate() === target;
   }
+  // 曜日指定が有効か。毎月・毎年・間隔の繰り返しに残った古い曜日データ（週次から切り替えた名残）は無視する
+  function _rcDowsOk(rc) {
+    return !!(rc && Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0 && !/^(monthly|yearly|interval)$/.test(rc.type || ''));
+  }
   function _rMatchMonthly(rc, d) {
     if (rc.monthlyMode === 'weekday' && rc.nthDow != null && rc.nthWeek != null) {
       if (d.getDay() !== rc.nthDow) return false;
@@ -12613,7 +12619,7 @@
       if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (d < rs) return false; }
       if (rc.end)   { const re = new Date(rc.end);   re.setHours(0,0,0,0); if (d > re) return false; }
       // 曜日指定優先
-      if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length > 0) {
+      if (_rcDowsOk(rc)) {
         return rc.daysOfWeek.includes(d.getDay());
       }
       // 頻度に応じた判定
@@ -12973,7 +12979,7 @@
     const rc = task && task._repeatConfig;
     const wd = ['日','月','火','水','木','金','土'];
     if (rc) {
-      if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length) {
+      if (_rcDowsOk(rc)) {
         return '毎週 ' + rc.daysOfWeek.slice().sort().map(d => wd[d]).join('・');
       }
       switch (rc.type) {
@@ -13225,7 +13231,7 @@
     if (!task) return false;
     const rc = task._repeatConfig;
     if (rc) {
-      if (Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length) return rc.daysOfWeek.length === 7; // 全曜日なら実質毎日
+      if (_rcDowsOk(rc)) return rc.daysOfWeek.length === 7; // 全曜日なら実質毎日
       return rc.type === 'daily';
     }
     const ov = (typeof getHabitFreqOverride === 'function') ? getHabitFreqOverride(task.id) : null;
@@ -15054,7 +15060,7 @@
     // 次の定期タスク（1行だけ）
     for (let k = 1; k <= 31; k++){
       const d = new Date(today); d.setDate(d.getDate() + k);
-      const ns = reps.filter(t => repeatTemplateOccursOn(t, d) && !(((t._repeatConfig||{}).daysOfWeek||[]).length) && (t._repeatConfig||{}).type !== 'daily').map(t => t.name);
+      const ns = reps.filter(t => repeatTemplateOccursOn(t, d) && !_rcDowsOk(t._repeatConfig||{}) && (t._repeatConfig||{}).type !== 'daily').map(t => t.name);
       if (ns.length){ html += '<div class="rt-next">次の定期タスク：<b>' + (k === 1 ? '明日' : (d.getMonth()+1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）') + '</b> ' + ns.map(esc).join('・') + '</div>'; break; }
     }
     return html;
@@ -24235,6 +24241,8 @@
     return null;
   }
   function repeatOccursOn(t,d){
+    // 本体（タイムライン）と同じ判定を使う。毎月・毎年がここで毎日扱いになっていたのを修正
+    if(typeof window.repeatTemplateOccursOn==='function'){ try{ return window.repeatTemplateOccursOn(t,d); }catch(e){} }
     var rc=t._repeatConfig||{}; var cur=new Date(d.toDateString());
     if(rc.start){var rs=new Date(rc.start);rs.setHours(0,0,0,0);if(cur<rs)return false;}
     if(rc.end){var re=new Date(rc.end);re.setHours(23,59,59,999);if(cur>re)return false;}
