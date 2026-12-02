@@ -136,18 +136,6 @@
 
   .icon-btn:active { background: #d1d1d6; }
 
-  .today-btn {
-    background: #1c1c1e;
-    color: white;
-    border: none;
-    border-radius: 16px;
-    padding: 6px 13px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-  }
-
   /* 週表示 */
   /* 日付バー：左右にスクロール（スワイプ）で前後の週へ移動 */
   .week-nav {
@@ -202,11 +190,6 @@
   }
 
   /* 選択中の日 = 黒の塗りつぶし（今まさに表示している日） */
-  .week-day.selected .week-day-num {
-    background: #1c1c1e;
-    color: white;
-    font-weight: 600;
-  }
 
   /* 今日 = オレンジのリング（塗りつぶさず枠で示す。選択日と区別） */
   .week-day.today .week-day-num {
@@ -215,12 +198,6 @@
   }
 
   /* 今日かつ選択中 = 黒塗り＋オレンジのリング */
-  .week-day.today.selected .week-day-num {
-    background: #1c1c1e;
-    color: white;
-    font-weight: 600;
-    box-shadow: inset 0 0 0 2px #ff9500;
-  }
 
   .week-day.sunday .week-day-label { color: #ff3b30; }
   .week-day.saturday .week-day-label { color: #007aff; }
@@ -305,14 +282,13 @@
   .rep-ic { width: 20px; flex: none; color: #00a8a8; display: flex; align-items: center; }
   .rep-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .rep-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .rep-name { font-size: 13.5px; font-weight: 600; color: #2d2b3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rep-avg { font-size: 11.5px; font-weight: 700; color: #00a8a8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rep-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
   .rep-chip { font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 2px 8px; background: #efedfa; color: #6c5ce7; }
   .rep-chip.t { background: #e8f6f6; color: #0a9396; }
   .rep-chip.e { background: #eee; color: #888; }
   .rep-sub { font-size: 13px; font-weight: 800; color: #6c5ce7; padding: 10px 6px 4px; display: flex; align-items: center; gap: 6px; }
-  .rep-name { white-space: normal !important; font-size: 15px !important; }
+  .rep-name { font-size: 15px !important; font-weight: 600; color: #2d2b3a; overflow: hidden; text-overflow: ellipsis; white-space: normal !important; }
   .rep-avg.over { color: #ff9500; }
   .rep-avg.none { color: #c9c5d8; font-weight: 500; }
   .rep-avg .n { font-weight: 500; color: #a8a5b8; font-size: 10.5px; }
@@ -692,7 +668,6 @@
     touch-action: pan-y;
   }
   .later-swipe.swiping { background: #e5484d; }
-  .later-swipe .later-item { touch-action: pan-y; }
   .later-swipe:last-child .later-item { border-bottom: none; }
   .later-swipe-bg {
     position: absolute;
@@ -713,7 +688,7 @@
   /* しきい値を超えたら「離せば削除」と分かるように濃くする */
   .later-swipe.will-delete { background: #c9333a; }
   .later-swipe.will-delete .later-swipe-bg { transform: scale(1.06); }
-  .later-swipe .later-item {
+  .later-swipe .later-item { touch-action: pan-y;
     position: relative;
     background: #fff;
     padding-left: 2px;
@@ -721,7 +696,6 @@
     will-change: transform;
   }
   .later-swipe.animating .later-item { transition: transform .18s ease; }
-  .later-item.dragging-item { opacity: 0.4; }
 
   .later-item-icon {
     width: 32px;
@@ -779,13 +753,6 @@
     border-radius: 8px;
     z-index: 1001;
     pointer-events: none;
-  }
-
-  .duration-scroll-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    margin: 0 -4px;
-    padding: 0 4px;
   }
   .duration-scroll-wrap::-webkit-scrollbar { display: none; }
 
@@ -862,32 +829,12 @@
     z-index: 2;
     pointer-events: none;
   }
-  .drum-body::before { top: 0; background: linear-gradient(to bottom, white, transparent); }
   .drum-body::after  { bottom: 0; background: linear-gradient(to top, white, transparent); }
 
-  .drum-body::before {
+  .drum-body::before { top: 0; background: linear-gradient(to bottom, white, transparent);
     box-shadow: none;
   }
-
-  .drum-col {
-    flex: 1;
-    height: 220px;
-    overflow-y: scroll;
-    scroll-snap-type: y mandatory;
-    -webkit-overflow-scrolling: touch;
-    text-align: center;
-  }
   .drum-col::-webkit-scrollbar { display: none; }
-
-  .drum-item {
-    height: 44px;
-    line-height: 44px;
-    font-size: 22px;
-    font-weight: 400;
-    color: #1c1c1e;
-    scroll-snap-align: center;
-    cursor: pointer;
-  }
 
   .drum-unit {
     width: 50px;
@@ -1036,25 +983,6 @@
   }
 
   /* FABボタン */
-  .fab {
-    position: fixed;
-    bottom: 120px;
-    right: 20px;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: #1c1c1e;
-    color: white;
-    border: none;
-    font-size: 28px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-    z-index: 100;
-    transition: transform 0.1s;
-  }
 
   .fab:active { transform: scale(0.95); }
 
@@ -1085,12 +1013,6 @@
     to { transform: translateY(0); }
   }
 
-  .modal-header {
-    background: #1c1c1e;
-    border-radius: 20px 20px 0 0;
-    padding: 8px 20px 16px;
-  }
-
   /* スワイプで閉じるためのつまみ */
   .modal-grabber {
     width: 40px;
@@ -1106,20 +1028,6 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 16px;
-  }
-
-  .modal-close {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #3a3a3c;
-    border: none;
-    color: #ebebf5;
-    font-size: 16px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .modal-ai {
@@ -1163,33 +1071,10 @@
   .modal-del svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .modal-del:active { transform: scale(0.88); background: rgba(229,72,77,0.28); }
 
-  .modal-save {
-    background: #3a3a3c;
-    border: none;
-    color: #ebebf5;
-    padding: 8px 20px;
-    border-radius: 20px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-  }
-
   .modal-task-input-row {
     display: flex;
     align-items: center;
     gap: 12px;
-  }
-
-  .modal-checkbox {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: #3a3a3c;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
   }
 
   .modal-input-block { flex: 1; }
@@ -1200,29 +1085,7 @@
     margin-bottom: 4px;
   }
 
-  .modal-task-input {
-    background: none;
-    border: none;
-    border-bottom: 1px solid #3a3a3c;
-    color: white;
-    font-size: 20px;
-    font-family: inherit;
-    width: 100%;
-    padding-bottom: 4px;
-    outline: none;
-  }
-
-  .modal-task-input::placeholder { color: #48484a; }
-
   /* タブ */
-  .modal-tabs {
-    display: flex;
-    gap: 4px;
-    margin-top: 16px;
-    background: #3a3a3c;
-    border-radius: 12px;
-    padding: 3px;
-  }
 
   .modal-tab {
     flex: 1;
@@ -1236,12 +1099,6 @@
     cursor: pointer;
     font-family: inherit;
     transition: all 0.2s;
-  }
-
-  .modal-tab.active {
-    background: white;
-    color: #1c1c1e;
-    font-weight: 600;
   }
 
   /* モーダルボディ */
@@ -1332,12 +1189,6 @@
     cursor: pointer;
     font-family: inherit;
     transition: all 0.15s;
-  }
-
-  .duration-btn.selected {
-    background: #1c1c1e;
-    color: white;
-    border-color: #1c1c1e;
   }
 
   /* 時間指定パネル */
@@ -1600,15 +1451,22 @@
     padding: 0; overflow: hidden; position: relative; height: 180px;
   }
   .drum-col {
-    flex: 1; overflow: hidden; position: relative;
-    height: 180px; cursor: ns-resize;
+    flex: 1;
+    height: 180px;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    text-align: center; overflow: hidden; position: relative; cursor: ns-resize;
   }
   .drum-col-inner {
     position: relative; transition: transform 0.15s ease;
   }
   .drum-item {
-    height: 36px; display: flex; align-items: center; justify-content: center;
+    height: 36px;
+    line-height: 44px;
     font-size: 20px; font-weight: 500; color: #1c1c1e;
+    scroll-snap-align: center;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
     user-select: none; -webkit-user-select: none;
   }
   .drum-item.dim { color: #c7c7cc; font-size: 17px; }
@@ -2193,11 +2051,6 @@
     background: #eef4fe; border: 1px solid #d7e6fb; border-radius: 12px; padding: 12px 18px; min-height: 44px; cursor: pointer; touch-action: manipulation;
   }
   .cn-snooze:active { transform: scale(.97); }
-  .routine-view-toggle {
-    display: flex; gap: 4px; background: #efedfa; border-radius: 13px;
-    padding: 3px; margin-bottom: 8px;
-    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  }
   .routine-view-toggle::-webkit-scrollbar { display: none; }
   .routine-screen > * { flex-shrink: 0; }
   .rv-hint { font-size: 12px; line-height: 1.5; color: #6b6880; background: #fff; border-radius: 10px; padding: 8px 11px; margin: 0 0 10px; }
@@ -2216,20 +2069,21 @@
   .rt-prog { font-size: 13px; color: #8e8b9e; } .rt-prog b { font-size: 18px; color: #6c5ce7; }
   .rt-bar { height: 6px; border-radius: 6px; background: #e6e3f3; margin: 0 4px 12px; overflow: hidden; }
   .rt-bar i { display: block; height: 100%; background: linear-gradient(90deg,#8e7cf0,#6c5ce7); border-radius: 6px; transition: width .3s; }
-  .rt-item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(80,70,140,.06); }
   .rt-item.done { opacity: .5; } .rt-item.done .rt-name { text-decoration: line-through; }
-  .rt-chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--c); background: #fff; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; padding: 0; }
   .rt-item.done .rt-chk { background: var(--c); }
   .rt-name { font-size: 15.5px; font-weight: 700; color: #2d2b3a; line-height: 1.35; word-break: break-word; }
   .rt-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; }
   .rt-tag { font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 2px 8px; }
   .rt-sec { font-size: 13px; font-weight: 800; color: #5a5768; padding: 18px 4px 8px; }
-  .rt-item { cursor: pointer; }
-  .rt-chk { display: inline-flex; align-items: center; justify-content: center; }
+  .rt-item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(80,70,140,.06); cursor: pointer; }
+  .rt-chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--c); background: #fff; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .rt-next { margin-top: 14px; font-size: 13px; color: #6b6880; padding: 10px 12px; background: #fff; border-radius: 12px; }
   .rt-next b { color: #6c5ce7; }
   .rt-secsub { font-size: 11.5px; color: #a8a5b8; font-weight: 600; margin-left: 8px; }
-  .routine-view-toggle { min-height: 40px; }
+  .routine-view-toggle {
+    display: flex; gap: 4px; background: #efedfa; border-radius: 13px;
+    padding: 3px; margin-bottom: 8px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 40px; }
   /* 集約コントロールバー */
   .r-ctrlbar {
     display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
@@ -2407,20 +2261,87 @@
   .weekday-picker button.sun.on { background:#6c5ce7; }
 
   /* ===== アクセント統一: TODOの黒い操作・ハイライトを紫に ===== */
-  .today-btn { background: #6c5ce7; }
-  .fab { background: #6c5ce7; box-shadow: 0 4px 16px rgba(108,92,231,0.35); }
-  .week-day.selected .week-day-num { background: #6c5ce7; }
-  .week-day.today.selected .week-day-num { background: #6c5ce7; }
+  .today-btn { background: #6c5ce7;
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit; }
+  .fab {
+    position: fixed;
+    bottom: 120px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%; background: #6c5ce7;
+    color: white;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center; box-shadow: 0 4px 16px rgba(108,92,231,0.35);
+    z-index: 100;
+    transition: transform 0.1s; }
+  .week-day.selected .week-day-num { background: #6c5ce7;
+    color: white;
+    font-weight: 600; }
+  .week-day.today.selected .week-day-num { background: #6c5ce7;
+    color: white;
+    font-weight: 600;
+    box-shadow: inset 0 0 0 2px #ff9500; }
 
   /* ===== タスク追加モーダル: 白ベース＋紫アクセントに統一 ===== */
-  .modal-header { background: #fff; box-shadow: inset 0 -1px 0 #ededed; }
-  .modal-close { background: #f2f2f7; color: #1c1c1e; }
-  .modal-save { background: #6c5ce7; color: #fff; }
-  .modal-checkbox { background: #f2f2f7; }
-  .modal-task-input { color: #1c1c1e; border-bottom-color: #e5e5ea; }
+  .modal-header { background: #fff;
+    border-radius: 20px 20px 0 0;
+    padding: 8px 20px 16px; box-shadow: inset 0 -1px 0 #ededed; }
+  .modal-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%; background: #f2f2f7;
+    border: none; color: #1c1c1e;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center; }
+  .modal-save { background: #6c5ce7;
+    border: none; color: #fff;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit; }
+  .modal-checkbox {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px; background: #f2f2f7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0; }
+  .modal-task-input {
+    background: none;
+    border: none;
+    border-bottom: 1px solid #3a3a3c; color: #1c1c1e;
+    font-size: 20px;
+    font-family: inherit;
+    width: 100%;
+    padding-bottom: 4px;
+    outline: none; border-bottom-color: #e5e5ea; }
   .modal-task-input::placeholder { color: #c7c7cc; }
-  .modal-tabs { background: #f2f2f7; }
-  .modal-tab.active { background: #fff; color: #6c5ce7; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .modal-tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 16px; background: #f2f2f7;
+    border-radius: 12px;
+    padding: 3px; }
+  .modal-tab.active { background: #fff; color: #6c5ce7;
+    font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
   .duration-btn.selected { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
   /* メモは使用頻度が低いので各タブの最下部へ */
   #tabLater, #tabTime, #tabRepeat { display: flex; flex-direction: column; }
@@ -2449,6 +2370,9 @@
   }
   .duration-scroll-wrap {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -4px;
+    padding: 0 4px;
     overflow-y: hidden;
     scrollbar-width: none;
   }
@@ -3215,8 +3139,6 @@
   <div style="background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);">
     <div id="graphStreak"></div>
   </div>
-  <div id="graphFocusSum" style="display:none;"></div>
-  <div id="graphFocus" style="display:none;"></div>
   <div style="font-size:11px;color:#b0adc0;margin-top:10px;line-height:1.5;">集中時間は、タスクの「(C)手入力実績時間_out」を実行日ごとに合計しています。タイマーの計測分も手入力分も、このプロパティに記録されます。</div>
 </div>
 
