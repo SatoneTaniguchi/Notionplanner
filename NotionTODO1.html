@@ -13329,11 +13329,11 @@
     const onT = (typeof _taskOntimeOn === 'function') ? _taskOntimeOn() : true;
     const sw = (on, fn) => `<button class="ns-sw${on ? ' on' : ''}" onclick="${fn}" aria-label="オン・オフ"><i></i></button>`;
     const tm = (v, fn) => `<input type="time" class="ns-time" value="${v || ''}" onchange="${fn}">`;
-    const row = (ic, title, desc, ctrl, extra, next) => `<div class="ns-row"><div class="ns-ic">${ic}</div><div class="ns-main"><div class="ns-t">${title}</div><div class="ns-d">${desc}${next ? '<span class="ns-next">・' + next + '</span>' : ''}</div>${extra ? '<div class="ns-x">' + extra + '</div>' : ''}</div>${ctrl}</div>`;
+    const row = (ic, title, desc, ctrl, extra, next) => `<div class="ns-row"><div class="ns-ic" data-keep-emoji>${ic}</div><div class="ns-main"><div class="ns-t">${title}</div><div class="ns-d">${desc}${next ? '<span class="ns-next">・' + next + '</span>' : ''}</div>${extra ? '<div class="ns-x">' + extra + '</div>' : ''}</div>${ctrl}</div>`;
     let h = '<div class="ns-card"><div class="ns-hd"><b>🔔 通知の設定</b><button class="ns-close" onclick="document.getElementById(\'notifSettingsSheet\').remove()">✕</button></div>' + head;
     h += '<div class="ns-sec">タスク・日課</div>';
     h += row('💚', '開始時刻の通知', '🍼日課・🎠定期・💚タスクを、設定した時刻ちょうどに（終日のものは朝9:30）', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
-    h += row('🩵', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
+    h += row('❤️‍🔥', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
     h += '<div class="ns-sec">予定</div>';
@@ -13365,9 +13365,9 @@
   const ALARM_MORNING_HOUR = 9;     // 終日「当日朝」の通知時刻（9:00）
   const TYPE_EMOJI = { outing: '👜', general: '📌' };
   // 通知の先頭につける「種類ラベル」。色付き絵文字で一目で分かるように。
-  //   継続=🩵 / タスク=💚 / 予定=💜 / まとめ=🧡
+  //   継続=❤️‍🔥 / タスク=💚 / 予定=💜 / まとめ=🧡
   // 呼び方はアプリ内と通知でそろえる：継続（集中中の1つ）／日課（習慣・掃除・美容）／定期（それ以外の繰り返し）／タスク／予定／まとめ
-  const NOTIF_PREFIX = { routine: '🩵継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ' };
+  const NOTIF_PREFIX = { routine: '❤️‍🔥継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ' };
   function _notifPrefix(cat) { return NOTIF_PREFIX[cat] || NOTIF_PREFIX.task; }
   // 「継続」と呼ぶのは集中対象に選んだ1つだけ。他の習慣・掃除・美容は種類名で通知する
   function _isFocusTask(t) {
