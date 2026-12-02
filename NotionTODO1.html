@@ -23017,7 +23017,7 @@
     // 「今いる場所の天気にする」：位置情報で今の場所を調べ、2枚目のカードをその場所の天気に（今日だけ。出勤の記録はしない）
     function wxUseHere(){
       try { localStorage.setItem(WX_DEST_PICK, JSON.stringify({ geo: true, date: wxDk(new Date()) })); } catch(e){}
-      var b = document.querySelector('.wx-here'); if (b) b.innerHTML = '📍 現在地を調べています…';
+      var b = document.querySelector('.wx-here'); if (b) b.innerHTML = '📍 調べています…';
       wxEnsureDest(true).then(function(){ wxPaint(); }).catch(function(){
         try { localStorage.removeItem(WX_DEST_PICK); } catch(e){}
         alert('現在地を取得できませんでした。位置情報を許可しているか確認してください。'); wxPaint();
@@ -23311,7 +23311,7 @@
           : wxMiniCard('dest', (dest && dest.place) || '行き先', dest && dest.days, { icon: dest && dest.icon, idx: dest && dest.idx, why: dest && dest.why }))
       + '</div>'
       // 天気を見るためだけに今いる場所を調べるボタン（出勤の記録はしない）（2026-12-03）
-      + '<button class="wx-here" onclick="wxUseHere()">📍 今いる場所の天気にする<small>位置情報の確認が出ます。出勤の記録はしません</small></button>'
+      + '<div class="wx-here-row"><button class="wx-here" onclick="wxUseHere()" title="位置情報の確認が出ます。出勤の記録はしません">📍 今いる場所の天気</button></div>'
       + '<div class="wx-reco ' + (bestOk?'ok':'warn') + '">'
       +   (bestOk
           ? ('🧺 家の今週のおすすめ洗濯日：<b>' + bestLabel + '</b>')
@@ -23771,8 +23771,8 @@
     + '.wx-mini-sub{font-size:10.5px;color:#716b78;margin:3px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
     + '.wx-mini-mark{font-size:11px;font-weight:800;border-radius:9px;padding:4px 6px;text-align:center;}'
     + '.wx-mini-empty{font-size:11px;color:#bdb7c0;padding:14px 4px;text-align:center;line-height:1.6;}'
-    + '.wx-here{display:block;width:calc(100% - 24px);margin:8px 12px 0;font-family:inherit;font-size:13.5px;font-weight:700;color:#3e8c76;background:#fff;border:1px solid #c4e6d8;border-radius:12px;padding:9px 10px;cursor:pointer;text-align:center;}'
-    + '.wx-here small{display:block;font-size:10.5px;font-weight:500;color:#9a94a0;margin-top:2px;}'
+    + '.wx-here-row{display:flex;justify-content:flex-end;margin:2px 14px 0;}'
+    + '.wx-here{font-family:inherit;font-size:11px;font-weight:600;color:#9a94a0;background:none;border:none;padding:4px 2px;cursor:pointer;}'   /* あまり使わないので小さく目立たなく（2026-12-03） */
     + '#wxDestSheet{position:fixed;inset:0;z-index:10050;}#wxDestSheet .wxd-bg{position:absolute;inset:0;background:rgba(20,16,40,.35);}'
     + '#wxDestSheet .wxd-card{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;}'
     + '#wxDestSheet .wxd-t{font-size:16px;font-weight:800;color:#2a2730;}#wxDestSheet .wxd-d{font-size:12px;color:#9a94a0;margin:4px 0 10px;}'
