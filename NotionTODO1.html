@@ -7175,6 +7175,11 @@
       const _lsBadge = _lsOpt
         ? `<span style="background:${_lsOpt.bg};color:${_lsOpt.color};padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;margin-left:4px;">${_lsOpt.label}</span>`
         : '';
+      // 実行期間（優短・優長・低短・低長・長期）のバッジ。空き時間カードのチップと同じ短い表記・同じ色（2026-12-03）
+      const _lkOpt = KIKAN_OPTIONS.find(o => o.value === t['(B)実行期間']);
+      const _lkBadge = _lkOpt
+        ? `<span style="background:${_lkOpt.bg};color:${_lkOpt.color};padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;margin-left:4px;white-space:nowrap;">${String(_lkOpt.label).replace(/\s*[<>].*$/, '')}</span>`
+        : '';
       const _notionBadge = t._notionId
         ? `<span class="notion-sync-badge" title="Notion連携中"><span style="font-weight:900;font-size:9px;background:#2a2730;color:white;border-radius:3px;padding:0 3px;">N</span></span>`
         : '';
@@ -7186,7 +7191,7 @@
         ? `<div class="habit-star ${_done?'done':''}" onclick="event.stopPropagation();if(!${_done})spawnSparkles(this);toggleTaskDone('${t.id}',this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></div>`
         : `<div class="task-check ${_done?'checked':''}" onclick="event.stopPropagation();toggleTaskDone('${t.id}',this)">${_done?'✓':''}</div>`;
       const dh = laterReorderMode ? `<div class="drag-handle" data-drag="${t.id}">≡</div>` : '';
-      const _row = `<div class="later-item${laterReorderMode?' reorder-mode':''}" data-id="${t.id}">${dh}<div class="later-item-icon">${isOverdue?'🕐':'✨'}</div><div class="later-item-info"><div class="later-item-name">${t.name}${_repeatBadgeL}${_lsBadge}${_projBadge}${_notionBadge}</div>${tl}</div>${_checkL}</div>`;
+      const _row = `<div class="later-item${laterReorderMode?' reorder-mode':''}" data-id="${t.id}">${dh}<div class="later-item-icon">${isOverdue?'🕐':'✨'}</div><div class="later-item-info"><div class="later-item-name">${t.name}${_repeatBadgeL}${_lsBadge}${_lkBadge}${_projBadge}${_notionBadge}</div>${tl}</div>${_checkL}</div>`;
       // 並び替えモード中はドラッグ操作と競合するのでスワイプ削除を無効にする
       if (laterReorderMode) return _row;
       return `<div class="later-swipe" data-swipe-id="${t.id}"><div class="later-swipe-bg"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7M10 11v6M14 11v6"/></svg><span>削除</span></div>${_row}</div>`;
