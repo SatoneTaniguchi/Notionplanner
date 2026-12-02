@@ -254,112 +254,14 @@
   }
 
   /* ── 新タイムライングリッド ── */
-  .tl-grid {
-    position: relative;
-  }
 
   /* 1時間ごとの行 */
-  .tl-hour-row {
-    display: flex;
-    align-items: flex-start;
-    position: relative;
-    height: 60px; /* 1時間=60px 固定 */
-  }
-
-  .tl-hour-label {
-    width: 60px;
-    padding: 0 8px 0 16px;
-    font-size: 11px;
-    color: #c7c7cc;
-    flex-shrink: 0;
-    text-align: right;
-    line-height: 1;
-    padding-top: 2px;
-  }
-
-  .tl-hour-line {
-    position: absolute;
-    left: 60px;
-    right: 0;
-    top: 0;
-    height: 1px;
-    background: #f0f0f0;
-  }
 
   /* イベント・タスクを絶対配置するコンテナ */
-  .tl-events-col {
-    position: absolute;
-    left: 76px;
-    right: 16px;
-    top: 0;
-    /* height はJSでセット */
-  }
 
   /* ルーティンアイコン帯（縦軸） */
-  .tl-icon-col {
-    position: absolute;
-    left: 60px;
-    top: 0;
-    width: 32px;
-    /* height はJSでセット */
-  }
-
-  .tl-routine-icon {
-    position: absolute;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #f2f2f7;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    z-index: 2;
-    transform: translateY(-16px); /* アイコン中央をその時刻に合わせる */
-  }
 
   /* 現在時刻ライン */
-  .tl-now-line {
-    position: absolute;
-    left: 60px;
-    right: 0;
-    height: 2px;
-    background: #1c1c1e;
-    z-index: 20;
-    pointer-events: none;
-  }
-
-  .tl-now-badge {
-    position: absolute;
-    left: 60px;
-    background: #1c1c1e;
-    color: white;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 8px;
-    transform: translateY(-50%);
-    z-index: 21;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-
-  .tl-now-add {
-    position: absolute;
-    left: 84px;
-    width: 20px;
-    height: 20px;
-    background: #1c1c1e;
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    z-index: 22;
-    cursor: pointer;
-    transform: translateY(-50%);
-  }
 
   /* 絶対配置されるイベントカード */
   .tl-event {
@@ -388,29 +290,8 @@
   }
 
   /* ルーティンカード */
-  .tl-routine-card {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 36px;
-    background: #f8f8f8;
-    border: 1px solid #f0f0f0;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 10px;
-    cursor: pointer;
-    transform: translateY(-18px); /* カード中央をその時刻に合わせる */
-  }
-
-  .tl-routine-name {
-    font-size: 14px;
-    color: #1c1c1e;
-  }
 
   /* 定期タスクビュー（日課とは別物として色味を変える） */
-  .rep-note { font-size: 11.5px; color: #8e8b9e; line-height: 1.6; padding: 2px 4px 10px; }
   .rep-empty { font-size: 13px; color: #b3b0c2; text-align: center; padding: 34px 10px; line-height: 1.9; }
   .rep-sec { font-size: 12px; font-weight: 800; color: #5a5768; padding: 12px 4px 6px; display: flex; align-items: center; gap: 7px; }
   .rep-cnt { font-size: 11px; font-weight: 700; color: #8e8b9e; background: #eceaf5; border-radius: 9px; padding: 2px 8px; }
@@ -425,7 +306,6 @@
   .rep-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .rep-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .rep-name { font-size: 13.5px; font-weight: 600; color: #2d2b3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rep-meta { font-size: 11px; color: #8e8b9e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rep-avg { font-size: 11.5px; font-weight: 700; color: #00a8a8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rep-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
   .rep-chip { font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 2px 8px; background: #efedfa; color: #6c5ce7; }
@@ -501,13 +381,6 @@
   .tl-daymark b { font-weight: 800; letter-spacing: .3px; }
 
   /* グラフ内の切替タブ */
-  .g-tabs { display: flex; gap: 4px; background: #f4f3f9; border-radius: 11px; padding: 3px; margin-bottom: 12px; }
-  .g-tabs button {
-    flex: 1; border: none; background: transparent; border-radius: 9px; padding: 7px 4px;
-    font-size: 12px; font-weight: 700; color: #8e8b9e; font-family: inherit; cursor: pointer;
-    touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background .12s, color .12s;
-  }
-  .g-tabs button.active { background: #fff; color: #6c5ce7; box-shadow: 0 1px 3px rgba(80,70,140,0.12); }
   .g-note { font-size: 11px; color: #a8a5b8; line-height: 1.6; padding: 6px 2px 0; }
   /* 日課のストリーク */
   .g-streak { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid #f4f3f9; }
@@ -553,7 +426,6 @@
   .tl-child-sum .bar { flex: none; width: 42px; height: 4px; border-radius: 2px; background: rgba(108,92,231,0.2); overflow: hidden; }
   .tl-child-sum .bar > span { display: block; height: 100%; background: #6c5ce7; border-radius: 2px; }
   .tl-task-name { font-size: 12.5px; color: #1c1c1e; font-weight: 500; overflow: hidden; word-break: break-all; white-space: normal; line-height: 1.3; margin-top: 1px; }
-  .tl-task-dur  { font-size: 10px; color: #8e8e93; margin-top: 1px; }
 
   .tl-task-card.past { opacity: 0.35; }
   .tl-task-card.dragging { opacity: 0.3; }
@@ -581,38 +453,6 @@
   .scope-btn:active { transform: scale(0.99); }
   .scope-btn.cancel { background: #f2f2f7; color: #8e8e93; margin-bottom: 0; }
 
-  .timeline-row {
-    display: flex;
-    align-items: flex-start;
-    min-height: 60px;
-    position: relative;
-  }
-
-  .time-label {
-    width: 60px;
-    padding: 0 8px 0 16px;
-    font-size: 12px;
-    color: #8e8e93;
-    padding-top: 4px;
-    flex-shrink: 0;
-    text-align: right;
-  }
-
-  .timeline-icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: #f2f2f7;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    flex-shrink: 0;
-    margin-top: 0;
-    position: relative;
-    z-index: 1;
-  }
-
   .timeline-line {
     position: absolute;
     left: 75px;
@@ -623,29 +463,6 @@
     z-index: 0;
     pointer-events: none;
   }
-
-  .task-area {
-    flex: 1;
-    padding: 0 16px 0 8px;
-    min-height: 60px;
-  }
-
-  .task-card {
-    background: #fff;
-    border-radius: 12px;
-    padding: 10px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-    cursor: pointer;
-    transition: background 0.1s;
-    border: 1px solid rgba(0,0,0,0.04);
-  }
-
-  .task-card:active { background: #f0f0f0; }
-
-  .task-card-content { flex: 1; }
 
   .task-time {
     font-size: 11px;
@@ -683,55 +500,8 @@
   }
 
   /* 現在時刻インジケーター */
-  .now-indicator {
-    display: flex;
-    align-items: center;
-    position: relative;
-    margin: 4px 0;
-    z-index: 10;
-  }
-
-  .now-badge {
-    background: #1c1c1e;
-    color: white;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 10px;
-    margin-left: 8px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .now-add-btn {
-    width: 20px;
-    height: 20px;
-    background: #1c1c1e;
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    margin-left: 4px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .now-line {
-    flex: 1;
-    height: 1px;
-    background: #1c1c1e;
-    margin-left: 4px;
-  }
 
   /* 空き時間カード */
-  .free-time-card {
-    background: #f1f1f2;
-    border-radius: 14px;
-    padding: 10px 14px;
-    margin-bottom: 8px;
-  }
 
   .free-time-header {
     display: flex;
@@ -756,12 +526,6 @@
     font-size: 13px;
     font-weight: 400;
     color: #3c3c43;
-  }
-
-  .free-time-tasks {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
   }
 
   .free-task-chip {
@@ -957,30 +721,7 @@
     will-change: transform;
   }
   .later-swipe.animating .later-item { transition: transform .18s ease; }
-
-  .later-item.drag-over-top { border-top: 2px solid #6c5ce7; }
   .later-item.dragging-item { opacity: 0.4; }
-
-  .later-drag-handle {
-    width: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    align-items: center;
-    cursor: grab;
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-
-  .later-drag-handle.visible { opacity: 1; }
-  .later-drag-handle span {
-    display: block;
-    width: 16px;
-    height: 2px;
-    background: #8e8e93;
-    border-radius: 1px;
-  }
 
   .later-item-icon {
     width: 32px;
@@ -1008,27 +749,6 @@
     align-items: center;
     gap: 3px;
     margin-top: 2px;
-  }
-
-  .later-item-duration {
-    font-size: 12px;
-    color: #8e8e93;
-    margin-left: 4px;
-  }
-
-  .timeline-row.past .time-label,
-  .timeline-row.past .timeline-icon,
-  .timeline-row.past .task-card {
-    opacity: 0.35;
-  }
-
-  .task-card.dragging {
-    opacity: 0.5;
-    transform: scale(1.03);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-    transition: none;
-    z-index: 50;
-    position: relative;
   }
 
   .drag-ghost {
@@ -1059,10 +779,6 @@
     border-radius: 8px;
     z-index: 1001;
     pointer-events: none;
-  }
-
-  .timeline-row.drag-over {
-    background: rgba(0,122,255,0.05);
   }
 
   .duration-scroll-wrap {
@@ -1171,10 +887,6 @@
     color: #1c1c1e;
     scroll-snap-align: center;
     cursor: pointer;
-  }
-
-  .drum-item.selected-item {
-    font-weight: 700;
   }
 
   .drum-unit {
@@ -1629,45 +1341,6 @@
   }
 
   /* 時間指定パネル */
-  .time-picker {
-    display: none;
-  }
-
-  .time-picker.active { display: block; }
-
-  .time-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .time-input-group {
-    flex: 1;
-    background: #f2f2f7;
-    border-radius: 10px;
-    padding: 10px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .time-input-label {
-    font-size: 12px;
-    color: #8e8e93;
-  }
-
-  .time-input-val {
-    font-size: 18px;
-    font-weight: 600;
-    color: #1c1c1e;
-    background: none;
-    border: none;
-    outline: none;
-    width: 60px;
-    text-align: right;
-    font-family: inherit;
-  }
 
   .pro-row {
     display: flex;
@@ -1696,38 +1369,7 @@
     font-size: 16px;
   }
 
-  .pro-badge {
-    font-size: 11px;
-    color: #8e8e93;
-    border: 1px solid #d1d1d6;
-    padding: 1px 5px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-
-  .chevron { color: #8e8e93; font-size: 14px; }
-
   /* 繰り返しパネル */
-  .repeat-options {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .repeat-btn {
-    padding: 12px;
-    border-radius: 12px;
-    border: 1px solid #e5e5ea;
-    background: white;
-    font-size: 14px;
-    color: #1c1c1e;
-    cursor: pointer;
-    font-family: inherit;
-    text-align: center;
-    transition: all 0.15s;
-  }
 
   .toggle-on, .toggle-off {
     width: 44px;
@@ -1819,33 +1461,6 @@
   .delete-btn.danger { color: #ff3b30; }
 
   /* Googleカレンダーイベントカード（タイムライン内） */
-  .gc-event-card {
-    background: #fff;
-    border-left: 3px solid #4285f4;
-    border-radius: 0 10px 10px 0;
-    padding: 6px 10px;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .gc-event-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: #1c1c1e;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .gc-event-time {
-    font-size: 11px;
-    color: #8e8e93;
-    margin-top: 1px;
-  }
-
-  .gc-event-row {
-    opacity: 0.85;
-  }
 
   /* 終日イベントエリア */
   .allday-area {
@@ -1888,11 +1503,6 @@
 
   .allday-item:last-child { margin-bottom: 0; }
 
-  .allday-icon {
-    font-size: 11px;
-    flex-shrink: 0;
-  }
-
   .allday-title {
     font-size: 12px;
     font-weight: 500;
@@ -1916,12 +1526,6 @@
   }
 
   /* 長時間イベントの高さ表現 */
-  .gc-event-tall {
-    min-height: var(--event-height, 60px);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-  }
 
   /* パネル内イベントアイテム */
   .gcal-item {
@@ -2075,13 +1679,6 @@
   }
   .routine-summary-header {
     display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
-  }
-  .routine-stars-track {
-    display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px;
-  }
-  .routine-star-filled {
-    font-size: 18px;
-    animation: starArrive 0.4s cubic-bezier(.36,1.56,.64,1) both;
   }
   @keyframes starArrive {
     0%   { transform: scale(0) rotate(-30deg); opacity: 0; }
@@ -2411,22 +2008,6 @@
   .rw-tab.rw-tab-active { background: #1c1c1e; color: #fff; }
 
   /* 種類プルダウン */
-  .routine-kind-select {
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: #6c5ce7;
-    background: #efeefb;
-    border: 1.5px solid #ddd9f3;
-    border-radius: 16px;
-    padding: 6px 30px 6px 14px;
-    cursor: pointer;
-    -webkit-appearance: none;
-    appearance: none;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236c5ce7' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-  }
 
   /* ── 2枚目デザイン: マス目カード（日付なし・6×5キツキツ） ── */
   #routineList .routine-card2 {
@@ -2473,32 +2054,14 @@
   #routineList .routine-empty { grid-column: 1 / -1; }
   /* グリッド化に伴うサイズダウン（見た目はそのまま縮小） */
   #routineList .routine-card { margin-bottom: 0; padding: 14px 13px 15px; border-radius: 18px; }
-  #routineList .routine-avatar,
-  #routineList .routine-avatar img {
-    width: 40px; height: 40px; min-width: 40px; min-height: 40px; max-width: 40px; max-height: 40px;
-  }
   #routineList .routine-card-name { font-size: 15px; }
   #routineList .routine-badge { font-size: 11px; padding: 4px 8px; }
   #routineList .routine-grid { margin-top: 10px; }
   #routineList .rg-cell { min-height: 38px; }
-  #routineList .routine-done-btn { font-size: 13px; padding: 9px 0; }
-  #routineList .routine-end-btn,
   #routineList .routine-reactivate-btn { font-size: 12px; }
 
   /* 期間切り替えセグメント */
   /* 日課 フィルター切り替え */
-  .routine-filter-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .routine-filter-label {
-    font-size: 12px;
-    color: #9a97ad;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
   .routine-filter-toggle {
     display: flex;
     background: #e7e5f2;
@@ -2525,41 +2088,7 @@
     box-shadow: 0 1px 4px rgba(108,92,231,0.25);
   }
 
-  .routine-seg {
-    display: flex;
-    background: #e7e5f2;
-    border-radius: 18px;
-    padding: 3px;
-    margin-bottom: 10px;
-  }
-  .routine-seg button {
-    flex: 1;
-    background: none;
-    border: none;
-    border-radius: 15px;
-    padding: 6px 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: #8a86a0;
-    cursor: pointer;
-    font-family: inherit;
-    transition: all 0.18s;
-  }
-  .routine-seg button.active {
-    background: #fff;
-    color: #2d2b3a;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-  }
-
   /* セクション見出し（朝/昼/夜など 時間帯グルーピング） */
-  .routine-group-head {
-    display: flex; align-items: center; gap: 8px;
-    margin: 6px 2px 12px;
-    color: #6a6780;
-  }
-  .routine-group-head .rgh-title { font-size: 18px; font-weight: 700; color: #4b4860; }
-  .routine-group-head .rgh-line { flex: 1; height: 1px; background: #dad8e6; }
-  .routine-group-head .rgh-count { font-size: 14px; color: #9a97ad; }
 
   /* 日課カード */
   .routine-card {
@@ -2604,15 +2133,6 @@
   .chal-field-label { font-size: 14px; color: #4a4757; font-weight: 600; }
 
   /* ── 継続チャレンジ（トップの大リング） ── */
-  .challenge-card {
-    background: #fff; border: 1px solid #eceaf6; border-radius: 18px;
-    padding: 16px 14px 14px; margin-bottom: 12px;
-    box-shadow: 0 2px 10px rgba(60,50,120,.05);
-  }
-  .challenge-head {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-  }
-  .challenge-title { font-size: 13px; font-weight: 800; color: #4a90e2; flex: none; }
   .challenge-select {
     flex: 1; min-width: 0; font-size: 13px; font-family: inherit; color: #2d2b3a;
     background: #f6f5fb; border: 1px solid #e7e4f2; border-radius: 9px;
@@ -2623,37 +2143,6 @@
     background: #f6f5fb; border: 1px solid #e7e4f2; border-radius: 9px;
     padding: 6px 8px; cursor: pointer;
   }
-  .challenge-ring-wrap {
-    position: relative; width: 208px; height: 208px; margin: 8px auto 4px;
-    cursor: pointer; -webkit-tap-highlight-color: transparent;
-  }
-  .challenge-ring-wrap.disabled { cursor: default; }
-  .challenge-ring-wrap:active:not(.disabled) { transform: scale(.985); }
-  .challenge-ring { width: 100%; height: 100%; display: block; transition: stroke-dashoffset .5s ease; }
-  .challenge-ring circle { transition: stroke-dashoffset .5s ease; }
-  .challenge-center {
-    position: absolute; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 0 26px;
-  }
-  .challenge-name {
-    font-size: 22px; font-weight: 800; color: #2d2b3a; line-height: 1.25;
-    max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  }
-  .challenge-sub { font-size: 12px; color: #a8a5b8; margin-top: 6px; }
-  .challenge-count { font-size: 15px; color: #6b6880; margin-top: 2px; }
-  .challenge-count b { font-size: 20px; color: #4a90e2; font-weight: 800; }
-  .challenge-tap {
-    text-align: center; font-size: 12px; color: #4a90e2; margin-top: 4px; font-weight: 600;
-  }
-  .challenge-tap.done { color: #34c759; }
-  .challenge-tap.muted { color: #b8b5c6; font-weight: 500; }
-  .challenge-cheer {
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    margin-top: 12px; padding-top: 12px; border-top: 1px solid #f2f0f9;
-  }
-  .challenge-cheer-ico { font-size: 24px; flex: none; }
-  .challenge-cheer-msg { font-size: 13px; color: #5b586e; }
   .challenge-empty { font-size: 12px; color: #a8a5b8; text-align: center; padding: 18px 8px; line-height: 1.6; }
   /* これまでの挑戦（履歴） */
   .chist-wrap { margin-top: 6px; }
@@ -2694,10 +2183,6 @@
   }
   .cn-row2 { font-size: 13px; color: #6b6880; margin-top: 8px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .cn-note { font-size: 11.5px; color: #a8a5b8; margin-top: 6px; line-height: 1.5; }
-  .cn-num {
-    width: 52px; font-family: inherit; font-size: 14px; text-align: center; color: #2d2b3a;
-    background: #f6f5fb; border: 1px solid #e7e4f2; border-radius: 8px; padding: 4px 4px;
-  }
   .cn-today {
     display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
     margin-top: 10px; padding-top: 10px; border-top: 1px dashed #eceaf3;
@@ -2735,26 +2220,15 @@
   .rt-item.done { opacity: .5; } .rt-item.done .rt-name { text-decoration: line-through; }
   .rt-chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--c); background: #fff; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; padding: 0; }
   .rt-item.done .rt-chk { background: var(--c); }
-  .rt-body { flex: 1; min-width: 0; cursor: pointer; }
   .rt-name { font-size: 15.5px; font-weight: 700; color: #2d2b3a; line-height: 1.35; word-break: break-word; }
   .rt-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; }
   .rt-tag { font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 2px 8px; }
-  .rt-time { font-size: 12px; font-weight: 700; color: #0a9396; }
-  .rt-streak { font-size: 12px; font-weight: 700; color: #e67e22; }
   .rt-sec { font-size: 13px; font-weight: 800; color: #5a5768; padding: 18px 4px 8px; }
-  .rt-up { display: flex; gap: 10px; background: #fff; border-radius: 12px; padding: 9px 12px; margin-bottom: 6px; font-size: 14px; color: #2d2b3a; font-weight: 600; }
-  .rt-upd { flex: none; width: 72px; color: #6c5ce7; font-weight: 800; font-size: 13px; }
-  .rt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .rt-chip { display: inline-flex; flex-direction: column; background: #fff; border-left: 4px solid var(--c); border-radius: 10px; padding: 6px 10px; font-size: 14px; font-weight: 700; color: #2d2b3a; }
-  .rt-chip small { font-size: 11px; color: #8e8b9e; font-weight: 600; margin-top: 1px; }
-  .rt-chip.off { opacity: .6; }
   .rt-item { cursor: pointer; }
   .rt-chk { display: inline-flex; align-items: center; justify-content: center; }
   .rt-next { margin-top: 14px; font-size: 13px; color: #6b6880; padding: 10px 12px; background: #fff; border-radius: 12px; }
   .rt-next b { color: #6c5ce7; }
   .rt-secsub { font-size: 11.5px; color: #a8a5b8; font-weight: 600; margin-left: 8px; }
-  .rt-bighead { font-size: 16px; font-weight: 800; color: #2d2b3a; padding: 4px 4px 8px; display: flex; flex-direction: column; }
-  .rt-bighead span { font-size: 11.5px; color: #8e8b9e; font-weight: 600; margin-top: 2px; }
   .routine-view-toggle { min-height: 40px; }
   /* 集約コントロールバー */
   .r-ctrlbar {
@@ -2808,42 +2282,12 @@
   .routine-card-top {
     display: flex; align-items: center; gap: 12px;
   }
-  .routine-avatar {
-    width: 52px; height: 52px; min-width: 52px; min-height: 52px;
-    max-width: 52px; max-height: 52px;
-    flex-shrink: 0;
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex; align-items: center; justify-content: center;
-    background: #f2f2f7;
-  }
-  .routine-avatar img {
-    width: 52px; height: 52px; min-width: 52px; min-height: 52px;
-    max-width: 52px; max-height: 52px;
-    object-fit: contain;
-    display: block;
-    flex-shrink: 0;
-  }
   .routine-card-name {
     font-size: 19px; font-weight: 700; color: #2d2b3a; flex: 1;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .routine-card-chev { color: #c4c1d4; font-size: 20px; }
 
   /* 頻度設定ピル */
-  .freq-row {
-    display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; flex-wrap: wrap;
-  }
-  .freq-label { font-size: 12px; color: #b0adc0; }
-  .freq-btn {
-    background: #f2f1f8; border: 1.5px solid #e0dff0; color: #9a97ad;
-    border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600;
-    font-family: inherit; cursor: pointer; transition: all 0.12s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .freq-btn.active {
-    background: #6c5ce7; border-color: #6c5ce7; color: #fff;
-  }
 
   .routine-badges { display: flex; gap: 8px; margin: 12px 0 4px; }
   .routine-badge {
@@ -2914,29 +2358,6 @@
   }
 
   /* 当日達成ボタン（カード内） */
-  .routine-done-btn {
-    margin-top: 16px;
-    width: 100%;
-    border: none;
-    border-radius: 16px;
-    padding: 14px;
-    font-size: 15px; font-weight: 700;
-    font-family: inherit;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 8px;
-    transition: all 0.15s;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .routine-done-btn.todo {
-    background: #6c5ce7; color: #fff;
-  }
-  .routine-done-btn.todo:active { background:#5a4bd1; transform: scale(0.98); }
-  .routine-done-btn.done {
-    background: #eaf7ef; color: #1e9e5a;
-  }
-  .routine-done-btn.notday {
-    background: #f2f1f7; color: #a7a4b8;
-  }
 
   .routine-empty {
     text-align: center; color: #a7a4b8; font-size: 14px;
@@ -2945,25 +2366,8 @@
   .routine-empty .re-emoji { font-size: 40px; display:block; margin-bottom: 12px; color:#c9c6d8; }
 
   /* アクティブ / 終了済み タブ */
-  .routine-status-tabs {
-    display: flex; gap: 8px; margin: 0 0 8px;
-  }
-  .routine-status-tabs button {
-    flex: 1; border: none; border-radius: 12px; padding: 7px 0;
-    font-size: 13px; font-weight: 700; font-family: inherit;
-    background: #efeefb; color: #9a97ad; cursor: pointer;
-    -webkit-tap-highlight-color: transparent; transition: all 0.12s;
-  }
-  .routine-status-tabs button.active { background: #6c5ce7; color: #fff; }
 
   /* 終了（今日以降を終了）ボタン */
-  .routine-end-btn {
-    margin-top: 10px; width: 100%; border: 1.5px solid #f0d4d4;
-    border-radius: 14px; padding: 11px; font-size: 13px; font-weight: 600;
-    font-family: inherit; background: #fff; color: #d9534f; cursor: pointer;
-    -webkit-tap-highlight-color: transparent; transition: all 0.12s;
-  }
-  .routine-end-btn:active { background: #fdf0f0; transform: scale(0.99); }
 
   /* 終了済みカード */
   .routine-card.ended { opacity: 0.92; background: #fafafc; }
@@ -3007,8 +2411,6 @@
   .fab { background: #6c5ce7; box-shadow: 0 4px 16px rgba(108,92,231,0.35); }
   .week-day.selected .week-day-num { background: #6c5ce7; }
   .week-day.today.selected .week-day-num { background: #6c5ce7; }
-  .tl-now-line, .now-line { background: #6c5ce7; }
-  .tl-now-badge, .tl-now-add, .now-badge, .now-add-btn { background: #6c5ce7; }
 
   /* ===== タスク追加モーダル: 白ベース＋紫アクセントに統一 ===== */
   .modal-header { background: #fff; box-shadow: inset 0 -1px 0 #ededed; }
@@ -3104,7 +2506,7 @@
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px;
   }
   /* 数字（時刻・件数）は桁を揃える */
-  .tl-task-time, .tl-event-time, .week-day-num, .later-count, .coin-pill, .date-big, .time-label { font-variant-numeric: tabular-nums; }
+  .tl-task-time, .tl-event-time, .week-day-num, .later-count, .coin-pill, .date-big { font-variant-numeric: tabular-nums; }
 
   /* ヘッダー：バージョン表記はメインから外す（設定画面に表示） */
   #buildTag { display:none !important; }
@@ -25505,15 +24907,12 @@
 .att-pin{background:#e9fbef;color:#12a150}
 .att-pbtn.att-ploc{background:#eef4fe;color:#4a6fd6}
 .att-pin.set{background:#12a150;color:#fff}
-.att-pout{background:#fff0f0;color:#e5484d}
-.att-pout.set{background:#e5484d;color:#fff}
 .att-pbtn .tm{font-size:19px;font-variant-numeric:tabular-nums}
 .att-pbtn .lb{font-size:11px;font-weight:700;opacity:.85}
 /* 場所 */
 .att-locrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .att-locchip{border:1px solid #e3e0ee;background:#fff;color:#5a5768;border-radius:11px;padding:7px 12px;font-size:13px;font-family:inherit;cursor:pointer}
 .att-locchip.on{background:#6c5ce7;border-color:#6c5ce7;color:#fff}
-.att-locinput{width:100%;border:1px solid #e3e0ee;border-radius:11px;padding:9px 12px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;margin-bottom:8px}
 /* 有給 */
 .att-leaverow{display:flex;gap:6px;flex-wrap:wrap}
 .att-lchip{flex:1;min-width:64px;border:1px solid #e3e0ee;background:#fff;color:#5a5768;border-radius:11px;padding:8px 6px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;text-align:center;line-height:1.35}
@@ -25590,9 +24989,6 @@
 .att-cal-nav button{border:none;background:#f2f1f7;color:#5a5768;width:34px;height:34px;border-radius:10px;font-size:18px;cursor:pointer;font-family:inherit}
 .att-cal-nav #attCalTitle{font-size:15px;font-weight:800;color:#2d2b3a;min-width:120px;text-align:center}
 .att-month-total{margin-top:10px;background:#f3f2fb;border:1px solid #e7e4f4;border-radius:12px;padding:10px 12px}
-.att-mode-toggle{display:flex;gap:6px;background:#eeecf6;border-radius:12px;padding:4px;margin-bottom:12px}
-.att-mode-toggle button{flex:1;border:none;background:transparent;color:#6b6880;font-size:13px;font-weight:800;border-radius:9px;padding:9px;cursor:pointer;font-family:inherit}
-.att-mode-toggle button.on{background:#fff;color:#6c5ce7;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .att-month-total .mt-h{font-size:12px;color:#6c5ce7;font-weight:800;margin-bottom:6px}
 .att-month-total .mt-row{display:flex;gap:8px;flex-wrap:wrap}
 .att-month-total .mt-box{flex:1;min-width:90px;background:#fff;border-radius:9px;padding:7px 9px;text-align:center}
