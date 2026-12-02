@@ -13230,35 +13230,46 @@
       return { head: [ic, tp].filter(Boolean).join(' '), rain: rp ? '雨' + rp : '', lv: lv, laundry: '🧺 ' + lv + (rp ? '・雨' + rp : '') };
     } catch (e) { return null; }
   }
+  // まとめ（通知・明日の予定カード）には繰り返しのタスク（🍼日課・🎠定期）を出さない（毎日同じものが並んで、大事な予定が埋もれるため）
+  //   ・繰り返しのひな型と同じ名前の予定／タスク
+  //   ・タスクからGoogleにコピーされた繰り返しの予定（GCの繰り返しシリーズ、または 親ID_YYYYMMDD の1回分）
+  function _briefRepeatNames() {
+    const set = new Set();
+    try { (tasks || []).forEach(x => { if (x && (x._type === 'repeat' || x._type === 'repeat_ended') && x.name) set.add(String(x.name).trim()); }); } catch (e) {}
+    return set;
+  }
+  function briefIsRepeat(item, names) {
+    if (!item) return false;
+    const nm = String(item.title != null ? item.title : (item.name || '')).trim();
+    if (nm && (names || _briefRepeatNames()).has(nm)) return true;
+    if (item._habitTemplateId) return true;
+    try {
+      if (item.id && typeof gcalIsTaskDerived === 'function' && (item._recurringId || /_\d{8}/.test(String(item.id))) && gcalIsTaskDerived(item)) return true;
+    } catch (e) {}
+    return false;
+  }
+  window.briefIsRepeat = briefIsRepeat;
   // 指定日の予定サマリー本文（Googleの選択カレンダーの予定のみ、時刻順）
   function buildBriefingBody(targetDate) {
+    const _rn = _briefRepeatNames();
     const ds = ymd(targetDate);
     const items = [];
     // Googleの選択カレンダーの予定
     try {
       const dstr = targetDate.toDateString();
       (gcalEvents[dstr] || []).forEach(e => {
+        if (briefIsRepeat(e, _rn)) return;
         const hm = e.startTime || '';
         const min = hm ? (parseInt(hm.split(':')[0],10) * 60 + (parseInt(hm.split(':')[1],10) || 0)) : 0;
         items.push({ min: min, label: `${hm ? hm + ' ' : ''}${e.title || ''}`, imp: gcalIsImportant(e.id) });
       });
-      (gcalEvents[dstr + '_allday'] || []).forEach(e => items.push({ min: -1, label: `終日 ${e.title || ''}`, imp: gcalIsImportant(e.id) }));
+      (gcalEvents[dstr + '_allday'] || []).forEach(e => { if (!briefIsRepeat(e, _rn)) items.push({ min: -1, label: `終日 ${e.title || ''}`, imp: gcalIsImportant(e.id) }); });
     } catch(e){}
-    // アプリの予定（時刻つきのタスク・定期）も含める。「大事」は🔴で強調
+    // アプリの予定（時刻つきのタスク）も含める。「大事」は🔴で強調
     try {
       tasks.forEach(t => {
         if (!t || t._type === 'repeat_ended') return;
-        if (t._type === 'repeat') {
-          // 定期（習慣・掃除・美容以外の繰り返し）でその日に当たるもの
-          if (typeof isRoutineKind === 'function' && isRoutineKind(t)) return;
-          if (typeof repeatTemplateOccursOn === 'function' && !repeatTemplateOccursOn(t, targetDate)) return;
-          const tm = (t._repeatConfig && t._repeatConfig.time) || '';
-          const allDayR = !!(t._repeatConfig && t._repeatConfig.allDay) || !tm || tm === '00:00';
-          const mm = allDayR ? -1 : (parseInt(tm.split(':')[0],10) * 60 + (parseInt(tm.split(':')[1],10) || 0));
-          if (items.some(i => i.label.indexOf(t.name) >= 0)) return;
-          items.push({ min: mm, label: `${allDayR ? '終日' : tm} 🎠${t.name}`, imp: false });
-          return;
-        }
+        if (t._type === 'repeat' || briefIsRepeat(t, _rn)) return;   // 繰り返し（日課・定期）は出さない
         if (!alarmIsImportant(t._alarmPattern, t._alarmType) && !(t._type === 'time' && !(typeof isRoutineKind === 'function' && isRoutineKind(t)))) return;
         const j = t['(A)実行日']; if (!j || !j.start) return;
         if (ymd(new Date(j.start)) !== ds) return;
@@ -13388,7 +13399,7 @@
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
     h += '<div class="ns-sec">予定</div>';
-    h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスク・🎠定期を1通にまとめて',
+    h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスクを1通にまとめて（日課・定期などの繰り返しは除く）',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
     h += row('💜', 'Googleカレンダーの予定', 'タスクの通知はアプリに集約（Googleにコピーされたタスクは、Google側の通知を自動でオフ）。ふつうの予定の直前通知はGoogleカレンダーのアプリから。前もって知らせてほしい予定だけ、予定の🔔から「ゆるめ／しっかり／🏃おでかけ」に', '', '', nextOf('-gcal'));
@@ -13985,15 +13996,17 @@
     const signedIn = (typeof gcalAccessToken !== 'undefined' && gcalAccessToken);
     // Googleの予定を取得（サインイン時・未キャッシュのみ）
     if (signedIn) { try { if (!gcalEvents[dstr]) { await gcalFetchEvents(tomorrow); } } catch(e){} }
-    // Googleカレンダー（選択中）の予定のみ
+    // Googleカレンダー（選択中）の予定のみ。繰り返しのタスク（日課・定期）は出さない
     const items = [];
+    const _rn = _briefRepeatNames();
     try {
       (gcalEvents[dstr] || []).forEach(e => {
+        if (briefIsRepeat(e, _rn)) return;
         const hm = e.startTime || '';
         const min = hm ? (parseInt(hm.split(':')[0],10) * 60 + (parseInt(hm.split(':')[1],10) || 0)) : 0;
         items.push({ min: min, time: hm, title: e.title || '', imp: gcalIsImportant(e.id) });
       });
-      (gcalEvents[dstr + '_allday'] || []).forEach(e => items.push({ min: -1, time: '終日', title: e.title || '', imp: gcalIsImportant(e.id) }));
+      (gcalEvents[dstr + '_allday'] || []).forEach(e => { if (!briefIsRepeat(e, _rn)) items.push({ min: -1, time: '終日', title: e.title || '', imp: gcalIsImportant(e.id) }); });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);   // 終日(-1)が先頭、以降は時間順
     const open = localStorage.getItem(TMR_OPEN_KEY) !== '0'; // 既定は開く
