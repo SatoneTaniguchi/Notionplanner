@@ -5804,6 +5804,9 @@
         if (p && _visibleOnDay(p)) return false;   // 親にまとめる
       }
       if (t._type === 'time') {
+        // 実行日が空の「時間指定」は、getDateString が表示中の日を返すため、どの日にも 7:00（既定）で出てしまっていた。
+        // 日付が無いものはタイムラインに出さず「あとでやる」に回す（2026-12-03・例「スケジュール作成」）
+        if (!t['(A)実行日'] || !t['(A)実行日'].start) return false;
         if (isAllDayTask(t)) return false; // 終日タスクはタイムライン外
         if (getDateString(t) !== dayStr) return false;
         return true; // 0:00開始でも時間帯タスクはタイムラインに表示
@@ -6829,6 +6832,8 @@
     return tasks.filter(t => {
       if (t['(A)done']) return false;
       if (t._projectOnly) return false; // プロジェクト表示専用（日付・実行期間なし）はあとでやるに出さない
+      // 実行日が空になってしまった「時間指定」は、どこにも出ず迷子になるので「あとでやる」に出す（日付を入れ直せるように）
+      if (t._type === 'time' && !(t['(A)実行日'] && t['(A)実行日'].start) && !taskHasProject(t)) return true;
       // 習慣は基本的に振り分けないが、間隔の空く日課（月1など）のやり逃しは拾う
       if (isRoutineKind(t)) return isCatchUpRoutine(t, today0);
       // プロジェクトに属するタスクは「あとで」に出さない（日付の有無に関わらず、プロジェクト画面で管理する）
