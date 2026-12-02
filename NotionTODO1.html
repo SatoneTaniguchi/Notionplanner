@@ -22719,6 +22719,92 @@
       });
     }
 
+    // ---- 2枚目：行き先の天気（位置情報は使わない）----
+    //  以前は「現在地」だったが、iPhoneのホーム画面アプリは位置情報の許可を覚えず、
+    //  前に一度取れた場所（会社など）を出し続けていた。今は次の順で「行く場所」を決める：
+    //   ① カードで選んだ場所（その日だけ） ② 今日📍場所で記録した出社先
+    //   ③ 乗換案内の「移動」予定の行き先の駅 ④ 平日はよく行く出社先
+    //  18時以降は明日の行き先・明日の天気。現在地はカードをタップして「現在地で取り直す」を選んだときだけ。
+    var WX_DEST_KEY = 'wxDestCache', WX_DEST_PICK = 'wxDestPick', WX_DEST_GEO = 'wxDestGeo';
+    function wxDk(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+    function wxDestPickGet(){ try { var p = JSON.parse(localStorage.getItem(WX_DEST_PICK) || 'null'); if (p && p.date === wxDk(new Date())) return p; } catch(e){} return null; }
+    function wxDestTarget(){
+      var now = new Date(), tmr = now.getHours() >= 18;
+      var d = new Date(now); if (tmr) d.setDate(d.getDate() + 1);
+      var idx = tmr ? 1 : 0, dk = wxDk(d);
+      var pick = wxDestPickGet();
+      if (pick && pick.geo) return { geo: true, icon: '📍', idx: idx, why: '現在地' };
+      if (pick && pick.name) return { name: pick.name, icon: pick.icon || '🏢', idx: idx, why: '選んだ場所' };
+      var hint = null; try { hint = window.attPlaceHint ? window.attPlaceHint() : null; } catch(e){}
+      if (!tmr && hint && hint.today) return { name: hint.today, icon: '🏢', idx: 0, why: '今日の出社先' };
+      try {
+        var st = String((window.getOutingCfg ? window.getOutingCfg().station : '') || '').replace(/駅$/, '');
+        var trs = JSON.parse(localStorage.getItem('outingTransits') || '[]') || [];
+        var t = trs.filter(function(x){ return x && x.to && wxDk(new Date(x.dep)) === dk && !(st && (x.to.indexOf(st) >= 0 || st.indexOf(x.to) >= 0)); })[0];
+        if (t) return { name: t.to, icon: '🚃', idx: idx, why: '移動の行き先' };
+      } catch(e){}
+      var wd = d.getDay();
+      if (wd >= 1 && wd <= 5 && hint && hint.top && !(!tmr && hint.todayHome)) return { name: hint.top, icon: '🏢', idx: idx, why: 'よく行く出社先' };
+      return null;
+    }
+    // 名前 → 緯度経度（出社先に登録した位置 → 前に調べた結果 → 地名検索。関東を優先）
+    function wxDestCoords(name){
+      try { var h = window.attPlaceHint ? window.attPlaceHint() : null; var g = h && h.geo && h.geo[name]; if (g && g.lat != null && g.lon != null) return Promise.resolve({ lat: g.lat, lon: g.lon }); } catch(e){}
+      var memo = {}; try { memo = JSON.parse(localStorage.getItem(WX_DEST_GEO) || '{}') || {}; } catch(e){}
+      if (memo[name]) return Promise.resolve(memo[name]);
+      var u = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=10&language=ja&format=json&countryCode=JP';
+      return fetch(u).then(function(r){ return r.json(); }).then(function(j){
+        var rs = (j && j.results) || []; if (!rs.length) throw new Error('見つかりませんでした');
+        var kanto = ['東京都','神奈川県','千葉県','埼玉県'];
+        var g = rs.filter(function(x){ return kanto.indexOf(x.admin1) >= 0; })[0] || rs[0];
+        var c = { lat: g.latitude, lon: g.longitude };
+        memo[name] = c; try { localStorage.setItem(WX_DEST_GEO, JSON.stringify(memo)); } catch(e){}
+        return c;
+      });
+    }
+    function wxDestGet(){ try { return JSON.parse(localStorage.getItem(WX_DEST_KEY) || 'null'); } catch(e){ return null; } }
+    function wxEnsureDest(force){
+      var t = wxDestTarget();
+      if (!t) { try { localStorage.setItem(WX_DEST_KEY, JSON.stringify({ none: true, at: Date.now() })); } catch(e){} return Promise.resolve(null); }
+      var key = t.geo ? '@geo' : t.name;
+      var c0 = wxDestGet();
+      if (!force && c0 && c0.key === key && c0.at && (Date.now() - c0.at) < 30*60*1000) { c0.idx = t.idx; c0.why = t.why; c0.icon = t.icon; try { localStorage.setItem(WX_DEST_KEY, JSON.stringify(c0)); } catch(e){} return Promise.resolve(c0); }
+      var save = function(place, days){
+        var c = { key: key, at: Date.now(), place: place, icon: t.icon, idx: t.idx, why: t.why, days: days };
+        try { localStorage.setItem(WX_DEST_KEY, JSON.stringify(c)); } catch(e){}
+        return c;
+      };
+      if (t.geo) return wxEnsureCurrent(true).then(function(cur){ return save(cur.place, cur.days); });
+      return wxDestCoords(t.name).then(function(g){ return wxFetchForecast(g.lat, g.lon); }).then(function(days){ return save(t.name, days); });
+    }
+    // カードをタップ → 行き先を選ぶ（その日だけ有効）
+    function wxPickDest(){
+      var old = document.getElementById('wxDestSheet'); if (old) old.remove();
+      var hint = null; try { hint = window.attPlaceHint ? window.attPlaceHint() : null; } catch(e){}
+      var offices = (hint && hint.offices) || [];
+      var esc = function(x){ return String(x).replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); };
+      var btn = function(label, act, sub){ return '<button class="wxd-b" data-act="' + esc(act) + '">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
+      var h = btn('✨ おまかせ', 'auto', '出社先の記録・乗換案内の移動・よく行く出社先から自動で');
+      offices.forEach(function(n){ h += btn('🏢 ' + esc(n), 'o:' + n); });
+      h += btn('🔎 場所を入力', 'input', '駅名・地名（例：渋谷、横浜）');
+      h += btn('📡 現在地で取り直す', 'geo', '位置情報の確認が出ます');
+      var ov = document.createElement('div'); ov.id = 'wxDestSheet';
+      ov.innerHTML = '<div class="wxd-bg"></div><div class="wxd-card"><div class="wxd-t">どこの天気を見ますか？</div><div class="wxd-d">今日だけ有効です。明日はまた自動で決めます。</div>' + h + '<button class="wxd-x" data-act="close">閉じる</button></div>';
+      document.body.appendChild(ov);
+      var setPick = function(p){ try { if (p) { p.date = wxDk(new Date()); localStorage.setItem(WX_DEST_PICK, JSON.stringify(p)); } else localStorage.removeItem(WX_DEST_PICK); } catch(e){} };
+      var go = function(){ ov.remove(); wxPaint(); wxEnsureDest(true).then(function(){ wxPaint(); }).catch(function(e){ alert('天気を取得できませんでした：' + (e && e.message || '')); wxPaint(); }); };
+      ov.addEventListener('click', function(ev){
+        var b = ev.target.closest('[data-act]'); if (!b) { if (ev.target.classList.contains('wxd-bg')) ov.remove(); return; }
+        var a = b.getAttribute('data-act');
+        if (a === 'close') { ov.remove(); return; }
+        if (a === 'auto') { setPick(null); go(); return; }
+        if (a === 'geo') { setPick({ geo: true }); go(); return; }
+        if (a === 'input') { var nm = window.prompt('どこの天気？（駅名・地名）', ''); if (!nm || !nm.trim()) return; setPick({ name: nm.trim(), icon: '🚃' }); go(); return; }
+        if (a.indexOf('o:') === 0) { setPick({ name: a.slice(2), icon: '🏢' }); go(); }
+      });
+    }
+    window.wxPickDest = wxPickDest;
+
     // ---- 描画 ----
     function wxHtmlNeedLocation(){
       return ''
@@ -22752,23 +22838,25 @@
     }
 
     // 1か所ぶんのコンパクト・カード（明日の天気＋洗濯判定）
-    function wxMiniCard(kind, place, days){
-      var badge = kind==='home' ? '🏠' : '📍';
+    function wxMiniCard(kind, place, days, opt){
+      opt = opt || {};
+      var badge = kind==='home' ? '🏠' : (opt.icon || '🗺');
+      var tapAttr = kind==='dest' ? ' onclick="wxPickDest()" style="cursor:pointer"' : '';
       if (!days || !days.length){
-        var emptyMsg = kind==='cur' ? '現在地を取得中…' : '—';
-        var tapAttr = kind==='cur' ? ' onclick="wxUseCurrent()"' : '';
-        return '<div class="wx-mini"'+tapAttr+'><div class="wx-mini-h"><span class="wx-mini-place">'+badge+' '+place+'</span></div><div class="wx-mini-empty">'+emptyMsg+'</div></div>';
+        var emptyMsg = kind==='dest' ? (opt.empty || '読み込み中…') : '—';
+        return '<div class="wx-mini"'+tapAttr+'><div class="wx-mini-h"><span class="wx-mini-place">'+badge+' '+place+'</span>'+(kind==='dest'?'<span class="wx-mini-edit">選ぶ</span>':'')+'</div><div class="wx-mini-empty">'+emptyMsg+'</div></div>';
       }
-      // 家：15時までは今日、15時以降は明日の天気。現在地：従来どおり明日
+      // 家：15時までは今日、15時以降は明日の天気。行き先：決めた日（18時以降は明日）
       var idx = days[1] ? 1 : 0;
       if (kind==='home' && new Date().getHours() < 15) idx = 0;
+      if (kind==='dest' && opt.idx != null) idx = days[opt.idx] ? opt.idx : 0;
       var day = days[idx];
       var info = wxInfo(day.code);
       var mk = wxLaundryMark(day.score);
       var lbl = idx===1 ? '明日' : '今日';
-      var edit = kind==='home' ? '<span class="wx-mini-edit" onclick="wxAskCity()">変更</span>' : '';
+      var edit = kind==='home' ? '<span class="wx-mini-edit" onclick="wxAskCity()">変更</span>' : (kind==='dest' ? '<span class="wx-mini-edit">' + (opt.why || '選ぶ') + '</span>' : '');
       return ''
-        + '<div class="wx-mini">'
+        + '<div class="wx-mini"' + tapAttr + '>'
         +   '<div class="wx-mini-h"><span class="wx-mini-place">' + badge + ' ' + place + '</span>' + edit + '</div>'
         +   '<div class="wx-mini-body"><span class="wx-mini-ico">' + info[0] + '</span>'
         +     '<span class="wx-mini-t"><b>' + (day.tmax==null?'—':Math.round(day.tmax)) + '°</b>/<span>' + (day.tmin==null?'—':Math.round(day.tmin)) + '°</span></span></div>'
@@ -22956,7 +23044,7 @@
 
     function wxRenderDays(homeDays){
       var cfg = wxCfg();
-      var cur = wxCurGet(); // {place, days} または null
+      var dest = wxDestGet(); // 行き先 {place, icon, idx, why, days} / {none:true} / null
       var collapsed = wxCollapsed();
 
       var bell = cfg.notify
@@ -22998,7 +23086,9 @@
       return header
       + '<div class="wx-minis">'
       +   wxMiniCard('home', cfg.place || '家', homeDays)
-      +   wxMiniCard('cur', (cur && cur.place) || '現在地', cur && cur.days)
+      +   (dest && dest.none
+          ? wxMiniCard('dest', '行き先', null, { empty: '今日の行き先はありません<br>タップで選ぶ' })
+          : wxMiniCard('dest', (dest && dest.place) || '行き先', dest && dest.days, { icon: dest && dest.icon, idx: dest && dest.idx, why: dest && dest.why }))
       + '</div>'
       + '<div class="wx-reco ' + (bestOk?'ok':'warn') + '">'
       +   (bestOk
@@ -23032,8 +23122,8 @@
         if (st) { el.innerHTML = '<div style="font-size:11px;color:#c0392b;padding:2px 4px 6px">⚠ 天気を更新できませんでした（前回の予報を表示中）。↻で再試行</div>' + wxRenderDays(st.days); return; }
         if (!wxCacheGet()) el.innerHTML = '<div class="wx-need"><div class="wx-need-d">天気を取得できませんでした。<br>' + (e && e.message || '') + '</div><div class="wx-need-btns"><button class="wx-btn" onclick="wxRefresh()">再試行</button><button class="wx-btn" onclick="wxAskCity()">家の地域を設定</button></div></div>';
       });
-      // 現在地の予報（取れたら差し込む・拒否/失敗は静かに）
-      wxEnsureCurrent(false).then(function(){ wxPaint(); }).catch(function(){});
+      // 行き先の予報（取れたら差し込む・失敗は静かに）
+      wxEnsureDest(false).then(function(){ wxPaint(); }).catch(function(){});
     }
     window.renderWeatherPanel = renderWeatherPanel;
 
@@ -23085,7 +23175,7 @@
       var el = document.getElementById('weatherPanel');
       if (el) el.innerHTML = '<div class="wx-loading">↻ 更新中…</div>';
       wxEnsureForecast(true).then(function(){ wxPaint(); }).catch(function(){ renderWeatherPanel(); });
-      wxEnsureCurrent(true, true).then(function(){ wxPaint(); }).catch(function(){});
+      wxEnsureDest(true).then(function(){ wxPaint(); }).catch(function(){});
     }
     window.wxRefresh = wxRefresh;
 
@@ -23415,7 +23505,13 @@
     + '.wx-mini-t b{font-size:17px;color:#1c1c1e;}'
     + '.wx-mini-sub{font-size:10.5px;color:#6b6880;margin:3px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
     + '.wx-mini-mark{font-size:11px;font-weight:800;border-radius:9px;padding:4px 6px;text-align:center;}'
-    + '.wx-mini-empty{font-size:11px;color:#a7a4b6;padding:14px 4px;text-align:center;}'
+    + '.wx-mini-empty{font-size:11px;color:#a7a4b6;padding:14px 4px;text-align:center;line-height:1.6;}'
+    + '#wxDestSheet{position:fixed;inset:0;z-index:10050;}#wxDestSheet .wxd-bg{position:absolute;inset:0;background:rgba(20,16,40,.35);}'
+    + '#wxDestSheet .wxd-card{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:80vh;overflow:auto;}'
+    + '#wxDestSheet .wxd-t{font-size:16px;font-weight:800;color:#1c1c1e;}#wxDestSheet .wxd-d{font-size:12px;color:#8e8b9e;margin:4px 0 10px;}'
+    + '#wxDestSheet .wxd-b{display:block;width:100%;text-align:left;font-family:inherit;font-size:15px;font-weight:700;color:#2d2b3a;background:#f6f5fb;border:none;border-radius:12px;padding:12px 14px;margin-bottom:8px;}'
+    + '#wxDestSheet .wxd-b small{display:block;font-size:11.5px;font-weight:500;color:#8e8b9e;margin-top:2px;}'
+    + '#wxDestSheet .wxd-x{display:block;width:100%;font-family:inherit;font-size:15px;font-weight:700;color:#6c5ce7;background:none;border:none;padding:10px;}'
     + '.wx-bell,.wx-refresh{font-family:inherit;font-size:14px;line-height:1;border:1px solid #e7e4f2;background:#f6f5fb;border-radius:10px;padding:6px 9px;cursor:pointer;color:#6b6880;}'
     + '.wx-bell.on{background:#efedfb;border-color:#d9d2fb;}'
     + '.wx-hero{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #ececf2;border-radius:16px;padding:12px 14px;box-shadow:0 2px 10px rgba(20,10,60,0.04);}'
@@ -26587,6 +26683,18 @@
     Object.keys(R).forEach(function(k){ if(k<sy) return; var rec=R[k]||{}; var nm=(rec.locNote&&rec.locNote.loc)||rec.loc; if(nm) cnt[nm]=(cnt[nm]||0)+1; (rec.sessions||[]).forEach(function(x){ if(x.loc && x.locType!=='home') cnt[x.loc]=(cnt[x.loc]||0)+0.5; }); });
     return cnt;
   }
+  // 天気パネルの2枚目（行き先の天気）用：今日の出社先・よく行く出社先・登録済みの位置
+  window.attPlaceHint=function(){
+    try{
+      var rec=R[ymd(new Date())]||{};
+      var nm=(rec.locNote&&rec.locNote.loc)||rec.loc||'';
+      var lt=(rec.locNote&&rec.locNote.locType)||rec.locType||'';
+      var home=(lt==='home'||nm==='在宅'||nm==='自宅'||(rec.leave&&rec.leave!=='none'));
+      var cnt=officeUsage();
+      var list=OFFICES.slice().sort(function(a,b){ return (cnt[b]||0)-(cnt[a]||0); });
+      return { today: home?'':nm, todayHome: !!home, top: list[0]||'', offices: list, geo: (geoLoad().offices||{}) };
+    }catch(e){ return null; }
+  };
   window.attQuickLocation=function(){
     var rec=R[ymd(new Date())]||{}; var cur=geoHasLocToday()?((rec.locNote&&rec.locNote.loc)||rec.loc||'記録済み'):'';
     var cnt=officeUsage();
