@@ -2717,6 +2717,44 @@
   .routine-screen > * { flex-shrink: 0; }
   .rv-hint { font-size: 12px; line-height: 1.5; color: #6b6880; background: #fff; border-radius: 10px; padding: 8px 11px; margin: 0 0 10px; }
   .rv-hint:empty { display: none; }
+  .routine-view-toggle.rv5 { overflow: visible; }
+  .routine-view-toggle.rv5 button { flex: 1 1 0; padding: 9px 4px; font-size: 13px; min-width: 0; }
+  .rt-links { display: flex; gap: 8px; margin-top: 26px; }
+  .rt-links button { flex: 1; font-family: inherit; font-size: 13px; font-weight: 700; color: #6b6880; background: #fff; border: 1px solid #ebe8f5; border-radius: 12px; padding: 11px 8px; cursor: pointer; }
+  .rt-row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 14px; padding: 12px 14px; margin-bottom: 6px; cursor: pointer; }
+  .rt-row .rt-name { flex: 1; min-width: 0; }
+  .rt-row .rt-r { flex: none; font-size: 12.5px; color: #8e8b9e; font-weight: 600; text-align: right; }
+  .rt-row .rt-chev { color: #c9c5d8; font-size: 18px; }
+  .rt-side { flex: none; font-size: 12.5px; color: #8e8b9e; font-weight: 600; }
+  .rt-head { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 4px 6px; }
+  .rt-date { font-size: 17px; font-weight: 800; color: #2d2b3a; }
+  .rt-prog { font-size: 13px; color: #8e8b9e; } .rt-prog b { font-size: 18px; color: #6c5ce7; }
+  .rt-bar { height: 6px; border-radius: 6px; background: #e6e3f3; margin: 0 4px 12px; overflow: hidden; }
+  .rt-bar i { display: block; height: 100%; background: linear-gradient(90deg,#8e7cf0,#6c5ce7); border-radius: 6px; transition: width .3s; }
+  .rt-item { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(80,70,140,.06); }
+  .rt-item.done { opacity: .5; } .rt-item.done .rt-name { text-decoration: line-through; }
+  .rt-chk { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2.5px solid var(--c); background: #fff; color: #fff; font-size: 16px; font-weight: 900; cursor: pointer; padding: 0; }
+  .rt-item.done .rt-chk { background: var(--c); }
+  .rt-body { flex: 1; min-width: 0; cursor: pointer; }
+  .rt-name { font-size: 15.5px; font-weight: 700; color: #2d2b3a; line-height: 1.35; word-break: break-word; }
+  .rt-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; align-items: center; }
+  .rt-tag { font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 2px 8px; }
+  .rt-time { font-size: 12px; font-weight: 700; color: #0a9396; }
+  .rt-streak { font-size: 12px; font-weight: 700; color: #e67e22; }
+  .rt-sec { font-size: 13px; font-weight: 800; color: #5a5768; padding: 18px 4px 8px; }
+  .rt-up { display: flex; gap: 10px; background: #fff; border-radius: 12px; padding: 9px 12px; margin-bottom: 6px; font-size: 14px; color: #2d2b3a; font-weight: 600; }
+  .rt-upd { flex: none; width: 72px; color: #6c5ce7; font-weight: 800; font-size: 13px; }
+  .rt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rt-chip { display: inline-flex; flex-direction: column; background: #fff; border-left: 4px solid var(--c); border-radius: 10px; padding: 6px 10px; font-size: 14px; font-weight: 700; color: #2d2b3a; }
+  .rt-chip small { font-size: 11px; color: #8e8b9e; font-weight: 600; margin-top: 1px; }
+  .rt-chip.off { opacity: .6; }
+  .rt-item { cursor: pointer; }
+  .rt-chk { display: inline-flex; align-items: center; justify-content: center; }
+  .rt-next { margin-top: 14px; font-size: 13px; color: #6b6880; padding: 10px 12px; background: #fff; border-radius: 12px; }
+  .rt-next b { color: #6c5ce7; }
+  .rt-secsub { font-size: 11.5px; color: #a8a5b8; font-weight: 600; margin-left: 8px; }
+  .rt-bighead { font-size: 16px; font-weight: 800; color: #2d2b3a; padding: 4px 4px 8px; display: flex; flex-direction: column; }
+  .rt-bighead span { font-size: 11.5px; color: #8e8b9e; font-weight: 600; margin-top: 2px; }
   .routine-view-toggle { min-height: 40px; }
   /* 集約コントロールバー */
   .r-ctrlbar {
@@ -3633,12 +3671,11 @@
 <!-- ===== 日課画面 ===== -->
 <div class="routine-screen" id="routineScreen">
   <!-- 表示切替: 継続 / トラッカー / 一覧・管理 / 繰り返し -->
-  <div class="routine-view-toggle" id="routineViewToggle">
-    <button class="active" data-view="challenge" onclick="setRoutineView('challenge', this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5 1 2.5 2 2.5 1.2 0 1.5-1.2 1-3-.4-1.5-.4-3 0-4z"/></svg> 継続</button>
-    <button data-view="tracker" onclick="setRoutineView('tracker', this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M2 20h20"/></svg> トラッカー</button>
-    <button data-view="manage" onclick="setRoutineView('manage', this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg> 日課一覧</button>
-    <button data-view="repeat" onclick="setRoutineView('repeat', this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg> 定期タスク</button>
-    <button data-view="subs" onclick="setRoutineView('subs', this)">💳 サブスク</button>
+  <div class="routine-view-toggle rv5" id="routineViewToggle">
+    <button class="active" data-view="today" onclick="setRoutineView('today', this)">☀️ 今日</button>
+    <button data-view="list" onclick="setRoutineView('list', this)">📋 一覧</button>
+    <button data-view="tracker" onclick="setRoutineView('tracker', this)">📊 記録</button>
+    <button data-view="challenge" onclick="setRoutineView('challenge', this)">🔥 継続</button>
   </div>
   <div id="routineViewHint" class="rv-hint"></div>
   <!-- コントロールバー（種類・表示・期間・状態を1行に集約） -->
@@ -12850,7 +12887,7 @@
   let routineFilterMode = 'target'; // 'target': 対象日のみ | 'all': すべて
   let routineKindMode = 'all'; // '習慣' | '掃除' | 'all'（種類プルダウン）
   let routineStatusMode = 'active'; // 'active' | 'ended'
-  let routineViewMode = 'challenge'; // 'challenge' | 'tracker' | 'manage' | 'repeat'（初期は継続タブ）
+  let routineViewMode = 'today'; // 'challenge' | 'tracker' | 'manage' | 'repeat'（初期は継続タブ）
 
   function _routineApplyControlsVisibility() {
     const challengeView = routineViewMode === 'challenge';
@@ -12874,18 +12911,18 @@
     }
     if (list) list.style.display = '';
     if (chal) chal.style.display = 'none';
-    const repeatView = routineViewMode === 'repeat';
+    const repeatView = routineViewMode === 'repeat' || routineViewMode === 'today' || routineViewMode === 'list';
     // 繰り返しビューは日課用の絞り込みを一切使わないので、コントロールバーごと隠す
     const bar = document.getElementById('routineCtrlBar');
     if (bar) bar.style.display = repeatView ? 'none' : '';
     if (repeatView) return;
-    const manage = routineViewMode === 'manage';
+    const manage = routineViewMode === 'manage' || routineViewMode === 'list';
     // 管理ビューではトラッカー用コントロール（期間・状態）を隠し、種類だけ残す
     const tc = document.getElementById('routineTrackerCtrls');
     if (tc) tc.style.display = manage ? 'none' : '';
     // 「対象日/すべて」は両ビューで使う。終了済み表示中だけ無関係なので隠す
     const ft = document.getElementById('routineFilterToggle');
-    if (ft) ft.style.display = (!manage && routineStatusMode === 'ended') ? 'none' : '';
+    if (ft) ft.style.display = (routineViewMode === 'list' || (!manage && routineStatusMode === 'ended')) ? 'none' : '';
   }
 
   function setRoutineView(mode, btn) {
@@ -12900,11 +12937,7 @@
   function _routineViewHint() {
     if (!window._rvHintInit) { window._rvHintInit = 1; }
     var H = {
-      challenge: '🔥 毎日続けたい日課を1つずつ達成する画面',
-      tracker: '📊 日課（習慣・掃除・美容）の達成状況をグラフで確認',
-      manage: '🔁 日課 ＝ 習慣・掃除・美容など「毎日・毎週こなして続けたいこと」の一覧。編集・追加はここ',
-      repeat: '📅 定期タスク ＝ 月次報告・セキュリティチェックなど「決まった時期に出てくる仕事・用事」。習慣ではなく、1回ずつ完了するもの',
-      subs: '💳 毎月・毎年かかる支払いの管理'
+      tracker: '📊 習慣の達成記録'
     };
     var el = document.getElementById('routineViewHint');
     if (el) el.textContent = H[routineViewMode] || '';
@@ -14953,6 +14986,102 @@
   window.subSyncNotifications = subSyncNotifications;
   setTimeout(function () { try { subSyncNotifications(); } catch (e) {} }, 6000);
 
+  // ===== 今日ビュー：今日やる習慣・定期タスク／近日の予定／習慣化中の一覧 =====
+  function _repDoneOn(tpl, ds){
+    const h = getHabitHistory();
+    if (h[tpl.id] && h[tpl.id][ds]) return true;
+    const nm = String(tpl.name || '').trim();
+    return (tasks || []).some(x => x && x !== tpl && x._type !== 'repeat' && x._type !== 'repeat_ended' && x['(A)done']
+      && ((x._habitTemplateId && x._habitTemplateId === tpl.id) || (nm && String(x.name||'').trim() === nm))
+      && x['(A)実行日'] && String(x['(A)実行日'].start||'').substring(0,10) === ds);
+  }
+  function rtToggleRepeat(id){
+    const tpl = tasks.find(t => t.id === id); if (!tpl) return;
+    const ds = ymd(new Date());
+    // その日の実体があれば実体を切り替え、無ければ日別完了の履歴で管理（タイムラインと同じ）
+    const nm = String(tpl.name || '').trim();
+    const inst = (tasks || []).find(x => x && x !== tpl && x._type !== 'repeat' && x._type !== 'repeat_ended'
+      && ((x._habitTemplateId && x._habitTemplateId === tpl.id) || (nm && String(x.name||'').trim() === nm))
+      && x['(A)実行日'] && String(x['(A)実行日'].start||'').substring(0,10) === ds);
+    if (inst) { toggleTaskDone(inst.id); renderRoutineScreen(); return; }
+    const h = getHabitHistory(); if (!h[id]) h[id] = {};
+    const nowDone = !h[id][ds];
+    if (nowDone) h[id][ds] = true; else delete h[id][ds];
+    saveHabitHistory(h);
+    try { if (nowDone) awardCompletion(id, tpl.name, ds, taskCoins(tpl)); else revokeCompletion(id, ds); } catch(e){}
+    try { renderTimeline(); renderLater(); } catch(e){}
+    renderRoutineScreen();
+    try { notifyTasksChanged(); } catch(e){}
+    if (nowDone && /出社/.test(tpl.name || '') && typeof window.attQuickClockIn === 'function') {
+      try { window.attQuickClockIn({ officeOnly: true, title: '出社の打刻' }); } catch (e) {}
+    }
+  }
+  const _RT_KC = { '美容':'#e84393', '掃除':'#0a9396', '習慣':'#6c5ce7', '仕事':'#2f80ed', '雑務':'#e67e22', '家庭':'#27ae60', 'プライベート':'#9b59b6' };
+  function _rtTag(t){
+    const k = t['(B)種類'] || '未設定', c = _RT_KC[k] || '#8e8b9e';
+    return '<span class="rt-tag" style="color:' + c + ';background:' + c + '1a">' + _escapeHtml(k) + '</span>';
+  }
+  function renderRoutineToday(){
+    const today = new Date(); today.setHours(0,0,0,0);
+    const ds = ymd(today), W = ['日','月','火','水','木','金','土'];
+    const esc = v => _escapeHtml(String(v == null ? '' : v));
+    let habits = [], reps = [];
+    try { habits = getHabitTasks(false, ['習慣','掃除','美容']).filter(h => !h._endedAt); } catch(e){}
+    try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
+    const items = [];
+    habits.forEach(h => { try { if (habitOccursOn(h, today)) items.push({ h:1, t:h, done: isHabitDoneOn(h.id, ds), time:'' }); } catch(e){} });
+    reps.forEach(t => { if (repeatTemplateOccursOn(t, today)) items.push({ h:0, t:t, done: _repDoneOn(t, ds), time: ((t._repeatConfig||{}).time || '') }); });
+    const tk = i => (i.time && i.time !== '00:00') ? i.time : '99';
+    items.sort((a,b) => (a.done - b.done) || (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0));
+    const nDone = items.filter(i => i.done).length;
+    let html = '<div class="rt-head"><div class="rt-date">今日やること</div><div class="rt-prog"><b>' + nDone + '</b> / ' + items.length + '</div></div>';
+    if (!items.length) html += '<div class="rep-empty">今日やることはありません 🎉</div>';
+    else {
+      html += '<div class="rt-bar"><i style="width:' + Math.round(nDone / items.length * 100) + '%"></i></div>';
+      html += items.map(i => {
+        const t = i.t;
+        const act = i.h ? "toggleHabitDone('" + esc(t.id) + "','" + ds + "')" : "rtToggleRepeat('" + esc(t.id) + "')";
+        let side = '';
+        if (i.time && i.time !== '00:00') side = esc(i.time);
+        else if (i.h) { let st = 0; try { st = calcHabitStreak(t) || 0; } catch(e){} if (st > 1) side = '🔥' + st; }
+        return '<div class="rt-item' + (i.done ? ' done' : '') + '" onclick="' + act + '">'
+          + '<span class="rt-chk" style="--c:#6c5ce7">' + (i.done ? '✓' : '') + '</span>'
+          + '<div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
+          + (side ? '<span class="rt-side">' + side + '</span>' : '')
+          + '</div>';
+      }).join('');
+    }
+    // 次の定期タスク（1行だけ）
+    for (let k = 1; k <= 31; k++){
+      const d = new Date(today); d.setDate(d.getDate() + k);
+      const ns = reps.filter(t => repeatTemplateOccursOn(t, d) && !(((t._repeatConfig||{}).daysOfWeek||[]).length) && (t._repeatConfig||{}).type !== 'daily').map(t => t.name);
+      if (ns.length){ html += '<div class="rt-next">次の定期タスク：<b>' + (k === 1 ? '明日' : (d.getMonth()+1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）') + '</b> ' + ns.map(esc).join('・') + '</div>'; break; }
+    }
+    return html;
+  }
+  // 一覧：習慣と定期タスクを、名前＋頻度だけのシンプルな行で
+  function renderRoutineSimpleList(){
+    const esc = v => _escapeHtml(String(v == null ? '' : v));
+    let habits = [], reps = [];
+    try { habits = getHabitTasks(false, ['習慣','掃除','美容']).filter(h => !h._endedAt); } catch(e){}
+    try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
+    const freq = t => { try { return routineFreqText(t) || ''; } catch(e){ return ''; } };
+    let html = '<div class="rt-sec" style="padding-top:4px">🔁 習慣（' + habits.length + '）<span class="rt-secsub">続けたいこと</span></div>';
+    html += habits.length ? habits.map(h => {
+      let eid = h.id; if (h._pseudo && h._pseudoMembers && h._pseudoMembers.length) eid = h._pseudoMembers[0].id;
+      let st = 0; try { st = calcHabitStreak(h) || 0; } catch(e){}
+      return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + '</div></div>'
+        + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
+    }).join('') : '<div class="rep-empty">まだありません</div>';
+    html += '<div class="rt-sec">📅 定期タスク（' + reps.length + '）<span class="rt-secsub">決まった日にやること</span></div>';
+    html += reps.length ? reps.map(t => {
+      const tm = (t._repeatConfig||{}).time || '';
+      return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
+        + '<span class="rt-r">' + esc(freq(t)) + (tm && tm !== '00:00' ? '<br>' + esc(tm) : '') + '</span><span class="rt-chev">›</span></div>';
+    }).join('') : '<div class="rep-empty">まだありません</div>';
+    html += '<div class="rt-links"><button onclick="setRoutineView(\'subs\')">💳 サブスク</button></div>';
+    return html;
+  }
   function renderRoutineScreen() {
     try { _routineViewHint(); } catch(e){}
     try { renderRoutineChallenge(); } catch(e) { console.error('継続チャレンジ描画エラー', e); }
@@ -14960,6 +15089,8 @@
     if (routineViewMode === 'subs') { _routineApplyControlsVisibility(); try { renderSubs(); } catch (e) { console.error(e); } return; }
     const container = document.getElementById('routineList');
     if (!container) return;
+    if (routineViewMode === 'today') { _routineApplyControlsVisibility(); container.className = 'repeatview'; container.innerHTML = renderRoutineToday(); return; }
+    if (routineViewMode === 'list') { _routineApplyControlsVisibility(); container.className = 'repeatview'; container.innerHTML = renderRoutineSimpleList(); return; }
     container.className = ''; // 既定はグリッド（管理ビューで 'manage' に上書き）
     _routineApplyControlsVisibility();
     const todayStr = ymd(new Date());
@@ -15015,16 +15146,10 @@
          (t._repeatConfig && (t._repeatConfig.type || t._repeatConfig.time)))
       ).length;
 
-      let html = '<div class="rep-note">日課（習慣・掃除・美容）以外で、繰り返し設定があるタスクです。'
-        + (routineRepeats ? '<br>日課種類の繰り返し ' + routineRepeats + '件は「一覧・管理」にあります。' : '')
-        + '</div>';
+      let html = '';
 
       if (!reps.length) {
-        html += '<div class="rep-empty">ここに出る定期タスクはありません。'
-          + (routineRepeats
-              ? '<br>お持ちの繰り返し ' + routineRepeats + '件はすべて習慣・掃除・美容なので<br>「一覧・管理」に表示されます。'
-              : '<br>タスク作成時に「繰り返し」タブから設定できます。')
-          + '</div>';
+        html += '<div class="rep-empty">定期タスクはありません。<br>タスク作成時に「繰り返し」から設定できます。</div>';
       } else {
         const row = (t, isEnded) => {
           const kind = t['(B)種類'] || '未設定';
@@ -22898,15 +23023,29 @@
     // ---- 予報取得（天気=気象庁JMA、降水確率=best_matchを合成） ----
     function wxFetchForecast(lat, lon){
       var base = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&timezone=auto&forecast_days=7';
-      var jmaU  = base + '&past_days=1&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,sunshine_duration&models=jma_seamless';   // past_days=1：昨日との差を出すため
+      var dailyQ = '&past_days=1&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,sunshine_duration';
+      var jmaU  = base + dailyQ + '&models=jma_seamless';   // past_days=1：昨日との差を出すため
+      var bestU = base + dailyQ;                           // 気象庁モデルが落ちている時の予備
       var probU = base + '&daily=precipitation_probability_max,uv_index_max,relative_humidity_2m_mean&hourly=precipitation_probability,temperature_2m'; // 既定モデル（確率・紫外線・湿度・時間ごと）
+      // タイムアウト付き取得（応答が無いまま「読み込み中」で止まらないように）
+      var getJ = function(u, ms){
+        return new Promise(function(res, rej){
+          var done = false, tm = setTimeout(function(){ if (!done){ done = true; rej(new Error('天気サーバーの応答がありません')); } }, ms || 12000);
+          fetch(u).then(function(r){ return r.json(); }).then(function(j){
+            if (done) return; done = true; clearTimeout(tm);
+            if (!j || j.error || !j.daily || !j.daily.time) rej(new Error((j && j.reason) || '予報を取得できませんでした')); else res(j);
+          }).catch(function(e){ if (!done){ done = true; clearTimeout(tm); rej(e); } });
+        });
+      };
       return Promise.all([
-        fetch(jmaU).then(function(r){ return r.json(); }),
-        fetch(probU).then(function(r){ return r.json(); }).catch(function(){ return null; })
+        getJ(jmaU).catch(function(){ return getJ(bestU); }),
+        getJ(probU).catch(function(){ return null; })
       ]).then(function(res){
         var j = res[0], pj = res[1];
         if (!j || !j.daily || !j.daily.time) throw new Error('予報を取得できませんでした');
         var d = j.daily;
+        if (!d.weathercode) d.weathercode = d.weather_code || [];
+        if (!d.windspeed_10m_max) d.windspeed_10m_max = d.wind_speed_10m_max;
         var probByDate = {}, uvByDate = {}, humByDate = {}, hourByDate = {};
         if (pj && pj.daily && pj.daily.time && pj.daily.precipitation_probability_max){
           for (var q=0;q<pj.daily.time.length;q++){
@@ -22950,6 +23089,12 @@
       try {
         var c = JSON.parse(localStorage.getItem(WX_CACHE_KEY) || 'null');
         if (c && c.at && (Date.now() - c.at) < 30*60*1000) return c;
+        // 古いキャッシュ（取得に失敗した時の表示用）：過ぎた日は落として返す
+        if (arguments[0] === true && c && c.days && c.days.length){
+          var td = new Date(); var tds = td.getFullYear() + '-' + String(td.getMonth()+1).padStart(2,'0') + '-' + String(td.getDate()).padStart(2,'0');
+          var ds = c.days.filter(function(x){ return x && x.date >= tds; });
+          if (ds.length) return { at:c.at, days:ds, stale:true };
+        }
       } catch(e){}
       return null;
     }
@@ -23105,10 +23250,23 @@
       else if (hi >= 25) L = { lv:'夏日',       ico:'😎', col:'#f39c12', top:'半袖',                           outer:'不要（冷房が強い所だけ薄手を）', extra:'日焼け止め' };
       else if (t >= 20)  L = { lv:'快適',       ico:'😊', col:'#2ecc71', top:'長袖シャツ・薄手の服',             outer:'不要〜薄手のカーディガン', extra:'' };
       else if (t >= 16)  L = { lv:'やや涼しい', ico:'🍃', col:'#27ae60', top:'長袖（薄手ニットでも）',           outer:'薄手の上着（パーカー・薄手ジャケット）', extra:'' };
-      else if (t >= 12)  L = { lv:'肌寒い',     ico:'🧥', col:'#3498db', top:'ニット・厚めの長袖',               outer:'ジャケット・ライトアウター', extra:'' };
+      else if (t >= 12)  L = { lv:'肌寒い',     ico:'🧥', col:'#3498db', top:'ニット・厚めの長袖',               outer:'少し厚めの上着（ジャケット・トレンチ・薄手ブルゾンなど／コートはまだ不要）', extra:'' };
       else if (t >= 8)   L = { lv:'寒い',       ico:'🥶', col:'#2980b9', top:'厚手ニット・裏起毛',               outer:'コート', extra:'マフラー' };
       else if (t >= 4)   L = { lv:'とても寒い', ico:'🧣', col:'#6c5ce7', top:'厚手ニット＋インナー（防寒）',     outer:'厚手のコート', extra:'マフラー・手袋' };
       else               L = { lv:'真冬の寒さ', ico:'❄️', col:'#5b4bc4', top:'厚手ニット＋防寒インナー',         outer:'ダウン・厚手コート', extra:'マフラー・手袋・ニット帽' };
+      // 小物：日中の体感だけでなく、朝晩の最低気温・風でも判定（朝の通勤が寒い日も出す）
+      (function(){
+        var xs = L.extra ? L.extra.split('・') : [];
+        var add = function(v){ if (xs.indexOf(v) < 0) xs.push(v); };
+        var ms = day.wind != null ? day.wind / 3.6 : 0;
+        if (lo <= 10 || t < 12) add('マフラー');
+        if (lo <= 5) add('手袋');
+        if (lo <= 2) add('ニット帽');
+        if (lo <= 5) add('カイロ');
+        if (ms >= 7 && hi < 15) add('ネックウォーマー（風よけ）');
+        if (lo <= 10 && hi >= 18 && xs.indexOf('マフラー') >= 0 && t >= 16) { xs.splice(xs.indexOf('マフラー'),1); add('朝晩だけ薄手のストール'); }
+        L = Object.assign({}, L, { extra: xs.join('・') });
+      })();
       var prob = day.prob == null ? 0 : day.prob, psum = day.psum == null ? 0 : day.psum, code = day.code;
       var snow = (code>=71 && code<=77) || (code>=85 && code<=86);
       var wet = (code>=61&&code<=67)||(code>=80&&code<=84)||(code>=95&&code<=99);
@@ -23160,6 +23318,11 @@
       if (code >= 95) x.push(['荒天', '⚡ 雷雨の予報。外出は早めに・雷が鳴ったら建物の中へ', '#c0392b']);
       else if (ps >= 20) x.push(['雨量', '🌧 大雨の恐れ（予想' + Math.round(ps) + 'mm）。不要な外出は控えめに', '#c0392b']);
       else if (ps >= 10) x.push(['雨量', '🌧 本降り（予想' + Math.round(ps) + 'mm）。防水の靴・上着を', '#e67e22']);
+      // 足元（裾の汚れ・靴）
+      var snowD = (code>=71 && code<=77) || (code>=85 && code<=86);
+      if (snowD) x.push(['足元', '❄️ 滑りにくい防水の靴を。ズボンの裾はブーツに入れるか短めに', '#c0392b']);
+      else if (ps >= 10) x.push(['足元', '👖 裾が汚れやすい雨。長いズボンは避けてアンクル丈かロールアップに。靴は防水（レインブーツ）・替えの靴下があると安心', '#c0392b']);
+      else if (ps >= 4) x.push(['足元', '👟 路面が濡れます。裾の長いズボン・布やスエードの靴は避けると安心', '#e67e22']);
       // 洗濯
       if (d.score != null) x.push(['洗濯', d.score >= 55 ? '👕 外干しOK' : '🏠 部屋干し・乾燥機がおすすめ', d.score >= 55 ? '#2e9e5b' : '#e67e22']);
       // 寒暖差・体調
@@ -23274,7 +23437,7 @@
     // 家キャッシュがあれば描画（家/現在地どちらの取得完了後でも呼べる）
     function wxPaint(){
       var el = document.getElementById('weatherPanel'); if (!el) return;
-      var h = wxCacheGet(); if (h) el.innerHTML = wxRenderDays(h.days);
+      var h = wxCacheGet() || wxCacheGet(true); if (h) el.innerHTML = wxRenderDays(h.days);
     }
 
     function renderWeatherPanel(){
@@ -23283,13 +23446,15 @@
       var cfg = wxCfg();
       el.style.display = 'block';
       if (cfg.lat == null || cfg.lon == null){ el.innerHTML = wxHtmlNeedLocation(); return; }
-      var cached = wxCacheGet();
+      var cached = wxCacheGet() || wxCacheGet(true);
       if (cached){ el.innerHTML = wxRenderDays(cached.days); }
       else { el.innerHTML = '<div class="wx-loading">☀️ 天気を読み込み中…</div>'; }
       // 家の予報
       wxEnsureForecast(false).then(function(days){
         if (days) wxPaint();
       }).catch(function(e){
+        var st = wxCacheGet(true);
+        if (st) { el.innerHTML = '<div style="font-size:11px;color:#c0392b;padding:2px 4px 6px">⚠ 天気を更新できませんでした（前回の予報を表示中）。↻で再試行</div>' + wxRenderDays(st.days); return; }
         if (!wxCacheGet()) el.innerHTML = '<div class="wx-need"><div class="wx-need-d">天気を取得できませんでした。<br>' + (e && e.message || '') + '</div><div class="wx-need-btns"><button class="wx-btn" onclick="wxRefresh()">再試行</button><button class="wx-btn" onclick="wxAskCity()">家の地域を設定</button></div></div>';
       });
       // 現在地の予報（取れたら差し込む・拒否/失敗は静かに）
@@ -25616,7 +25781,7 @@
       <h3>この1ヶ月、あと何時間？ <span class="tag" id="attTgtTag">--</span></h3>
       <div class="att-period" id="attPeriod"></div>
       <div style="margin:2px 0 8px"><button class="att-sbtn" id="attMonthEdit" style="font-size:11px;padding:5px 10px">✎ 必要時間を手動設定（申請値に合わせる）</button></div>
-      <div style="margin:0 0 8px"><button class="att-sbtn" id="attCarryBtn1" style="font-size:11px;padding:5px 10px">✎ 昨日までの過不足だけ入力（例 -7:42）</button></div>
+      <div style="margin:0 0 8px;display:flex;gap:6px;flex-wrap:wrap"><button class="att-sbtn" id="attCarryBtn1" style="font-size:11px;padding:5px 10px">✎ 昨日までの過不足だけ入力（例 -7:42）</button><button class="att-sbtn" id="attBreakBtn1" style="font-size:11px;padding:5px 10px">📋 日別の内訳</button></div>
       <div class="att-callout" id="attPace" style="margin-top:0;margin-bottom:10px"></div>
       <div class="att-bar"><i id="attBar" style="width:0%"></i></div>
       <div class="att-nums">
@@ -25654,7 +25819,7 @@
     <div class="att-card att-status" id="attStatusCard2">
       <h3>20日締め（会社） <span class="tag" id="attTgt2Tag">--</span></h3>
       <div class="att-period" id="attPeriod2"></div>
-      <div style="margin:0 0 8px"><button class="att-sbtn" id="attCarryBtn2" style="font-size:11px;padding:5px 10px">✎ 昨日までの過不足だけ入力（例 -7:42）</button></div>
+      <div style="margin:0 0 8px;display:flex;gap:6px;flex-wrap:wrap"><button class="att-sbtn" id="attCarryBtn2" style="font-size:11px;padding:5px 10px">✎ 昨日までの過不足だけ入力（例 -7:42）</button><button class="att-sbtn" id="attBreakBtn2" style="font-size:11px;padding:5px 10px">📋 日別の内訳（会社と照合）</button></div>
       <div class="att-callout" id="attPace2" style="margin-top:0;margin-bottom:10px"></div>
       <div class="att-nums">
         <div class="att-num"><div class="k">標準(有給除く)</div><div class="v" id="attNeed2">--</div></div>
@@ -25680,6 +25845,7 @@
         <div class="att-set-row"><label>カウントしない夜間帯</label><div class="att-two"><input type="time" id="stNS"><span>–</span><input type="time" id="stNE"></div></div>
         <div class="att-set-row"><label>休憩帯① 昼</label><div class="att-two"><input type="time" id="stBrk1S"><span>–</span><input type="time" id="stBrk1E"></div></div>
         <div class="att-set-row"><label>休憩帯② 夕</label><div class="att-two"><input type="time" id="stBrk2S"><span>–</span><input type="time" id="stBrk2E"></div></div>
+        <div class="att-set-row"><label>休憩帯③ 夜</label><div class="att-two"><input type="time" id="stBrk3S"><span>–</span><input type="time" id="stBrk3E"></div></div>
         <div class="att-sub" style="margin-top:-2px">勤務時間がこの帯にかかった分だけ自動で差し引きます（12:00–13:00 の1時間、17:30–17:45 の15分など）。使わない帯は開始＝終了に。</div>
         <div class="att-set-row"><label>20日締めの目標バッファ <span style="color:#a7a4b6;font-size:11px">標準+この分を目標</span></label><input type="text" id="stOt20" placeholder="0:40" style="width:80px"></div>
         <div class="att-set-row"><label>末日締めの目標バッファ</label><input type="text" id="stOtEnd" placeholder="0:00" style="width:80px"></div>
@@ -25783,7 +25949,7 @@
 
   var DEF={ base:'7:45', wStart:'08:45', wEnd:'17:30', amS:'08:45', amE:'12:00',
             pmS:'13:00', pmE:'17:30', nS:'22:00', nE:'05:00',
-            brk1S:'12:00', brk1E:'13:00', brk2S:'17:30', brk2E:'17:45',
+            brk1S:'12:00', brk1E:'13:00', brk2S:'17:30', brk2E:'17:45', brk3S:'21:45', brk3E:'22:00',
             ot20:'0:40', otEnd:'0:00', weekend:true, jphol:true };
 
   function pad2(n){ return (n<10?'0':'')+n; }
@@ -25808,6 +25974,7 @@
       // 旧バージョンからの移行：休憩帯の補完と午前有給の既定修正
       if(!s.brk1S){ s.brk1S=DEF.brk1S; s.brk1E=DEF.brk1E; }
       if(!s.brk2S){ s.brk2S=DEF.brk2S; s.brk2E=DEF.brk2E; }
+      if(s.brk3S===undefined){ s.brk3S=DEF.brk3S; s.brk3E=DEF.brk3E; }   // 夜の休憩（21:45–22:00）を追加
       if(s.amS==='09:45' && s.amE==='12:00'){ s.amS='08:45'; }
       if(s.jphol===undefined) s.jphol=true;
       return s;
@@ -25818,7 +25985,19 @@
 
   var S=loadSet(), R=loadRec();
   var todayKey=ymd(new Date());
-  var OFFICES=['川崎','中原','蒲田'];
+  var OFFICES_BASE=['川崎','中原','蒲田'];
+  var OFFICES=OFFICES_BASE.slice();
+  // 追加した出社先（📍場所ボタンや設定から登録）を一覧に足す
+  function officesExtra(){ try{ var a=JSON.parse(localStorage.getItem('attOfficesExtra')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function officesRefresh(){
+    var all=OFFICES_BASE.slice();
+    officesExtra().forEach(function(n){ if(n && all.indexOf(n)<0) all.push(n); });
+    try{ var g=JSON.parse(localStorage.getItem('attOfficeGeo')||'null'); if(g&&g.offices) Object.keys(g.offices).forEach(function(n){ if(all.indexOf(n)<0) all.push(n); }); }catch(e){}
+    OFFICES.length=0; all.forEach(function(n){ OFFICES.push(n); });
+  }
+  function officeAdd(nm){ var a=officesExtra(); if(a.indexOf(nm)<0 && OFFICES_BASE.indexOf(nm)<0){ a.push(nm); try{ localStorage.setItem('attOfficesExtra', JSON.stringify(a)); }catch(e){} } officesRefresh(); }
+  function officeRemove(nm){ var a=officesExtra().filter(function(x){ return x!==nm; }); try{ localStorage.setItem('attOfficesExtra', JSON.stringify(a)); }catch(e){} officesRefresh(); }
+  officesRefresh();
   var officePickOpen=false;
   var attLocOnly=false;  // 「場所だけ記録」モード（打刻せず場所のみ記録）
   var calMonth=null;
@@ -25829,7 +26008,7 @@
   // 休憩帯（既定 12:00-13:00 / 17:30-17:45）。勤務時間がその帯にかかった分だけ差し引く。
   function breakWins(){
     var w=[];
-    [[S.brk1S,S.brk1E],[S.brk2S,S.brk2E]].forEach(function(p){
+    [[S.brk1S,S.brk1E],[S.brk2S,S.brk2E],[S.brk3S,S.brk3E]].forEach(function(p){
       var a=parseHM(p[0]), b=parseHM(p[1]); if(a!=null&&b!=null&&b>a) w.push([a,b]);
     });
     return w;
@@ -25860,7 +26039,9 @@
   function parseWork(str){
     if(str==null) return null; str=String(str).trim().toLowerCase(); if(str==='') return null;
     var m;
-    if((m=/^(\d{1,2}):(\d{2})$/.exec(str))) return (+m[1])*60+(+m[2]);
+    str=str.replace(/：/g,':').replace(/[．。]/g,'.');
+    // 「8:87」のように分が60以上 → 時間の小数（8.87h）の打ち間違いとして読む
+    if((m=/^(\d{1,2}):(\d{2})$/.exec(str))) return (+m[2])>=60 ? Math.round(parseFloat(m[1]+'.'+m[2])*60) : (+m[1])*60+(+m[2]);
     if((m=/^(\d+)\s*m$/.exec(str))) return +m[1];
     if((m=/^(\d+)\s*h\s*(\d{1,2})\s*m?$/.exec(str))) return (+m[1])*60+(+m[2]);
     if((m=/^(\d+(?:\.\d+)?)\s*h?$/.exec(str))) return Math.round(parseFloat(m[1])*60);
@@ -26186,7 +26367,7 @@
     var appliedBrk=effBrk(rec);
     $('attBrkShow').textContent = hasSess
       ? ('休憩 '+fmtDur(appliedBrk)+'（自動）')
-      : '休憩 自動（'+S.brk1S+'–'+S.brk1E+'、'+S.brk2S+'–'+S.brk2E+'）';
+      : '休憩 自動（'+S.brk1S+'–'+S.brk1E+'、'+S.brk2S+'–'+S.brk2E+(S.brk3S&&S.brk3E?'、'+S.brk3S+'–'+S.brk3E:'')+'）';
     // 本日合計
     var mins=liveTodayMinutes(rec);
     $('attTodayTotal').innerHTML='本日の労働: <b>'+fmtDur(mins)+'</b>'+(working?' <span style="color:#12a150;font-size:11px">● 勤務中</span>':'')
@@ -26230,6 +26411,7 @@
     var T=targetsFor(today);
     var seg20 = (T.primary.kind==='over') ? T.primary : T.other;
     try{ carryBtnUpdate('attCarryBtn1', monthSeg(today)); carryBtnUpdate('attCarryBtn2', seg20); }catch(e){}
+    try{ var _m1=monthSeg(today), _m2=seg20; $('attBreakBtn1').onclick=function(){ showBreakdown(_m1); }; $('attBreakBtn2').onclick=function(){ showBreakdown(_m2); }; }catch(e){}
     fillStatus(seg20, today, { tag:'attTgt2Tag', period:'attPeriod2', pace:'attPace2', need:'attNeed2', done:'attDone2', diff:'attDiff2', call:'attCallout2' }, false);
   }
 
@@ -26312,6 +26494,49 @@
              reqTotal:reqTotal, worked:worked,
              schedSettled:schedSettled, reqSettled:reqSettled, workedSettled:workedSettled,
              started:(today>=seg.start), override:(seg._override!=null), carry:_carry };
+  }
+
+  // ---- 日別の内訳（会社の勤怠と1日ずつ照合する用）----
+  function showBreakdown(seg){
+    var today=new Date(); today.setHours(0,0,0,0);
+    var base=parseDur(S.base), W=['日','月','火','水','木','金','土'];
+    var h1=function(m){ return (m/60).toFixed(2).replace(/0$/,''); };
+    var rows='', cum=0, d=new Date(seg.start), end=new Date(seg.end), warn=0, nPunch=0, brkSum=0;
+    while(d<=end && d<today){
+      var key=ymd(d), rec=R[key], sched=isScheduled(d);
+      var lc=rec?Math.min(leaveCredit(rec.leave),base):0;
+      var req=sched?base-lc:0;
+      var w=rec?actualWork(rec):0;
+      var how='', col='#8e8b9e';
+      if(rec && rec.manualWork!=null && rec.manualWork!==''){ how='直接'; }
+      else if(rec && getSessions(rec).length){ how='打刻'; nPunch++; var b=0; try{ b=effBrk(rec)||0; }catch(e){} brkSum+=b; how+=(b?'<br><span style="font-size:10px">休憩-'+fmtDur(b)+'</span>':''); col='#e67e22'; }
+      else if(sched && !lc){ how='未入力'; col='#e5484d'; warn++; }
+      var lv = rec&&rec.leave&&rec.leave!=='none' ? (rec.leave==='full'?'有給':(rec.leave==='am'?'午前休':'午後休')+'<br><span style="font-size:10px">'+fmtDur(lc)+'</span>') : '';
+      if(!sched && !w){ d.setDate(d.getDate()+1); continue; }
+      var diff=w-req; cum+=diff;
+      rows+='<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+'<span style="color:#a7a4b6">('+W[d.getDay()]+')</span>'+(lv?'<br><span style="color:#2e9e5b;font-size:10px">'+lv+'</span>':'')+'</td>'
+        +'<td>'+(sched?fmtDur(req):'休日')+'</td><td><b>'+fmtDur(w)+'</b><br><span style="font-size:10px;color:#a7a4b6">'+h1(w)+'h</span></td>'
+        +'<td style="color:'+col+';font-size:11px">'+how+'</td>'
+        +'<td style="color:'+(diff<0?'#e5484d':'#2e9e5b')+'">'+(diff>0?'+':'')+fmtDur(diff)+'</td>'
+        +'<td style="color:'+(cum<0?'#e5484d':'#2e9e5b')+'"><b>'+(cum>0?'+':'')+h1(cum)+'</b></td></tr>';
+      d.setDate(d.getDate()+1);
+    }
+    var c=carryGet(seg);
+    var note='<div style="font-size:12px;color:#6b6880;line-height:1.6;margin:6px 0 10px">昨日までの累計：<b style="color:'+(cum<0?'#e5484d':'#2e9e5b')+'">'+(cum>0?'+':'')+h1(cum)+'時間（'+(cum>0?'+':'')+fmtDur(cum)+'）</b>。会社の画面と累計が食い違い始めた日が原因の日です。'
+      +(warn?'<br>🔴 <b>未入力の勤務日が '+warn+'日</b> あります（0時間として計算）。':'')
+      +(nPunch?'<br>🟠 打刻から計算した日が '+nPunch+'日（休憩を自動で計 '+fmtDur(brkSum)+' 引いています）。':'')
+      +(c?'<br>※「昨日までの過不足」入力中のため、カード上の数字はこの表と異なります。':'')+'</div>';
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(20,18,30,.45);display:flex;align-items:flex-end;justify-content:center';
+    ov.innerHTML='<div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:520px;max-height:88vh;overflow:auto;padding:16px 14px calc(20px + env(safe-area-inset-bottom,0px));font-family:inherit">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📋 日別の内訳</b><button style="border:none;background:#f0eff6;border-radius:50%;width:32px;height:32px;font-size:16px" onclick="this.closest(\'.att-bd-ov\').remove()">✕</button></div>'
+      +note
+      +'<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center"><thead><tr style="color:#8e8b9e;font-size:11px"><th style="text-align:left">日付</th><th>所定</th><th>実績</th><th>入力</th><th>日差</th><th>累計h</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    ov.className='att-bd-ov';
+    ov.addEventListener('click', function(e){ if(e.target===ov) ov.remove(); });
+    var st=document.createElement('style'); st.textContent='.att-bd-ov td{padding:7px 3px;border-top:1px solid #f0eef6;vertical-align:top}.att-bd-ov td:first-child{text-align:left;white-space:nowrap}';
+    ov.appendChild(st);
+    document.body.appendChild(ov);
   }
 
   // ---- 直接工数／間接工数（月ごとに直接率・残業を保存）----
@@ -26408,7 +26633,7 @@
     var remain=required-done;               // + なら不足
     var paceDiff=st.workedSettled - st.reqSettled;   // 完了日ベースの過不足（公式相当・標準比）
     var daysLeft=Math.round((seg.target-today)/86400000);
-    $(ids.tag).textContent=(seg.target.getMonth()+1)+'/'+seg.target.getDate()+' まで'+(daysLeft>0?(' あと'+daysLeft+'日'):(daysLeft===0?' 本日':' 経過'));
+    $(ids.tag).textContent=(seg.target.getMonth()+1)+'/'+seg.target.getDate()+' まで'+(daysLeft>0?(' 残り'+(daysLeft+1)+'日（今日含む）'):(daysLeft===0?' 本日まで':' 経過'));
     $(ids.period).textContent='対象期間 '+(seg.start.getMonth()+1)+'/'+seg.start.getDate()+' 〜 '+(seg.end.getMonth()+1)+'/'+seg.end.getDate()
       +'（所定 '+st.schedTotal+'日'+(st.leaveTotal>0?(' − 有給 '+fmtDur(st.leaveTotal)):'')+(seg.ot?(' ＋目標残業'+fmtDur(seg.ot)):'')+'）'
       +(st.override?(' ・必要=手動 '+fmtDur(required)):'');
@@ -26457,7 +26682,7 @@
       var s = label+' <b>'+fmtDurJ(total)+'</b>。';
       if(todayIsWork){
         s += '今日はあと <b>'+fmtDur(todayRemain)+'</b>';
-        if(restDays>0) s += '、以降は1日 約 <b>'+fmtDur(perDay)+'</b>ペース（あと'+restDays+'日）';
+        if(restDays>0) s += '、明日からの'+restDays+'日も1日 約 <b>'+fmtDur(perDay)+'</b>ペース（今日を含めて'+(restDays+1)+'日）';
         s += '。';
         try{
           if(todayRemain<=0){ s += '<br>🏁 <b>今日はもう退勤してOK</b>（今日の目安は達成済み）'; }
@@ -26688,6 +26913,7 @@
       h+='<div class="att-set-row" style="align-items:center"><label style="flex:1">'+x.name+'<span style="display:block;font-size:11px;color:#8e8e93;font-weight:600">'+(gaps||'出社先が未登録')+'</span></label>'
         +'<button class="att-sbtn" style="padding:8px 10px;color:#e5484d;background:#fff0f0" onclick="attGeoClearExcl('+i+')">削除</button></div>';
     });
+    h+='<div class="att-btnline" style="margin-top:4px"><button class="att-sbtn pri" style="flex:1" onclick="attGeoAddOffice()">＋ ここを新しい出社先として登録</button></div>';
     h+='<div class="att-btnline" style="margin-top:6px"><button class="att-sbtn" style="flex:1" onclick="attGeoRegisterExcl()">📍 ここを除外エリアに登録（駅など）</button></div></div>';
     h+='<div class="att-btnline" style="margin-top:10px"><button class="att-sbtn" style="flex:1" onclick="attGeoTest()">いまの場所を判定してみる</button></div>';
     h+='<div class="att-sub" style="margin-top:6px">登録は<b>出社先に着いてから</b>「ここを登録」を押してください（その場所の座標が保存されます）。位置情報はこの端末の中だけで使い、外へは送りません。</div>';
@@ -26702,7 +26928,45 @@
       geoSave(g); geoRender(); toast('📍 '+nm+' を登録しました');
     }).catch(function(e){ geoAlert(geoErrMsg(e)); });
   };
-  window.attGeoClear=function(nm){ var g=geoLoad(); delete g.offices[nm]; geoSave(g); geoRender(); toast(nm+' の登録を削除'); };
+  window.attGeoClear=function(nm){
+    var custom=OFFICES_BASE.indexOf(nm)<0;
+    if(custom && !confirm('出社先「'+nm+'」を一覧から削除しますか？')) return;
+    var g=geoLoad(); delete g.offices[nm]; geoSave(g); if(custom) officeRemove(nm); else officesRefresh(); geoRender(); try{ render(); }catch(e){} toast(nm+' の登録を削除');
+  };
+  // いまの場所を新しい出社先として登録（名前を入力）。記録もする場合は then で
+  function geoAddOfficeHere(coords, andRecord){
+    var nm=(prompt('この場所の名前（例：横浜オフィス / 品川）')||'').replace(/[\'"<>\\]/g,'').trim();
+    if(!nm) return;
+    var go=function(c){
+      var g=geoLoad(); g.offices[nm]={ lat:c.latitude, lon:c.longitude, acc:Math.round(c.accuracy||0) }; geoSave(g);
+      officeAdd(nm); try{ geoRender(); }catch(e){}
+      toast('📍 '+nm+' を出社先に登録しました');
+      if(andRecord) recordLocationOnly(nm,'office',false);
+      try{ window.attLocBtnUpdate(); }catch(e){}
+    };
+    if(coords) go(coords); else { toast('現在地を取得中…'); geoPos(true).then(go).catch(function(e){ geoAlert(geoErrMsg(e)); }); }
+  }
+  window.attGeoAddOffice=function(){ geoAddOfficeHere(null, false); };
+  // 📍場所ボタン用の選択シート
+  function locSheet(title, sub, items){
+    var ex=document.getElementById('attLocSheet'); if(ex) ex.remove();
+    var ov=document.createElement('div'); ov.id='attLocSheet';
+    ov.style.cssText='position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,18,30,.4);font-family:inherit';
+    var card=document.createElement('div');
+    card.style.cssText='background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:460px;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px))';
+    card.innerHTML='<div style="font-size:16px;font-weight:800;color:#2d2b3a">'+title+'</div><div style="font-size:12px;color:#8e8b9e;margin:4px 0 12px;line-height:1.5">'+sub+'</div>';
+    items.forEach(function(it){
+      var b=document.createElement('button'); b.type='button'; b.textContent=it.label;
+      b.style.cssText='display:block;width:100%;margin-bottom:8px;padding:13px;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;'+(it.pri?'background:#6c5ce7;color:#fff;border:none':'background:#f4f3fa;color:#2d2b3a;border:1px solid #ebe8f5');
+      b.onclick=function(){ ov.remove(); it.fn(); };
+      card.appendChild(b);
+    });
+    var c=document.createElement('button'); c.type='button'; c.textContent='キャンセル';
+    c.style.cssText='display:block;width:100%;padding:11px;border:none;background:none;color:#8e8b9e;font-size:14px;font-family:inherit';
+    c.onclick=function(){ ov.remove(); }; card.appendChild(c);
+    ov.appendChild(card); document.body.appendChild(ov);
+    ov.addEventListener('click', function(e){ if(e.target===ov) ov.remove(); });
+  }
   window.attGeoToggle=function(on){
     var g=geoLoad(); g.auto=!!on; geoSave(g);
     if(on){
@@ -26770,19 +27034,21 @@
   };
   window.attQuickLocation=function(){
     var g=geoLoad(); var names=Object.keys(g.offices||{});
-    if(!names.length){ geoAlert('出社先がまだ登録されていません。\n勤怠画面の「出社の自動記録」で、出社先に立って「📍ここを登録」してください。'); return; }
     if(geoHasLocToday()){
       var rec=R[ymd(new Date())]||{}; var cur=(rec.locNote&&rec.locNote.loc)||rec.loc||'記録済み';
       if(!confirm('今日はすでに「'+cur+'」と記録されています。いまの場所で上書きしますか？')) return;
     }
     var b=document.getElementById('cvs-loc'); if(b) b.textContent='📍確認中…';
     geoPos(true).then(function(c){
-      var d=geoDecide(c,g);
+      var d=names.length?geoDecide(c,g):{ ok:false };
       if(d.ok){ recordLocationOnly(d.best,'office',false); }
       else {
-        var msg='いまの場所は出社先の範囲外です（'+(d.why||'')+(d.bestD!=null?'・'+d.best+'まで約'+Math.round(d.bestD)+'m':'')+'）。';
-        if(window._notifMsg){ window._notifMsg(msg+'\n\nそれでも'+(d.best||names[0])+'として記録しますか？', '📍 '+(d.best||names[0])+'で記録', function(){ recordLocationOnly(d.best||names[0],'office',false); }); }
-        else geoAlert(msg);
+        var sub = names.length
+          ? 'いまの場所は登録済みの出社先の範囲外です'+(d.bestD!=null?'（'+d.best+'まで約'+(d.bestD>=1000?(d.bestD/1000).toFixed(1)+'km':Math.round(d.bestD)+'m')+'）':'')+'。<br>新しい出社先なら登録すると、次回から自動で判定されます。'
+          : '出社先がまだ登録されていません。いまの場所を出社先として登録できます。';
+        var items=[{ label:'＋ ここを新しい出社先として登録して記録', pri:true, fn:function(){ geoAddOfficeHere(c, true); } }];
+        OFFICES.forEach(function(nm){ items.push({ label:'📍 '+nm+' として記録'+(d.best===nm?'（いちばん近い）':''), fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }); });
+        locSheet('どこに出社しましたか？', sub, items);
       }
       window.attLocBtnUpdate();
     }).catch(function(e){ geoAlert(geoErrMsg(e)); window.attLocBtnUpdate(); });
@@ -26994,7 +27260,7 @@
     var c=leaveCredit(t.leave);
     var appl=effBrk({sessions:t.sessions});
     $('edTotal').innerHTML='実働 '+fmtDur(w)+' ＋ 有給 '+fmtDur(c)+' ＝ <b>'+fmtDur(w+c)+'</b>'+(t.holiday?'（休日：所定から除外）':'')
-      + (direct?' <span style="color:#6c5ce7;font-size:11px">(実働=直接入力)</span>':(appl>0?' <span style="color:#a7a4b6;font-size:11px">(休憩 '+fmtDur(appl)+' 自動)</span>':''));
+      + (direct?' <span style="color:#6c5ce7;font-size:11px">(実働=直接入力・休憩は引きません'+(/^\s*\d{1,2}[:：]([6-9]\d)\s*$/.test($('edWork').value)?'／「'+$('edWork').value.trim()+'」は '+$('edWork').value.trim().replace(/[:：]/,'.')+'時間として計算':'')+')</span>':(appl>0?' <span style="color:#a7a4b6;font-size:11px">(休憩 '+fmtDur(appl)+' 自動)</span>':''));
   }
   function bindEdit(){
     ['edWork','edLeave','edHoli'].forEach(function(id){ $(id).addEventListener('change', updateEdTotal); $(id).addEventListener('input', updateEdTotal); });
@@ -27018,7 +27284,7 @@
       S.base=$('stBase').value||'7:45'; S.wStart=$('stWStart').value||'08:45'; S.wEnd=$('stWEnd').value||'17:30';
       S.amS=$('stAmS').value; S.amE=$('stAmE').value; S.pmS=$('stPmS').value; S.pmE=$('stPmE').value;
       S.nS=$('stNS').value; S.nE=$('stNE').value;
-      S.brk1S=$('stBrk1S').value; S.brk1E=$('stBrk1E').value; S.brk2S=$('stBrk2S').value; S.brk2E=$('stBrk2E').value;
+      S.brk1S=$('stBrk1S').value; S.brk1E=$('stBrk1E').value; S.brk2S=$('stBrk2S').value; S.brk2E=$('stBrk2E').value; S.brk3S=$('stBrk3S').value; S.brk3E=$('stBrk3E').value;
       S.ot20=$('stOt20').value||'0:00'; S.otEnd=$('stOtEnd').value||'0:00'; S.weekend=$('stWeekend').checked; S.jphol=$('stJphol').checked;
       saveSet(S); render(); toast('設定を保存しました');
     };
@@ -27043,7 +27309,7 @@
     $('stBase').value=S.base; $('stWStart').value=S.wStart; $('stWEnd').value=S.wEnd;
     $('stAmS').value=S.amS; $('stAmE').value=S.amE; $('stPmS').value=S.pmS; $('stPmE').value=S.pmE;
     $('stNS').value=S.nS; $('stNE').value=S.nE;
-    $('stBrk1S').value=S.brk1S; $('stBrk1E').value=S.brk1E; $('stBrk2S').value=S.brk2S; $('stBrk2E').value=S.brk2E;
+    $('stBrk1S').value=S.brk1S; $('stBrk1E').value=S.brk1E; $('stBrk2S').value=S.brk2S; $('stBrk2E').value=S.brk2E; $('stBrk3S').value=S.brk3S||''; $('stBrk3E').value=S.brk3E||'';
     $('stOt20').value=S.ot20; $('stOtEnd').value=S.otEnd; $('stWeekend').checked=!!S.weekend; $('stJphol').checked=!!S.jphol;
   }
 
