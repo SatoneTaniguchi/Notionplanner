@@ -2464,6 +2464,20 @@
   /* FAB：影を統一。スクロール末尾が隠れないよう下に余白 */
   .fab { box-shadow: var(--shadow), 0 6px 18px rgba(101,88,232,.28); }
   .timeline-scroll { padding-bottom: 84px; }
+  /* あとでやる：よく使う2つはラベル付き、残りは「…」メニューへ */
+  .later-action-btn.later-in-menu { display:none !important; }
+  .later-action-btn.later-pill { width:auto; padding:0 10px 0 8px; gap:3px; border-radius: var(--r-pill); font-size:13px; color: var(--text-2); }
+  .later-action-btn.later-pill span { font-size:11.5px; font-weight:600; }
+  .later-action-btn.later-more { font-size:16px; font-weight:700; color: var(--text-2); position:relative; letter-spacing:1px; }
+  .later-action-btn.later-more.has-on::after { content:''; position:absolute; top:4px; right:4px; width:7px; height:7px; border-radius:50%; background: var(--primary); }
+  .later-more-sheet { position:fixed; z-index:9500; background: var(--surface); border-radius:14px; box-shadow: 0 8px 28px rgba(28,28,34,.18); padding:6px; min-width:230px; }
+  .later-more-sheet button { display:flex; align-items:center; gap:10px; width:100%; background:none; border:none; padding:10px 10px; border-radius:10px; font-family:inherit; text-align:left; cursor:pointer; color: var(--text); }
+  .later-more-sheet button:active { background:#f4f3fa; }
+  .later-more-sheet button.on { background: var(--primary-soft); }
+  .later-more-sheet .ic { width:22px; text-align:center; font-size:16px; }
+  .later-more-sheet .tx { display:flex; flex-direction:column; font-size:14px; font-weight:600; }
+  .later-section-title { position: sticky; top: 0; z-index: 1; background: inherit; }
+  .later-more-sheet small { font-size:11.5px; color: var(--text-2); font-weight:500; margin-top:1px; }
 </style>
 </head>
 <body>
@@ -3036,12 +3050,15 @@
         <span class="later-count" id="laterCount">0</span>
       </div>
       <div class="later-actions">
-        <button class="later-action-btn" id="laterBulkBtn" title="まとめて登録" onclick="openBulkAdd()" style="font-size:15px;">📝</button>
-        <button class="later-action-btn" id="laterSwipeBtn" title="スワイプで整理" onclick="openSwipeTriage()" style="font-size:15px;">🔀</button>
-        <button class="later-action-btn" id="laterClearBtn" title="溜まったタスクを一掃（不達成として記録）" onclick="openMissedClear()" style="font-size:15px;">🧹</button>
-        <button class="later-action-btn" id="laterGroupBtn" title="プロジェクトでグループ" onclick="toggleLaterGroup()" style="font-size:15px;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></button>
-        <button class="later-action-btn" id="laterSortBtn" title="並び順" style="font-size:15px;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
-        <button class="later-action-btn" id="laterReorderBtn" title="並び替え">↕</button>
+        <!-- よく使う2つはラベル付きで表示。残り（一掃・グループ・並び順・並び替え）は「…」メニューから。
+             メニュー内の4つのボタンは非表示のまま残し、メニューからクリックを転送する（既存の処理と状態をそのまま使うため） -->
+        <button class="later-action-btn later-pill" id="laterBulkBtn" title="まとめて登録" onclick="openBulkAdd()">📝<span>まとめて</span></button>
+        <button class="later-action-btn later-pill" id="laterSwipeBtn" title="スワイプで整理" onclick="openSwipeTriage()">🔀<span>整理</span></button>
+        <button class="later-action-btn later-more" id="laterMoreBtn" title="その他" onclick="event.stopPropagation();laterMoreMenu(this)">…</button>
+        <button class="later-action-btn later-in-menu" id="laterClearBtn" title="溜まったタスクを一掃（不達成として記録）" onclick="openMissedClear()" style="font-size:15px;">🧹</button>
+        <button class="later-action-btn later-in-menu" id="laterGroupBtn" title="プロジェクトでグループ" onclick="toggleLaterGroup()" style="font-size:15px;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg></button>
+        <button class="later-action-btn later-in-menu" id="laterSortBtn" title="並び順" style="font-size:15px;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+        <button class="later-action-btn later-in-menu" id="laterReorderBtn" title="並び替え">↕</button>
       </div>
     </div>
     <div class="later-list" id="laterList"></div>
@@ -7078,6 +7095,37 @@
     const btn = document.getElementById('laterGroupBtn');
     if (btn) { btn.style.color = laterGroupByProject ? '#6c5ce7' : ''; btn.style.background = laterGroupByProject ? '#efecfd' : ''; }
     renderLater();
+  }
+  // 「あとでやる」の「…」メニュー：非表示のボタンへクリックを転送する
+  function laterMoreMenu(anchor) {
+    const old = document.getElementById('laterMoreSheet'); if (old) { old.remove(); return; }
+    const sortLbl = ['日付順', '短い順', '長い順'][laterSortMode] || '日付順';
+    const items = [
+      { ic: '🧹', label: '溜まったタスクを一掃', sub: '不達成として記録', id: 'laterClearBtn' },
+      { ic: '📁', label: 'プロジェクトでまとめる', sub: laterGroupByProject ? 'オン' : 'オフ', id: 'laterGroupBtn', on: laterGroupByProject },
+      { ic: '🕒', label: '並び順', sub: sortLbl + '（押すたびに切替）', id: 'laterSortBtn', on: laterSortMode !== 0 },
+      { ic: '↕', label: '手で並び替え', sub: laterReorderMode ? 'オン' : 'オフ', id: 'laterReorderBtn', on: laterReorderMode },
+    ];
+    const sh = document.createElement('div');
+    sh.id = 'laterMoreSheet'; sh.className = 'later-more-sheet';
+    sh.innerHTML = items.map((it, i) => `<button data-i="${i}" class="${it.on ? 'on' : ''}"><span class="ic">${it.ic}</span><span class="tx">${it.label}<small>${it.sub}</small></span></button>`).join('');
+    document.body.appendChild(sh);
+    const rc = anchor.getBoundingClientRect();
+    sh.style.right = Math.max(8, window.innerWidth - rc.right) + 'px';
+    sh.style.bottom = (window.innerHeight - rc.top + 6) + 'px';
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-i]'); if (!b) return;
+      e.stopPropagation();
+      const it = items[+b.dataset.i]; const t = document.getElementById(it.id);
+      sh.remove(); if (t) t.click();
+      updateLaterMoreDot();
+    });
+    setTimeout(() => document.addEventListener('click', function off(ev) { if (!sh.contains(ev.target)) { sh.remove(); document.removeEventListener('click', off, true); } }, true), 0);
+  }
+  // グループ・並び順・並び替えのどれかがオンなら「…」に小さな点を出す
+  function updateLaterMoreDot() {
+    const b = document.getElementById('laterMoreBtn');
+    if (b) b.classList.toggle('has-on', !!(laterGroupByProject || laterSortMode !== 0 || laterReorderMode));
   }
   function setLaterProjectFilter(val) {
     laterProjectFilter = val;
