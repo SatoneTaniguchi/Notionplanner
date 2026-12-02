@@ -2529,8 +2529,12 @@
   /* 空き時間：塗りの塊 → 点線で囲むだけ */
   .tl-free-card { background:transparent; border:1.5px dashed #dcdae6; border-radius:10px; }
   /* 日/週/月・天気ボタンの高さと角をそろえる */
-  .cvs-btn { border-radius:10px !important; padding:7px 0 !important; }
-  .wx-chip { height:32px !important; border-radius:10px !important; }
+  .cal-view-switch { align-items:center; gap:6px !important; padding:6px 12px 4px !important; }
+  .cvs-seg { flex:1; display:flex; gap:2px; background:#f4f1f1; border-radius:11px; padding:3px; height:34px; box-sizing:border-box; }
+  .cvs-seg .cvs-btn { flex:1; max-width:none; height:28px; padding:0; background:transparent; color:#716b78; font-weight:700; font-size:13px; border-radius:8px; transition:background .15s, color .15s; }
+  .cvs-seg .cvs-btn.active { background:#fff; color: var(--primary-ink); box-shadow:0 1px 3px rgba(42,39,48,.12), 0 0 0 .5px rgba(42,39,48,.05); }
+  .cvs-loc { flex:none; height:34px; padding:0 12px !important; border-radius:11px !important; }
+  .wx-chip { height:34px !important; border-radius:11px !important; }
   .task-check { border-width:1.5px !important; }
 </style>
 
@@ -2582,9 +2586,12 @@
   <div class="cal-view-switch" id="calViewSwitch">
     <!-- 天気ボタン：今日（15時以降は明日）の天気アイコン＋外干しの可否だけ。押すと詳細がふわっと出る -->
     <button id="wxChip" class="wx-chip" onclick="wxPopOpen()" aria-label="天気と洗濯"><span class="wx-chip-ico">☀️</span><span class="wx-chip-mk">…</span></button>
-    <button id="cvs-day" class="cvs-btn active" onclick="setSchedView('day')">日</button>
-    <button id="cvs-week" class="cvs-btn" onclick="setSchedView('week')">週</button>
-    <button id="cvs-month" class="cvs-btn" onclick="setSchedView('month')">月</button>
+    <!-- 日/週/月はひとまとまりの切り替え（iOSのセグメント風：選ばれた1つだけ白く浮く） -->
+    <div class="cvs-seg">
+      <button id="cvs-day" class="cvs-btn active" onclick="setSchedView('day')">日</button>
+      <button id="cvs-week" class="cvs-btn" onclick="setSchedView('week')">週</button>
+      <button id="cvs-month" class="cvs-btn" onclick="setSchedView('month')">月</button>
+    </div>
     <button id="cvs-loc" class="cvs-btn cvs-loc" onclick="attQuickLocation()" title="いまの場所を出社場所として記録">📍場所</button>
   </div>
 </div>
@@ -6259,7 +6266,7 @@
         et = '翌' + fmtMin(origEndAbs - 1440);
       } else {
         st = _tlHM(origStart);
-        et = mikomi > 0 ? fmtMin(origEndAbs) : (getEndTime(t) || origStart);
+        et = _tlHM(mikomi > 0 ? fmtMin(origEndAbs) : (getEndTime(t) || origStart));
       }
       const y = toY(startMin);
       const durTotalMin = endMin - startMin;
@@ -15033,6 +15040,23 @@
   }
   function navAiGo() { navMoreClose(); switchScreen('ai'); }
 
+  // ＋ボタンの位置：スケジュール画面では「あとでやる」の帯のすぐ上（重ならないように）。ほかの画面はCSSのまま
+  function placeFab() {
+    const fab = document.querySelector('.fab'); if (!fab) return;
+    const lp = document.getElementById('laterPanel');
+    const ts = document.getElementById('todoScreen');
+    if (!lp || !ts || ts.style.display === 'none' || !lp.offsetParent) { fab.style.bottom = ''; return; }
+    const top = lp.getBoundingClientRect().top;
+    if (!(top > 0)) { fab.style.bottom = ''; return; }
+    const b = Math.min(window.innerHeight - top + 12, Math.round(window.innerHeight * 0.6));
+    fab.style.bottom = Math.max(b, 80) + 'px';
+  }
+  window.placeFab = placeFab;
+  window.addEventListener('resize', () => { try { placeFab(); } catch (e) {} });
+  document.addEventListener('DOMContentLoaded', () => {
+    try { const lp = document.getElementById('laterPanel'); if (lp && window.ResizeObserver) new ResizeObserver(() => placeFab()).observe(lp); } catch (e) {}
+    setTimeout(placeFab, 300);
+  });
   function switchScreen(screen) {
     // ごほうび画面が開いたままだと、下のボタンで画面を切り替えても上に残って見えないので、先に閉じる
     try { const _ro = document.getElementById('rewardOverlay'); if (_ro && _ro.style.display !== 'none') closeRewards(); } catch (e) {}
@@ -15070,6 +15094,7 @@
       renderAiBody();
     }
     if (fab) fab.style.display = (screen === 'graph' || screen === 'project' || screen === 'ai') ? 'none' : '';
+    try { placeFab(); } catch (e) {}
     ['navTdy','navTimer'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.remove('active'); });
     try { const tv = document.getElementById('tdyOverlay'); if (tv) tv.classList.remove('open'); } catch(e) {}
     try { const mv = document.getElementById('mzOverlay'); if (mv) mv.classList.remove('open'); } catch(e) {}
