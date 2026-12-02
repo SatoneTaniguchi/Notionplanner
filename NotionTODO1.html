@@ -13283,7 +13283,7 @@
       try { if (typeof gcalAccessToken !== 'undefined' && gcalAccessToken && !gcalEvents[target.toDateString()]) await gcalFetchEvents(target); } catch(e){}
       const body = buildBriefingBody(target);
       const md = (target.getMonth()+1) + '/' + target.getDate();
-      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: (function(){ const w = briefWeather(ymd(target)); return `${_notifPrefix('brief')}｜明日 ${md}` + (w && w.head ? ` ${w.head}` : '');   // 他の通知と同じ「印＋種類｜中身」の形 })(), body: body });
+      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: (function(){ const w = briefWeather(ymd(target)); /* 他の通知と同じ「印＋種類｜中身」の形 */ return `${_notifPrefix('brief')}｜明日 ${md}` + (w && w.head ? ` ${w.head}` : ''); })(), body: body });
     }
     try { await _postJobsIfChanged('-brief', jobs); } catch(e){}
   }
