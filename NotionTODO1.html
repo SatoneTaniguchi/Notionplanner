@@ -2485,6 +2485,28 @@
   .modal-close::after, .chal-panel-close::after { content:''; position:absolute; inset:-6px; }
   .later-section-title { position: sticky; top: 0; z-index: 1; background: inherit; }
   .later-more-sheet small { font-size:11.5px; color: var(--text-2); font-weight:500; margin-top:1px; }
+  /* 🔔 通知の設定（1画面にまとめたシート） */
+  .ns-ov { position:fixed; inset:0; z-index:9800; background:rgba(20,18,30,.42); display:flex; align-items:flex-end; justify-content:center; }
+  .ns-card { background: var(--bg); width:100%; max-width:520px; max-height:90vh; overflow:auto; border-radius:20px 20px 0 0; padding:14px 14px calc(22px + env(safe-area-inset-bottom,0px)); }
+  .ns-hd { display:flex; align-items:center; justify-content:space-between; padding:2px 4px 8px; font-size:17px; }
+  .ns-close { width:34px; height:34px; border-radius:50%; border:none; background:#ecebf3; font-size:15px; cursor:pointer; }
+  .ns-warn { background:#fff4e5; color:#8a5a00; font-size:12.5px; line-height:1.5; border-radius:12px; padding:9px 11px; margin:0 2px 8px; }
+  .ns-sec { font-size:12px; font-weight:800; color: var(--text-2); padding:12px 6px 6px; }
+  .ns-row { display:flex; align-items:flex-start; gap:10px; background: var(--surface); border-radius:14px; padding:12px; margin-bottom:6px; }
+  .ns-ic { font-size:18px; width:24px; text-align:center; flex:none; padding-top:1px; }
+  .ns-main { flex:1; min-width:0; }
+  .ns-t { font-size:14.5px; font-weight:700; color: var(--text); }
+  .ns-d { font-size:12px; color: var(--text-2); line-height:1.5; margin-top:2px; }
+  .ns-next { color: var(--primary-ink); font-weight:600; }
+  .ns-bad { color: var(--danger); font-weight:700; }
+  .ns-x { margin-top:6px; font-size:12.5px; color: var(--text-2); }
+  .ns-time { font-family:inherit; font-size:14px; border:1px solid var(--line); border-radius:9px; padding:4px 8px; background:#f6f5fb; color: var(--text); }
+  .ns-sw { flex:none; width:48px; height:28px; border-radius:999px; border:none; background:#dcdbe4; position:relative; cursor:pointer; margin-top:2px; transition:background .15s; }
+  .ns-sw i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:left .15s; }
+  .ns-sw.on { background: var(--primary); }
+  .ns-sw.on i { left:23px; }
+  .ns-btns { display:flex; flex-direction:column; gap:6px; }
+  .ns-btns button { font-family:inherit; font-size:14px; font-weight:600; color: var(--primary-ink); background: var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -2901,6 +2923,7 @@
       <!-- 通知（テスト送信・貼り直し） -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#1c1c1e;margin-bottom:2px;">通知（プッシュ）</div>
+        <button onclick="openNotifSettings()" style="width:100%;box-sizing:border-box;background:#efecfd;color:#4A3FD1;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin:6px 0 10px;">🔔 通知の設定をまとめて開く</button>
         <div style="font-size:11px;color:#a0a0a8;margin-bottom:10px;line-height:1.5;">タスク・日課の通知が来ないときは、まず「テスト通知」を試してください。届かない場合は「通知を貼り直す」で購読を作り直します。<br>※ iPhoneは<b>ホーム画面に追加したアプリ（PWA）</b>でのみ通知が届きます。</div>
         <button onclick="_notifTapTest()" style="width:100%;box-sizing:border-box;background:#6c5ce7;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">🔔 テスト通知を送る（8秒後）</button>
         <button onclick="_notifTest2min()" style="width:100%;box-sizing:border-box;background:#fff;color:#6c5ce7;border:1.5px solid #d8d8de;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;touch-action:manipulation;">🔔 2分後のテスト（タスクの通知と同じ経路）</button>
@@ -3320,6 +3343,10 @@
 
 <!-- AIタブをもう一度タップで出るメニュー -->
 <div id="navMoreMenu" style="display:none;position:fixed;right:56px;bottom:74px;z-index:9300;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.16);padding:6px;min-width:168px;">
+  <button onclick="navMoreClose(); openNotifSettings();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#1c1c1e;cursor:pointer;font-family:inherit;">
+    <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#6c5ce7;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+    通知の設定
+  </button>
   <button onclick="navMoreClose(); openTimerScreen();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#1c1c1e;font-family:inherit;cursor:pointer;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#6c5ce7;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
     タイマー
@@ -13276,6 +13303,60 @@
   window.setBriefingTime = setBriefingTime;
   window.renderBriefingUI = renderBriefingUI;
 
+  // ===== 🔔 通知の設定（全部の通知をここ1か所で） =====
+  //  以前は 天気カード／継続パネル／Googleカレンダー画面／Notion設定 にバラバラにあった。
+  //  ここでは既存のオン・オフ関数をそのまま呼ぶだけ（保存先・予約の仕組みは変えない）。
+  function openNotifSettings() {
+    const ex = document.getElementById('notifSettingsSheet'); if (ex) ex.remove();
+    const ov = document.createElement('div'); ov.id = 'notifSettingsSheet'; ov.className = 'ns-ov';
+    ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+    renderNotifSettings();
+  }
+  function renderNotifSettings() {
+    const ov = document.getElementById('notifSettingsSheet'); if (!ov) return;
+    let log = {}; try { log = JSON.parse(localStorage.getItem('pushLog') || '{}') || {}; } catch (e) {}
+    const pad2 = n => String(n).padStart(2, '0');
+    const fmtN = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+    const nextOf = k => { const L = log[k]; if (!L) return ''; if (L.ok === false) return '<span class="ns-bad">予約に失敗</span>'; const nx = (L.next || [])[0]; return nx ? '次は ' + fmtN(nx.w) : (L.n ? L.n + '件予約済み' : '予約なし'); };
+    const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+    let p = null; try { p = _mzPush(); } catch (e) {}
+    const head = perm === 'denied' ? '<div class="ns-warn">⚠️ このアプリの通知が「許可しない」になっています。iPhoneの「設定 → 通知」から許可してください。</div>'
+      : (perm !== 'granted' || !(p && p.sub)) ? '<div class="ns-warn">⚠️ まだ通知が許可されていません。どれか1つをオンにすると許可の確認が出ます。</div>' : '';
+    const ch = getChallengeNotify(), br = getBriefingNotify();
+    let wx = {}; try { wx = window.wxGetCfg ? window.wxGetCfg() : {}; } catch (e) {}
+    let focus = null; try { focus = getChallengeFocusTask(); } catch (e) {}
+    const onT = (typeof _taskOntimeOn === 'function') ? _taskOntimeOn() : true;
+    const sw = (on, fn) => `<button class="ns-sw${on ? ' on' : ''}" onclick="${fn}" aria-label="オン・オフ"><i></i></button>`;
+    const tm = (v, fn) => `<input type="time" class="ns-time" value="${v || ''}" onchange="${fn}">`;
+    const row = (ic, title, desc, ctrl, extra, next) => `<div class="ns-row"><div class="ns-ic">${ic}</div><div class="ns-main"><div class="ns-t">${title}</div><div class="ns-d">${desc}${next ? '<span class="ns-next">・' + next + '</span>' : ''}</div>${extra ? '<div class="ns-x">' + extra + '</div>' : ''}</div>${ctrl}</div>`;
+    let h = '<div class="ns-card"><div class="ns-hd"><b>🔔 通知の設定</b><button class="ns-close" onclick="document.getElementById(\'notifSettingsSheet\').remove()">✕</button></div>' + head;
+    h += '<div class="ns-sec">タスク・日課</div>';
+    h += row('💚', '開始時刻の通知', '🍼日課・🎠定期・💚タスクを、設定した時刻ちょうどに（終日のものは朝9:30）', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
+    h += row('🩵', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
+      sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
+      ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
+    h += '<div class="ns-sec">予定</div>';
+    h += row('🧡', '明日の予定まとめ', '翌日の予定・タスク・🎠定期を1通にまとめて',
+      sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
+      br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
+    h += row('💜', 'Googleカレンダーの予定', '直前の通知はGoogleカレンダーのアプリから届きます。前もって知らせてほしい予定は、予定を開いて「アラーム」で個別に設定', '', '', nextOf('-gcal'));
+    h += '<div class="ns-sec">天気</div>';
+    h += row('☀️', '朝の天気', '雨・洗濯のラストチャンス・おでかけの日など、必要なときだけ',
+      sw(!!wx.notify, 'wxToggleNotify().then(renderNotifSettings)'),
+      wx.notify ? '毎朝 ' + tm(wx.notifyTime, "wxSetNotifyTime('notifyTime',this.value);renderNotifSettings()") : '', wx.notify ? nextOf('-weather') : '');
+    h += row('🧺', '夜の天気（明日干せるか）', '朝の天気がオンのときに一緒に届きます',
+      sw(!!wx.notify && wx.eve !== false, wx.notify ? 'wxToggleEve().then(renderNotifSettings)' : "alert('先に「朝の天気」をオンにしてください')"),
+      (wx.notify && wx.eve !== false) ? '毎晩 ' + tm(wx.eveTime, "wxSetNotifyTime('eveTime',this.value);renderNotifSettings()") : '', '');
+    h += '<div class="ns-sec">うまく届かないとき</div><div class="ns-btns">'
+      + '<button onclick="_notifTapTest()">テスト通知を送る</button>'
+      + '<button onclick="_notifResubTap()">通知を貼り直す</button>'
+      + '<button onclick="_notifStatusTap()">予約の状態を見る</button></div></div>';
+    ov.innerHTML = h;
+  }
+  window.openNotifSettings = openNotifSettings;
+  window.renderNotifSettings = renderNotifSettings;
+
   // ===== 予定のアラームパターン（ADHD対策：予定に合わせた事前リマインド） =====
   //  ・パターン（なし/ゆるめ/普通/大事）で通知タイミングを決める
   //  ・種別（一般/おでかけ/仕事）で通知の文言が変わる
@@ -23087,6 +23168,14 @@
       try { renderWeatherPanel(); } catch(e){}
     }
     window.wxToggleEve = wxToggleEve;
+    // 通知の設定画面から：天気の通知時刻を変える（field = 'notifyTime'（朝） | 'eveTime'（夜））
+    window.wxSetNotifyTime = function(field, v){
+      if (field !== 'notifyTime' && field !== 'eveTime') return;
+      var c = wxCfg(); c[field] = v || (field === 'eveTime' ? '20:00' : '07:00'); wxSave(c);
+      try { syncWeatherNotifications(); } catch(e){}
+      try { renderWeatherPanel(); } catch(e){}
+    };
+    window.wxGetCfg = function(){ return wxCfg(); };
 
     // 起動時に描画＋（通知オンなら）予約を更新
     function wxBoot(){
