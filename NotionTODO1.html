@@ -10944,10 +10944,8 @@
     return all.filter(tpl => !tpl._endedAt);
   }
 
-  // 習慣インスタンス（展開された個別日タスク）かどうか
-  function isHabitInstance(t) {
-    return !!t._habitTemplateId;
-  }
+  // ※ isHabitInstance() は「ドラッグ関連」の近くに1つだけ定義（日課の種類のときだけ true）。
+  //   以前ここにも同名の関数があったが、JSでは後の定義が勝つため使われていなかったので削除した。
 
   // あるテンプレート×日付のインスタンス（実タスク）を探す
   function findHabitInstance(templateId, dateStr) {
