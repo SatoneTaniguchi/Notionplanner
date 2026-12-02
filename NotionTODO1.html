@@ -13190,6 +13190,25 @@
   function _briefClient() { const p = _mzPush(); const base = (p && p.client) || ('c-' + Math.random().toString(36).slice(2)); return base + '-brief'; }
   function _briefUrl() { const p = _mzPush(); return (p && p.url) || NOTION_PROXY; }
 
+  // まとめ通知用の明日の天気（天気パネルが保存した wxEveSummary から）。
+  //   head    = タイトルに付ける「⛅ 17°/11°」
+  //   laundry = 本文1行目「🧺 干せる・雨22%」
+  function briefWeather(ds) {
+    try {
+      const wx = (window.wxGetCfg ? window.wxGetCfg() : {});
+      const ev = (JSON.parse(localStorage.getItem('wxEveSummary') || '{}') || {})[ds];
+      if (!(wx.notify && wx.eve !== false && ev)) return null;
+      const l0 = String(ev.body || '').split('\n')[0].replace(/^明日\s*/, '');
+      const ic = (l0.match(/^\S+/) || [''])[0];
+      const tp = (l0.match(/-?\d+°\/-?\d+°/) || [''])[0];
+      const rp = (l0.match(/降水\s*(\d+%)/) || ['', ''])[1];
+      const t = String(ev.title || '');
+      const lv = /しばらく干せません（/.test(t) ? 'しばらく干せない'
+        : /その後しばらく/.test(t) ? '明日が洗濯チャンス'
+        : /干せません/.test(t) ? '干せない' : '干せる';
+      return { head: [ic, tp].filter(Boolean).join(' '), laundry: '🧺 ' + lv + (rp ? '・雨' + rp : '') };
+    } catch (e) { return null; }
+  }
   // 指定日の予定サマリー本文（Googleの選択カレンダーの予定のみ、時刻順）
   function buildBriefingBody(targetDate) {
     const ds = ymd(targetDate);
@@ -13231,32 +13250,19 @@
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
-    // ロック画面で読み切れるよう、2〜3行に収める：
-    //   1行目 = 天気（⛅ 17°/11° 雨22%）＋洗濯の一言（🧺◎干せる 等）
-    //   2行目 = 予定（大事なもの優先で2件＋「ほかN件」）
-    let wxLine = '';
-    try {
-      const wx = (window.wxGetCfg ? window.wxGetCfg() : {});
-      const ev = (JSON.parse(localStorage.getItem('wxEveSummary') || '{}') || {})[ds];
-      if (wx.notify && wx.eve !== false && ev) {
-        const l0 = String(ev.body || '').split('\n')[0].replace(/^明日\s*/, '');
-        const ic = (l0.match(/^\S+/) || [''])[0];
-        const tp = (l0.match(/-?\d+°\/-?\d+°/) || [''])[0];
-        const rp = (l0.match(/降水\s*(\d+%)/) || ['', ''])[1];
-        const t = String(ev.title || '');
-        const lv = /しばらく干せません（/.test(t) ? '🧺×しばらく干せない'
-          : /その後しばらく/.test(t) ? '🧺◎明日が洗濯チャンス'
-          : /干せません/.test(t) ? '🧺×干せない' : '🧺◎干せる';
-        wxLine = [ic, tp, rp ? '雨' + rp : ''].filter(Boolean).join(' ') + '｜' + lv;
-      }
-    } catch(e){}
-    let schLine;
-    if (!items.length) schLine = '予定なし';
+    // ロック画面で読みやすく：天気はタイトル（briefWeather）、本文は1行に1つ・最大3行
+    //   🧺 干せる・雨22%
+    //   🔴 15:00 歯医者
+    //   ・終日 資料提出（ほか1件）
+    const lines = [];
+    const w = briefWeather(ds);
+    if (w && w.laundry) lines.push(w.laundry);
+    if (!items.length) lines.push('予定なし');
     else {
       const pick = items.slice().sort((a, b) => (b.imp - a.imp) || (a.min - b.min)).slice(0, 2).sort((a, b) => a.min - b.min);
-      schLine = pick.map(i => (i.imp ? '🔴' : '') + i.label.replace(/^終日\s*/, '終日 ')).join('・') + (items.length > 2 ? `　ほか${items.length - 2}件` : '');
+      pick.forEach((it, k) => lines.push((it.imp ? '🔴 ' : '・') + it.label + (k === pick.length - 1 && items.length > 2 ? `（ほか${items.length - 2}件）` : '')));
     }
-    return (wxLine ? wxLine + '\n' : '') + schLine;
+    return lines.join('\n');
   }
 
   async function syncBriefingNotifications() {
@@ -13277,7 +13283,7 @@
       try { if (typeof gcalAccessToken !== 'undefined' && gcalAccessToken && !gcalEvents[target.toDateString()]) await gcalFetchEvents(target); } catch(e){}
       const body = buildBriefingBody(target);
       const md = (target.getMonth()+1) + '/' + target.getDate();
-      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: `🧡明日 ${md}`, body: body });
+      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: (function(){ const w = briefWeather(ymd(target)); return `🧡明日 ${md}` + (w && w.head ? `｜${w.head}` : ''); })(), body: body });
     }
     try { await _postJobsIfChanged('-brief', jobs); } catch(e){}
   }
