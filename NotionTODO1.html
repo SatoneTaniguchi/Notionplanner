@@ -2536,6 +2536,12 @@
   .cvs-loc { flex:none; height:34px; padding:0 12px !important; border-radius:11px !important; }
   .wx-chip { height:34px !important; border-radius:11px !important; }
   .task-check { border-width:1.5px !important; }
+  /* 入力シートの「・あとで」などの小見出しは、下のタブと同じことを言っているので出さない */
+  .modal-subtitle { display:none; }
+  /* 入力シート下の「完了にする・コピー・削除」：狭くて2行に折れていたので、同じ幅の3つのボタンに */
+  .delete-row { display:grid !important; grid-template-columns:repeat(3,1fr); gap:8px !important; padding:16px 0 8px !important; }
+  .delete-btn { justify-content:center; white-space:nowrap; background:#fff; border-radius:12px; padding:11px 6px !important; font-size:13.5px !important; font-weight:600; color:#716b78; box-shadow: inset 0 0 0 1px #eee9ec; }
+  .delete-btn.danger { color:#d2445c; }
 </style>
 
 <style id="palette-v2">
@@ -3249,7 +3255,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px;">
     <div style="font-size:18px;font-weight:800;color:#2a2730;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg> プロジェクト</div>
     <div style="display:flex;gap:8px;">
-      <button onclick="openAiModal()" style="background:#2a2730;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;">🤖 AI</button>
+      <button onclick="openAiModal()" style="background:#f4f1ff;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#6a5ae0;">🤖 AI</button>
       <button onclick="toggleProjectCreate()" style="background:#8b7cf6;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;">＋ 新規</button>
       <button onclick="notionFullSync()" style="background:#f4f1f1;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:#8b7cf6;">🔄 同期</button>
     </div>
@@ -4144,7 +4150,7 @@
         </div>
       </div>
       <!-- ⏱ 計測パネル（既存タスク編集時のみ表示） -->
-      <div id="timerPanel" style="display:none;background:#f7f7fb;border:1px solid #ececf3;border-radius:14px;padding:14px;margin-top:4px;">
+      <div id="timerPanel" style="display:none;background:#f8f6f5;border:1px solid #eee9ec;border-radius:14px;padding:14px;margin:12px 0;">
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;">
           <div style="font-size:13px;font-weight:700;color:#2a2730;">⏱ 計測</div>
           <div id="timerState" style="font-size:12px;color:#9a94a0;"></div>
@@ -6129,6 +6135,7 @@
       timeline.appendChild(line);
       {
         const lbl = document.createElement('div');
+        lbl.className = 'tl-hlbl'; lbl.dataset.y = y;
         // 24時以降は 24:00 / 25:00 表記（深夜のタスク用）
         lbl.style.cssText = `position:absolute;left:0;width:58px;top:${y}px;transform:translateY(-50%);font-size:11.5px;font-weight:600;color:${h >= 24 ? '#8b83c7' : '#636366'};text-align:right;padding-right:8px;z-index:1;pointer-events:none;`;
         lbl.textContent = h + ':00';   // 24:00 は当日の終端を示す
@@ -6166,6 +6173,7 @@
       timeline.appendChild(line);
       // ラベル
       const lbl = document.createElement('div');
+      lbl.className = 'tl-hlbl'; lbl.dataset.y = y;
       lbl.style.cssText = `position:absolute;left:0;width:58px;top:${y}px;transform:translateY(-50%);font-size:10.5px;font-weight:600;color:#6d6d72;text-align:right;padding-right:8px;z-index:1;pointer-events:none;`;
       lbl.textContent = `${hh}:${mm.toString().padStart(2,'0')}`;
       timeline.appendChild(lbl);
@@ -6196,6 +6204,7 @@
       // アイコン（col=0のみ）— GCal予定もタイトルから絵柄を自動判定。色はカレンダー色に合わせる
       if (ev._col === 0 && !ev._stackIdx) {
         const evIcon = document.createElement('div');
+        evIcon.className = 'tl-gut-ico';   // 白地＋細い線の丸（アイコンの色だけ予定の色）
         evIcon.style.cssText = `position:absolute;left:60px;top:${y}px;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:${color}1f;color:${color};display:flex;align-items:center;justify-content:center;font-size:14px;z-index:3;${isPast?'opacity:0.4;':''}`;
         evIcon.innerHTML = taskIconSVG({ name: ev.title }, 'calendar');
         timeline.appendChild(evIcon);
@@ -6519,7 +6528,9 @@
       gut.type = 'button';
       gut.className = 'tl-daymark-gutter';
       gut.style.cssText = `top:${y}px;color:${mk.color};`;
-      gut.innerHTML = iconSvg + '<b>' + minToHHMM(mk.min) + '</b>';
+      gut.innerHTML = iconSvg + '<b>' + _tlHM(minToHHMM(mk.min)) + '</b>';
+      // 同じ高さの「7:00」などの時刻ラベルは重なるので隠す
+      timeline.querySelectorAll('.tl-hlbl').forEach(l => { if (Math.abs(+l.dataset.y - y) < 14) l.style.visibility = 'hidden'; });
       gut.title = mk.label + 'の時刻を変更';
       gut.addEventListener('click', e => { e.stopPropagation(); openDayRangePop(); });
       timeline.appendChild(gut);
@@ -6541,7 +6552,9 @@
     const _ymMaxMin = (_yMap && _yMap.mins && _yMap.mins.length) ? _yMap.mins[_yMap.mins.length - 1] : (END_H * 60);
     if (isToday && nowMin >= 0 && nowMin >= START_H * 60 && nowMin <= _ymMaxMin) {
       const y = toY(nowMin);
-      const timeStr = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+      const timeStr = now.getHours() + ':' + now.getMinutes().toString().padStart(2,'0');
+      // 今の時刻のバッジと重なる時刻ラベル（6:00 など）は隠す
+      timeline.querySelectorAll('.tl-hlbl').forEach(l => { if (Math.abs(+l.dataset.y - y) < 14) l.style.visibility = 'hidden'; });
       // バッジ: 黒背景・白文字のハイライト
       const badge = document.createElement('div');
       badge.style.cssText = `position:absolute;left:0;top:${y}px;transform:translateY(-50%);`
@@ -14327,7 +14340,7 @@
       + '</div>'
       + '<div class="chal-ring-wrap" onclick="challengeToggleToday()">'
       +   '<svg class="chal-ring" viewBox="0 0 120 120" aria-hidden="true">'
-      +     `<circle cx="60" cy="60" r="${R}" fill="none" stroke="#e8eefb" stroke-width="4"/>`
+      +     `<circle cx="60" cy="60" r="${R}" fill="none" stroke="#f4f1ff" stroke-width="4"/>`
       +     `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${arcColor}" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 60 60)"/>`
       +   '</svg>'
       +   '<div class="chal-center">'
@@ -14641,7 +14654,11 @@
   }
   const _RT_KC = { '美容':'#e84393', '掃除':'#0a9396', '習慣':'#8b7cf6', '仕事':'#2f80ed', '雑務':'#f29a5b', '家庭':'#27ae60', 'プライベート':'#9b59b6' };
   function _rtTag(t){
-    const k = t['(B)種類'] || '未設定', c = _RT_KC[k] || '#9a94a0';
+    const k = t['(B)種類'] || '未設定';
+    // 種類の色はアプリ全体でそろえる（SHURUI_OPTIONS と同じ。無い種類だけ従来の色）
+    const so = (typeof SHURUI_OPTIONS !== 'undefined') ? SHURUI_OPTIONS.find(o => o.value === k) : null;
+    if (so) return '<span class="rt-tag" style="color:' + so.color + ';background:' + so.bg + '">' + _escapeHtml(so.label || k) + '</span>';
+    const c = _RT_KC[k] || '#9a94a0';
     return '<span class="rt-tag" style="color:' + c + ';background:' + c + '1a">' + _escapeHtml(k) + '</span>';
   }
   function renderRoutineToday(){
@@ -16861,7 +16878,7 @@
       if (_hn) chips += '<span class="cvw-chip" style="color:#5fb39a;background:#e7f7ee">🎌 ' + _esc(_hn) + '</span>';
       items.forEach(function(it){
         var st = _itemStyle(it);
-        var tm = it.allday ? '<b>終日</b> ' : (it.time ? '<b>' + it.time + '</b> ' : '');
+        var tm = it.allday ? '<b>終日</b> ' : (it.time ? '<b>' + String(it.time).replace(/^0(\d):/, '$1:') + '</b> ' : '');
         chips += '<span class="cvw-chip' + (it.done?' done':'') + '" style="color:' + st.color + ';background:' + st.bg + '">'
           + tm + _esc(it.name) + '</span>';
       });
@@ -18662,14 +18679,16 @@
     const kDisp = document.getElementById(`kikan-display-${suffix}`);
     if (sDisp) {
       if (currentShurui) {
-        sDisp.innerHTML = `<span class="sel-badge">${SHURUI_OPTIONS.find(o=>o.value===currentShurui)?.label || currentShurui}</span>`;
+        const _so = SHURUI_OPTIONS.find(o=>o.value===currentShurui);   // 種類の色（タグと同じ）で表示
+        sDisp.innerHTML = `<span class="sel-badge"${_so ? ` style="background:${_so.bg};color:${_so.color}"` : ''}>${(_so && _so.label) || currentShurui}</span>`;
       } else {
         sDisp.innerHTML = '<span style="font-size:13px;color:#9a94a0;">選択</span>';
       }
     }
     if (kDisp) {
       if (currentKikan) {
-        kDisp.innerHTML = `<span class="sel-badge">${KIKAN_OPTIONS.find(o=>o.value===currentKikan)?.label || currentKikan}</span>`;
+        const _ko = KIKAN_OPTIONS.find(o=>o.value===currentKikan);
+        kDisp.innerHTML = `<span class="sel-badge"${_ko ? ` style="background:${_ko.bg};color:${_ko.color}"` : ''}>${(_ko && _ko.label) || currentKikan}</span>`;
       } else {
         kDisp.innerHTML = '<span style="font-size:13px;color:#9a94a0;">選択</span>';
       }
