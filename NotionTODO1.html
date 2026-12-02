@@ -2557,6 +2557,8 @@
     background:#fbfaf8; border-radius:18px; box-shadow:0 14px 40px rgba(40,30,90,.22); padding:6px 14px 14px; box-sizing:border-box;
     transform-origin: var(--tdy-org, 60px 0px); animation: wxPopIn .42s cubic-bezier(.34,1.56,.64,1) both; }
   #tdyOverlay.as-pop .tdy-head { height:28px; }
+  /* AI機能は非表示（2026-12-03）。戻すときはこの行を消す */
+  #modalHeaderSplit { display:none !important; }
 </style>
 
 <style id="palette-v2">
@@ -3272,7 +3274,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px;">
     <div style="font-size:18px;font-weight:800;color:#2a2730;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg> プロジェクト</div>
     <div style="display:flex;gap:8px;">
-      <button onclick="openAiModal()" style="background:#f4f1ff;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#6a5ae0;">🤖 AI</button>
+      <!-- AI機能は非表示（2026-12-03）<button onclick="openAiModal()" style="background:#f4f1ff;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#6a5ae0;">🤖 AI</button> -->
       <button onclick="toggleProjectCreate()" style="background:#8b7cf6;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;">＋ 新規</button>
       <button onclick="notionFullSync()" style="background:#f4f1f1;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:#8b7cf6;">🔄 同期</button>
     </div>
@@ -3409,6 +3411,7 @@
     </span>
     <span class="nav-label">日課</span>
   </button>
+  <!-- AIタブは 2026-12-03 に非表示（機能のコードは残してある。戻すときはこのコメントを外し、下の勤怠タブと入れ替える）
   <button class="bottom-nav-item" id="navAi" onclick="navAiGo()">
     <span class="nav-ico">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3417,9 +3420,18 @@
     </span>
     <span class="nav-label">AI</span>
   </button>
+  -->
+  <button class="bottom-nav-item" id="navAtt" onclick="navAttTap()">
+    <span class="nav-ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>
+      </svg>
+    </span>
+    <span class="nav-label">勤怠</span>
+  </button>
 </nav>
 
-<!-- AIタブをもう一度タップで出るメニュー -->
+<!-- 日課タブをもう一度タップで出るメニュー（通知の設定・タイマー・グラフ） -->
 <div id="navMoreMenu" style="display:none;position:fixed;right:56px;bottom:74px;z-index:9300;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.16);padding:6px;min-width:168px;">
   <button onclick="navMoreClose(); openNotifSettings();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;cursor:pointer;font-family:inherit;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
@@ -3433,10 +3445,12 @@
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/></svg>
     グラフ
   </button>
+  <!-- 勤怠は下のタブに移した（2026-12-03）
   <button onclick="navMoreClose(); if(window.openAttendanceScreen) openAttendanceScreen();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;font-family:inherit;cursor:pointer;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
     勤怠
   </button>
+  -->
 </div>
 <div id="navMoreBackdrop" style="display:none;position:fixed;inset:0;z-index:9250;" onclick="navMoreClose()"></div>
 
@@ -15012,7 +15026,7 @@
   // TODO / タイマー / GTD は全画面オーバーレイなので同時に開かない。
   // 開いたままだと z-index の重なりで「押しても反応しない」ように見える。
   function closeAppOverlays(except) {
-    [['tdy', 'tdyOverlay'], ['timer', 'mzOverlay'], ['gtd', 'gtdOverlay']].forEach(([key, id]) => {
+    [['tdy', 'tdyOverlay'], ['timer', 'mzOverlay'], ['gtd', 'gtdOverlay'], ['att', 'attOverlay']].forEach(([key, id]) => {
       if (key === except) return;
       const el = document.getElementById(id);
       if (el) el.classList.remove('open');
@@ -15066,7 +15080,7 @@
 
   // TODO・タイマーもタブのアクティブ表示を他タブと同じ挙動に
   function navSetActive(id) {
-    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAi'].forEach(x => {
+    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAi','navAtt'].forEach(x => {
       const el = document.getElementById(x);
       if (el) el.classList.toggle('active', x === id);
     });
@@ -15077,7 +15091,7 @@
     const opened = m && m.style.display === 'block';
     // TODO・タイマー・GTDは全画面オーバーレイで、currentScreen が更新されない。
     // 開いている間は「別の画面にいる」と扱い、まず日課に戻す（反応しないように見えるのを防ぐ）
-    const overlayOpen = ['tdyOverlay','mzOverlay','gtdOverlay'].some(id => {
+    const overlayOpen = ['tdyOverlay','mzOverlay','gtdOverlay','attOverlay'].some(id => {
       const el = document.getElementById(id);
       return el && el.classList.contains('open');
     });
@@ -15091,7 +15105,13 @@
     closeAppOverlays(null);
     switchScreen('routine');
   }
-  function navAiGo() { navMoreClose(); switchScreen('ai'); }
+  function navAiGo() { navMoreClose(); switchScreen('ai'); }   // AIタブは非表示中（コードは残す）
+  // 勤怠タブ：勤怠画面（全画面オーバーレイ）を開く
+  function navAttTap() {
+    navMoreClose(); closeAppOverlays('att');
+    if (window.openAttendanceScreen) window.openAttendanceScreen();
+    navSetActive('navAtt'); syncNavHeight();
+  }
 
   // ＋ボタンの位置：スケジュール画面では「あとでやる」の帯のすぐ上（重ならないように）。ほかの画面はCSSのまま
   function placeFab() {
@@ -15148,7 +15168,8 @@
     }
     if (fab) fab.style.display = (screen === 'graph' || screen === 'project' || screen === 'ai') ? 'none' : '';
     try { placeFab(); } catch (e) {}
-    ['navTdy','navTimer'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.remove('active'); });
+    ['navTdy','navTimer','navAtt'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.remove('active'); });
+    try { const av = document.getElementById('attOverlay'); if (av) av.classList.remove('open'); } catch(e) {}
     try { const tv = document.getElementById('tdyOverlay'); if (tv) tv.classList.remove('open'); } catch(e) {}
     try { const mv = document.getElementById('mzOverlay'); if (mv) mv.classList.remove('open'); } catch(e) {}
     try { const gv = document.getElementById('gtdOverlay'); if (gv) gv.classList.remove('open'); } catch(e) {}
@@ -27170,7 +27191,10 @@
     clearInterval(liveTimer);
     liveTimer=setInterval(function(){ if($('attOverlay').classList.contains('open')){ renderToday(); renderStatus(); } }, 30000);
   }
-  function close(){ $('attOverlay').classList.remove('open'); clearInterval(liveTimer); }
+  function close(){ $('attOverlay').classList.remove('open'); clearInterval(liveTimer);
+    // 勤怠タブの点灯を、いまの画面のタブに戻す
+    try{ var m={todo:'navTodo',routine:'navRoutine',graph:'navRoutine',project:'navProject'}; if(typeof navSetActive==='function' && typeof currentScreen!=='undefined') navSetActive(m[currentScreen]||'navTodo'); }catch(e){}
+  }
 
   // ============ カレンダー操作 ============
   function bindCal(){
