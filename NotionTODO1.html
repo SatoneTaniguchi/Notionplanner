@@ -2530,8 +2530,8 @@
   .tl-gut-ico { width:28px !important; height:28px !important; background:#fff !important; box-shadow:0 0 0 1px #eee9ec; }
   /* 空き時間：塗りの塊 → 点線で囲むだけ */
   /* 空き時間：塗りの塊をやめて淡い地＋細い線。点線はiPhoneで縦に長いと途中から描かれず、透明だと時刻の罫線が透けて重なって見えたので、
-     地はページと同じ色で罫線を隠し、線は実線の細線に（2026-12-03） */
-  .tl-free-card { background:#fbfaf8; border:1px solid #e6e1e6; border-radius:10px; }
+     地はページと同じ色で罫線を隠し、点線は border ではなく背景のSVGで描く（縦に長くても最後まで描かれる）（2026-12-03） */
+  .tl-free-card { border:none; border-radius:10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect width='100%25' height='100%25' rx='10' ry='10' fill='none' stroke='%23d6d0da' stroke-width='3' stroke-dasharray='6 5'/%3E%3C/svg%3E") no-repeat, #fbfaf8; }
   /* 日/週/月・天気ボタンの高さと角をそろえる */
   .cal-view-switch { align-items:center; gap:6px !important; padding:6px 12px 4px !important; }
   .cvs-seg { flex:1; display:flex; gap:2px; background:#f4f1f1; border-radius:11px; padding:3px; height:34px; box-sizing:border-box; }
