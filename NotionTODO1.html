@@ -3082,11 +3082,15 @@
 </style>
   <!-- Google Identity Services -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- 月カレンダー・日付ピッカーの前月/次月ボタンを押しやすい大きさに（2026-11） -->
 <style>#calPrevBtn,#calNextBtn,#repeatStartCalPrev,#repeatStartCalNext,#repeatEndCalPrev,#repeatEndCalNext,#attCalPrev,#attCalNext{min-width:48px;min-height:44px;padding:0 14px !important;font-size:24px !important;touch-action:manipulation;border-radius:12px !important;background:#f2f1f7 !important;}
 #calPrevBtn+#calNextBtn,#repeatStartCalPrev+#repeatStartCalNext,#repeatEndCalPrev+#repeatEndCalNext{margin-left:10px}
 .cvm-nav{gap:10px}</style>
+<!-- Google予定の編集シートで日時入力が画面からはみ出さないように（2026-11） -->
 <style>input[type=datetime-local][id^=gcal]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;min-height:46px;overflow:hidden}input[type=datetime-local][id^=gcal]::-webkit-date-and-time-value{text-align:center;min-width:0}</style>
 
+<!-- デザイン改善（2026-12）: 色・余白の変数と、その上書き。新しく色を足すときはここの変数を使う。
+     タイムラインのカードは「1.5pxの枠＋左だけ3px」（四辺同じ太さは却下済み）。詳細は CLAUDE.md -->
 <style id="design-tokens-v1">
   /* ===== デザイントークン（Phase 1） ===== */
   :root{
@@ -4911,6 +4915,29 @@
 
 
 <script>
+  // ╔══════════════════════════════════════════════════════════════════╗
+  // ║ メインJS（アプリのほぼ全機能）                                    ║
+  // ║ 詳しい地図・データの形・決めごとはリポジトリの CLAUDE.md を参照。  ║
+  // ║ 区画は「// =====」の見出しで区切ってある。主な区画（検索用文字列）:║
+  // ╚══════════════════════════════════════════════════════════════════╝
+  //   追加インフラ: エラー可視化 …… dbg()、notifyTasksChanged()
+  //   端末間フルコピー …………………… 全データのバックアップ/復元
+  //   繰り返しテンプレートの端末間クラウド同期 … Worker(KV) /state/templates
+  //   Notion削除/完了/編集 アウトボックス … Notion書き込みの取りこぼし防止キュー
+  //   タスクオブジェクト仕様 …………… tasks の形
+  //   function renderTimeline ………… スケジュール（日）。重なり=assignColumns、縦位置=buildYMap
+  //   function collectLaterTasks ……… あとでやる
+  //   日課タブ ロジック ………………… habitOccursOn
+  //   日課の「今日以降を終了」 ……… endRoutineFromToday / deleteRepeatTaskFrom
+  //   function _rcDowsOk / _rMatchMonthly … 繰り返しの曜日・毎月判定（共通）
+  //   今日ビュー：今日やる習慣・定期タスク … 日課画面の「今日／一覧」
+  //   画面切り替え ……………………………… switchScreen()
+  //   スケジュールの 日/週/月 ビュー切替 … 週・月（月曜始まり）
+  //   Notion 連携システム / Google Calendar 連携システム
+  //   繰り返しシリーズの終了に合わせて … gcalStopSeries（GCの繰り返しも止める）
+  //   GCal 予定の編集 / 編集パネル …… Google風の予定シート
+  //   タスク計測（タイマー） / 天気 & 洗濯パネル / LINE連携
+  // 編集後は sw.js の CACHE 名を1つ上げること。
   const APP_VERSION = '2026-06-30-v53';
 
   // ============================================================
@@ -5611,7 +5638,8 @@
   // タスクオブジェクト仕様:
   //   id            : string  — ローカルID (Notion連携後はNotionのpage idに置換)
   //   _notionId     : string  — Notion page id (連携前はnull)
-  //   _type         : 'later'|'time'|'repeat'  — アプリ内部管理用
+  //   _type         : 'later'|'time'|'repeat'|'repeat_ended'  — アプリ内部管理用
+  //                   later=あとでやる / time=日時あり / repeat=繰り返しのひな型 / repeat_ended=終了したひな型
   //
   //   "(A)done"     : boolean — Notionの(A)done
   //   "(A)実行日"   : { start: 'YYYY-MM-DDTHH:MM', end: 'YYYY-MM-DDTHH:MM' } | null
@@ -5630,7 +5658,12 @@
   //
   //   name          : string  — Notionタイトル (表示用ショートカット)
   //   _repeatConfig : object  — 繰り返し設定 (_type=repeatの場合のみ)
-  //     { type, intervalNum, intervalUnit, start, end, time }
+  //     { type:'daily'|'weekly'|'monthly'|'yearly'|'interval', intervalNum, intervalUnit,
+  //       start, end, time, allDay, daysOfWeek, dayOfMonth, ... }
+  //     ※ daysOfWeek は daily/weekly のときだけ有効。毎月などに残った古い曜日は _rcDowsOk() で無視する
+  //   _habitTemplateId : 繰り返しから作った実体が、元のひな型の id を指す
+  //   _gcEventId    : Notion↔GC連携で付くGCの予定ID（繰り返しの1回分は「親ID_YYYYMMDD」）
+  //   _endedAt / _localLastEdited : 終了日 / この端末での最終編集時刻
   // ============================================================
 
   // --- マイグレーション: 旧データ構造 → 新構造 ---
@@ -24357,6 +24390,7 @@
 </div>
 
 <script>
+// ─── 今日のタスク一覧（TODOタブ「今日」）: 1日分のタスク・繰り返しを並べ、見込み合計を出す。繰り返しの判定はメインJSの repeatTemplateOccursOn を流用 ───
 (function(){
   "use strict";
   function $(id){return document.getElementById(id);}
@@ -24738,6 +24772,7 @@
 </div>
 
 <script>
+// ─── もう一人の自分（mz）: 対話キャラと通知。Notion・Push は Worker（MZ_PROXY）経由 ───
 (function(){
   "use strict";
   var MZ_PROXY='https://little-sea-b29e.fituni19taniguchi.workers.dev';
@@ -25438,6 +25473,7 @@
 </div>
 
 <script>
+// ─── 作業カード（wt）: 仕事タスクのピン留め・締め切り表示 ───
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var sel = null;   // 選択中のタスクid
@@ -26115,6 +26151,7 @@
 </div>
 
 <script>
+// ─── 勤怠・労働時間: 打刻/直接入力、20日締め・月締め、過不足、工数（直接/間接）、出社の場所記録。休憩は breakWins()、退勤目安は projectFinish() ───
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var AT_KEY='attendanceRecords', AT_SET='attendanceSettings';
@@ -27671,6 +27708,7 @@
 </div>
 
 <script>
+// ─── 仕事タスクの付加情報（workTaskMeta）───
 (function(){
   var META='workTaskMeta';
   function $(id){ return document.getElementById(id); }
@@ -28022,6 +28060,7 @@
 </script>
 
 <script>
+// ─── 端末間同期: 端末の中だけにあるデータ（勤怠・日課の履歴・設定など）を Worker 経由で項目ごとに新しい方へそろえる ───
 (function(){
   'use strict';
   // ===== 端末間同期（iPhone / iPad など） =====
@@ -28312,6 +28351,7 @@
 </script>
 
 <script>
+// ─── シンプルアイコン: 画面上の絵文字を線アイコンに置き換える（表示だけ。保存データは変えない）───
 (function(){
   'use strict';
   // ===== 絵文字 → シンプルな線アイコン（画面内の表示だけを置き換える。保存データ・通知の文字は変えない） =====
@@ -28488,6 +28528,7 @@
 </script>
 
 <script>
+// ─── シンプルアイコンの設定ボタン表示 ───
 (function(){ try{ var off=localStorage.getItem('simpleIcons')==='0'; var b=document.getElementById('simpleIconsBtn');
   if(b) b.textContent = off ? 'シンプルアイコン：オフ（押すとオン）' : 'シンプルアイコン：オン（押すとオフ）';
   if(off && !window.simpleIconsToggle) window.simpleIconsToggle=function(){ try{ localStorage.setItem('simpleIcons','1'); }catch(e){} location.reload(); };
