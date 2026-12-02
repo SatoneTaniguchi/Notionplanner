@@ -2529,7 +2529,9 @@
   /* 左の種類アイコン：灰色の丸 → 白地＋細い線の丸 */
   .tl-gut-ico { width:28px !important; height:28px !important; background:#fff !important; box-shadow:0 0 0 1px #eee9ec; }
   /* 空き時間：塗りの塊 → 点線で囲むだけ */
-  .tl-free-card { background:transparent; border:1.5px dashed #dcdae6; border-radius:10px; }
+  /* 空き時間：塗りの塊をやめて淡い地＋細い線。点線はiPhoneで縦に長いと途中から描かれず、透明だと時刻の罫線が透けて重なって見えたので、
+     地はページと同じ色で罫線を隠し、線は実線の細線に（2026-12-03） */
+  .tl-free-card { background:#fbfaf8; border:1px solid #e6e1e6; border-radius:10px; }
   /* 日/週/月・天気ボタンの高さと角をそろえる */
   .cal-view-switch { align-items:center; gap:6px !important; padding:6px 12px 4px !important; }
   .cvs-seg { flex:1; display:flex; gap:2px; background:#f4f1f1; border-radius:11px; padding:3px; height:34px; box-sizing:border-box; }
@@ -15175,8 +15177,12 @@
     if (!lp || !ts || ts.style.display === 'none' || !lp.offsetParent) { fab.style.bottom = ''; return; }
     const top = lp.getBoundingClientRect().top;
     if (!(top > 0)) { fab.style.bottom = ''; return; }
-    const b = Math.min(window.innerHeight - top + 12, Math.round(window.innerHeight * 0.6));
-    fab.style.bottom = Math.max(b, 80) + 'px';
+    // 帯のすぐ上に置く。帯を上まで引き上げていて、＋が画面の上の方（ヘッダーの近く）に来てしまうときは、
+    // 帯の見出し（まとめて・整理・…）と重ならないよう、一覧の右下（下のタブのすぐ上）に置く
+    const b = window.innerHeight - top + 12;
+    const fabTop = window.innerHeight - b - 52;
+    if (fabTop < 170) { const nav = document.querySelector('.bottom-nav'); const nh = nav ? nav.getBoundingClientRect().height : 60; fab.style.bottom = Math.round(nh + 16) + 'px'; }
+    else fab.style.bottom = Math.max(b, 80) + 'px';
   }
   window.placeFab = placeFab;
   window.addEventListener('resize', () => { try { placeFab(); } catch (e) {} });
