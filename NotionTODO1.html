@@ -2514,7 +2514,9 @@
   .ns-btns { display:flex; flex-direction:column; gap:6px; }
   .ns-btns button { font-family:inherit; font-size:14px; font-weight:600; color: var(--primary-ink); background: var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px; cursor:pointer; }
 
-  /* ===== 細部の仕上げ（2026-12-03）：色はそのまま、形と線だけ ===== */
+  /* ===== 細部の仕上げ（2026-12-03）：色はそのまま、形と線だけ =====
+     ここから下は 2026-12-03 のデザイン見直しで足したもの。どれも「元のルールを上書き」しているだけなので、
+     消せば前の見た目に戻る。配色は別の style#palette-v2（</head> の直前）。 */
   /* カードの左の太線は、角で曲がらないよう「内側に立つ丸い棒」にする（枠は1.5pxで一周） */
   .tl-task-card { border-radius:10px; border-left-width:1.5px; border-left-color: rgba(91,91,214,.55); padding-left:15px; box-shadow:0 1px 2px rgba(40,30,90,.06), 0 3px 10px rgba(40,30,90,.04); }
   .tl-task-card.compact { padding-left:15px; }
@@ -4419,6 +4421,17 @@
   //   繰り返しシリーズの終了に合わせて … gcalStopSeries（GCの繰り返しも止める）
   //   GCal 予定の編集 / 編集パネル …… Google風の予定シート
   //   タスク計測（タイマー） / 天気 & 洗濯パネル / LINE連携
+  //   ── 2026-12-02〜03 に足したもの（理由・戻し方は CLAUDE.md の「6. 大きな変更の早見表」）──
+  //   アラームの種類（2026-12 改訂） … normAlarmPat（なし/オンタイム/ゆるめ/しっかり/🏃おでかけ）
+  //   🏃おでかけ：出発時刻から逆算 … outingSteps / parseTransit（乗換案内の「移動」予定）
+  //   async function syncGcalEventAlarms … Googleの予定の事前通知＋タスク由来の予定のGoogle通知オフ
+  //   function briefIsRepeat ………… まとめ通知・明日の予定から繰り返しを外す
+  //   通知の設定（全部の通知をここ1か所で） … openNotifSettings
+  //   function placeFab ………………… ＋ボタンを「あとでやる」の帯の上に置く
+  //   function openTdyScreen / updateTdyChip … 今日のTODO（✓ボタン→ポップアップ。旧TODOタブ）
+  //   function navAttTap ……………… 勤怠タブ（旧AIタブの位置。AIはコメントアウトで非表示）
+  //   function _tlHM …………………… タイムラインの時刻の先頭の0を取る
+  // 見た目の上書きは <head> の style#design-tokens-v1（形・線・余白）と style#palette-v2（配色）。
   // 編集後は sw.js の CACHE 名を1つ上げること。
   const APP_VERSION = '2026-06-30-v53';
 
