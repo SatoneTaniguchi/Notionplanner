@@ -13231,9 +13231,20 @@
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
-    if (!items.length) return '予定はありません';
+    // 明日の天気・洗濯（天気の夜の通知と同じ内容）を先頭に。夜の通知を1通にまとめるため
+    let wxHead = '';
+    try {
+      const wx = (window.wxGetCfg ? window.wxGetCfg() : {});
+      const ev = (JSON.parse(localStorage.getItem('wxEveSummary') || '{}') || {})[ds];
+      if (wx.notify && wx.eve !== false && ev) {
+        const verdict = String(ev.title || '').replace(/[（(]\d+\/\d+[^）)]*[）)]\s*$/, '').trim();       // 末尾の日付を外す
+        const lines = String(ev.body || '').split('\n').filter(Boolean);
+        wxHead = lines[0].replace(/^明日\s*/, '') + '\n' + verdict + (lines.slice(1).length ? '（' + lines[1] + '）' : '') + (lines.slice(2).length ? '\n' + lines.slice(2).join('\n') : '') + '\n――――\n';
+      }
+    } catch(e){}
+    if (!items.length) return wxHead + '予定はありません';
     const top = items.slice(0, 8).map(i => (i.imp ? '🔴 ' : '・') + i.label).join('\n');
-    return top + (items.length > 8 ? `\n…ほか${items.length - 8}件` : '');
+    return wxHead + top + (items.length > 8 ? `\n…ほか${items.length - 8}件` : '');
   }
 
   async function syncBriefingNotifications() {
@@ -13254,7 +13265,7 @@
       try { if (typeof gcalAccessToken !== 'undefined' && gcalAccessToken && !gcalEvents[target.toDateString()]) await gcalFetchEvents(target); } catch(e){}
       const body = buildBriefingBody(target);
       const md = (target.getMonth()+1) + '/' + target.getDate();
-      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: `${_notifPrefix('brief')}｜明日の予定（${md}）`, body: body });
+      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: `${_notifPrefix('brief')}｜明日の天気と予定（${md}）`, body: body });
     }
     try { await _postJobsIfChanged('-brief', jobs); } catch(e){}
   }
@@ -13264,6 +13275,7 @@
     try {
       await _ensurePushSub();
       const c = getBriefingNotify(); c.enabled = true; saveBriefingNotify(c);
+      try { if (window.syncWeatherNotifications) await window.syncWeatherNotifications(); } catch(e){}   // 夜の天気をまとめに移す
       await syncBriefingNotifications();
       renderBriefingUI();
       alert('明日の予定まとめ通知をオンにしました。\n毎日 ' + c.time + ' 頃に、翌日の予定をまとめてお知らせします。\n\n※ iPhoneはホーム画面に追加したアプリ（PWA）で通知が届きます。');
@@ -13273,6 +13285,7 @@
   }
   function briefingNotifyDisable() {
     const c = getBriefingNotify(); c.enabled = false; saveBriefingNotify(c);
+    try { if (window.syncWeatherNotifications) setTimeout(window.syncWeatherNotifications, 300); } catch(e){}   // 夜の天気を単独の通知に戻す
     try { fetch(_briefUrl() + '/cancel', { method: 'POST', headers: _chalHeaders(), body: JSON.stringify({ client: _briefClient() }) }).catch(function(){}); } catch(e){}
     renderBriefingUI();
   }
@@ -13337,7 +13350,7 @@
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
     h += '<div class="ns-sec">予定</div>';
-    h += row('🧡', '明日の予定まとめ', '翌日の予定・タスク・🎠定期を1通にまとめて',
+    h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスク・🎠定期を1通にまとめて',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
     h += row('💜', 'Googleカレンダーの予定', '直前の通知はGoogleカレンダーのアプリから届きます。前もって知らせてほしい予定は、予定を開いて「アラーム」で個別に設定', '', '', nextOf('-gcal'));
@@ -13345,9 +13358,9 @@
     h += row('☀️', '朝の天気', '雨・洗濯のラストチャンス・おでかけの日など、必要なときだけ',
       sw(!!wx.notify, 'wxToggleNotify().then(renderNotifSettings)'),
       wx.notify ? '毎朝 ' + tm(wx.notifyTime, "wxSetNotifyTime('notifyTime',this.value);renderNotifSettings()") : '', wx.notify ? nextOf('-weather') : '');
-    h += row('🧺', '夜の天気（明日干せるか）', '朝の天気がオンのときに一緒に届きます',
+    h += row('🧺', '夜の天気（明日干せるか）', br.enabled ? '🧡明日のまとめ（' + br.time + '）の先頭に入れて、1通で届きます' : '朝の天気がオンのときに届きます',
       sw(!!wx.notify && wx.eve !== false, wx.notify ? 'wxToggleEve().then(renderNotifSettings)' : "alert('先に「朝の天気」をオンにしてください')"),
-      (wx.notify && wx.eve !== false) ? '毎晩 ' + tm(wx.eveTime, "wxSetNotifyTime('eveTime',this.value);renderNotifSettings()") : '', '');
+      (wx.notify && wx.eve !== false && !br.enabled) ? '毎晩 ' + tm(wx.eveTime, "wxSetNotifyTime('eveTime',this.value);renderNotifSettings()") : '', '');
     h += '<div class="ns-sec">うまく届かないとき</div><div class="ns-btns">'
       + '<button onclick="_notifTapTest()">テスト通知を送る</button>'
       + '<button onclick="_notifResubTap()">通知を貼り直す</button>'
@@ -23049,6 +23062,10 @@
         jobs.push({ id:'wx'+(n++), when:fire.getTime(), tag:'wx'+ymdStr(fireDay).replace(/-/g,''), url:url, title:title, body:body });
       }
       // ===== 夜の通知：明日、洗濯物が干せるか／干せないか（しばらく干せない場合はその知らせも） =====
+      // 「明日の予定まとめ」がオンなら、夜の天気は単独で送らず まとめ通知に1通で入れる（夜の通知を1通に）
+      var eveMerged = false;
+      try { eveMerged = (typeof getBriefingNotify === 'function') && getBriefingNotify().enabled; } catch(e){}
+      var eveStore = {};
       if (cfg.eve !== false){
         var ep = (cfg.eveTime || '20:00').split(':');
         var eh = parseInt(ep[0],10); if (isNaN(eh)) eh = 20;
@@ -23098,9 +23115,13 @@
               ebody = '明日 ' + wxDayLine(tf) + '\n' + emk.word + (r.nextOk ? ('\n次に干せそうなのは ' + mdw(r.nextOk)) : '');
             }
           }
-          jobs.push({ id:'wxe'+(n++), when:eFire.getTime(), tag:'wxe'+ymdStr(tDate).replace(/-/g,''), url:url, title:etitle, body:ebody });
+          eveStore[ymdStr(tDate)] = { title: etitle, body: ebody };
+          if (!eveMerged) jobs.push({ id:'wxe'+(n++), when:eFire.getTime(), tag:'wxe'+ymdStr(tDate).replace(/-/g,''), url:url, title:etitle, body:ebody });
         }
       }
+      // まとめ通知が読む「明日の天気・洗濯」（日付ごと）。予約し直してまとめにも反映する
+      try { localStorage.setItem('wxEveSummary', JSON.stringify(eveStore)); } catch(e){}
+      if (eveMerged){ try { setTimeout(function(){ if (window.syncBriefingNotifications) window.syncBriefingNotifications(); }, 300); } catch(e){} }
       // ===== 雨の降り始めの通知（1時間前）：今日〜明日の「雨が降りだす時間」を1時間単位の予報から拾う =====
       try {
         var hu = 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.lat + '&longitude=' + cfg.lon + '&timezone=auto&forecast_days=3&hourly=precipitation_probability,precipitation';
