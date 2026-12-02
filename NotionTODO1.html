@@ -2542,6 +2542,9 @@
   .delete-row { display:grid !important; grid-template-columns:repeat(3,1fr); gap:8px !important; padding:16px 0 8px !important; }
   .delete-btn { justify-content:center; white-space:nowrap; background:#fff; border-radius:12px; padding:11px 6px !important; font-size:13.5px !important; font-weight:600; color:#716b78; box-shadow: inset 0 0 0 1px #eee9ec; }
   .delete-btn.danger { color:#d2445c; }
+  /* 勤怠：見出しの横のチップ（残り○日）が長く、見出しが2行に折れていたので下の行へ */
+  .att-card h3:has(#attTgtTag) { flex-wrap:wrap; row-gap:6px; }
+  #attTgtTag { flex-basis:100%; width:max-content; max-width:max-content; margin-left:0 !important; }
 </style>
 
 <style id="palette-v2">
@@ -24074,7 +24077,7 @@
   }
   function metaOf(t){
     var out=[]; var hhmm=startHHMM(t);
-    if(hhmm){ var h=parseInt(hhmm.substring(0,2),10); if(h>=24)h-=24; out.push(pad(h)+':'+hhmm.substring(3,5)); }
+    if(hhmm){ var h=parseInt(hhmm.substring(0,2),10); if(h>=24)h-=24; out.push(h+':'+hhmm.substring(3,5)); }   // 先頭の0は付けない（アプリ全体でそろえる）
     var est=t['(C)見込み/h']; if(est){ var m=Math.round(est*60); out.push(m<60?(m+'分'):(m%60===0?(m/60+'h'):(Math.floor(m/60)+'h'+m%60))); }
     return out;
   }
@@ -25572,7 +25575,7 @@
       </div>
       <div class="att-minirow">
         <span id="attBrkShow" style="color:#9a94a0;font-size:12px">休憩 自動</span>
-        <button class="att-sbtn" id="attManual" style="margin-left:auto">✎ 時刻を手入力・修正</button>
+        <button class="att-sbtn" id="attManual" style="margin-left:auto;white-space:nowrap">✎ 時刻を修正</button>
       </div>
       <div class="att-today-total" id="attTodayTotal"></div>
     </div>
