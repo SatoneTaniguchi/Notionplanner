@@ -13271,15 +13271,22 @@
   const TYPE_EMOJI = { outing: '👜', general: '📌' };
   // 通知の先頭につける「種類ラベル」。色付き絵文字で一目で分かるように。
   //   継続=🩵 / タスク=💚 / 予定=💜 / まとめ=🧡
-  const NOTIF_PREFIX = { routine: '🩵継続', task: '💚タスク', event: '💜予定', brief: '🧡まとめ' };
+  // 呼び方はアプリ内と通知でそろえる：継続（集中中の1つ）／日課（習慣・掃除・美容）／定期（それ以外の繰り返し）／タスク／予定／まとめ
+  const NOTIF_PREFIX = { routine: '🩵継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ' };
   function _notifPrefix(cat) { return NOTIF_PREFIX[cat] || NOTIF_PREFIX.task; }
   // 「継続」と呼ぶのは集中対象に選んだ1つだけ。他の習慣・掃除・美容は種類名で通知する
   function _isFocusTask(t) {
     try { const f = (typeof getChallengeFocusTask === 'function') ? getChallengeFocusTask() : null; return !!(f && t && f.id === t.id); } catch(e) { return false; }
   }
+  function _isRepeatInstanceName(t) {
+    const nm = String((t && t.name) || '').trim(); if (!nm) return false;
+    return (tasks || []).some(x => x && x !== t && (x._type === 'repeat') && String(x.name || '').trim() === nm);
+  }
   function _routinePrefix(t) {
     if (_isFocusTask(t)) return NOTIF_PREFIX.routine;
-    return '🍼日課';   // 習慣・掃除・美容は、通知では「日課」でそろえる
+    // 習慣・掃除・美容は「日課」、仕事など それ以外の繰り返しは「定期」（日課画面の分け方と同じ）
+    try { if (typeof isRoutineKind === 'function' && !isRoutineKind(t)) return NOTIF_PREFIX.repeat; } catch (e) {}
+    return NOTIF_PREFIX.habit;
   }
   // Googleカレンダーが「時間指定=5分前/1分前」「終日=前日21時」を通知するので、
   // アプリ側は重複を避けて “事前リマインド” に特化。前日より前には通知しない。
@@ -13529,7 +13536,8 @@
           const cat = t['(B)種類'] || '';
           jobs.push({ id:'task'+(n++), when:when, tag:'ontime_'+(t.id||n)+'_'+when,
             url:_notifUrl('#task='+(t.id||'')+'&date='+String(j.start).slice(0,10)),
-            title:(isR?_routinePrefix(t):'💚タスク')+'｜【'+t.name+'】',
+            // Notionに実体化された定期タスクの1回分（同じ名前の繰り返しひな型がある）も「定期」と呼ぶ
+            title:(isR?_routinePrefix(t):(_isRepeatInstanceName(t) ? NOTIF_PREFIX.repeat : '💚タスク'))+'｜【'+t.name+'】',
             body:_otBody(t, allDay ? '' : String(j.start).substring(11,16), (!allDay && j.end && String(j.end).length>10) ? String(j.end).substring(11,16) : '', allDay) });
         });
       } catch(e){}
@@ -14331,7 +14339,7 @@
     for (let k = 1; k <= 31; k++){
       const d = new Date(today); d.setDate(d.getDate() + k);
       const ns = reps.filter(t => repeatTemplateOccursOn(t, d) && !_rcDowsOk(t._repeatConfig||{}) && (t._repeatConfig||{}).type !== 'daily').map(t => t.name);
-      if (ns.length){ html += '<div class="rt-next">次の定期タスク：<b>' + (k === 1 ? '明日' : (d.getMonth()+1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）') + '</b> ' + ns.map(esc).join('・') + '</div>'; break; }
+      if (ns.length){ html += '<div class="rt-next">🎠 次の定期：<b>' + (k === 1 ? '明日' : (d.getMonth()+1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）') + '</b> ' + ns.map(esc).join('・') + '</div>'; break; }
     }
     return html;
   }
@@ -14342,14 +14350,14 @@
     try { habits = getHabitTasks(false, ['習慣','掃除','美容']).filter(h => !h._endedAt); } catch(e){}
     try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
     const freq = t => { try { return routineFreqText(t) || ''; } catch(e){ return ''; } };
-    let html = '<div class="rt-sec" style="padding-top:4px">🔁 習慣（' + habits.length + '）<span class="rt-secsub">続けたいこと</span></div>';
+    let html = '<div class="rt-sec" style="padding-top:4px">🍼 日課（' + habits.length + '）<span class="rt-secsub">習慣・掃除・美容／続けたいこと</span></div>';
     html += habits.length ? habits.map(h => {
       let eid = h.id; if (h._pseudo && h._pseudoMembers && h._pseudoMembers.length) eid = h._pseudoMembers[0].id;
       let st = 0; try { st = calcHabitStreak(h) || 0; } catch(e){}
       return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
     }).join('') : '<div class="rep-empty">まだありません</div>';
-    html += '<div class="rt-sec">📅 定期タスク（' + reps.length + '）<span class="rt-secsub">決まった日にやること</span></div>';
+    html += '<div class="rt-sec">🎠 定期（' + reps.length + '）<span class="rt-secsub">決まった日に1回ずつ片づけること</span></div>';
     html += reps.length ? reps.map(t => {
       const tm = (t._repeatConfig||{}).time || '';
       return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
