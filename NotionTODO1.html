@@ -11072,6 +11072,8 @@
     if (!confirm(`「${name}」を今日以降終了します。\n今日以降の予定は削除され、過去の記録は残ります。よろしいですか？`)) return;
 
     const todayStr = ymd(new Date());
+    // Googleカレンダー側の繰り返しも止める（インスタンスを消す前にIDを集める）
+    try { const _tplGc = tasks.find(t => t.id === templateId) || habit; const _ids = gcSeriesBaseIds(_tplGc); if (_ids.length) gcalStopSeries(_ids, todayStr, name); } catch (e) {}
 
     // 1) 終了状態を記録
     const m = getRoutineEndedMap();
@@ -11210,6 +11212,12 @@
       d.setHours(0, 0, 0, 0);
       return d >= cutoff;
     });
+
+    // Googleカレンダー側の繰り返しも止める（消すと再びNotionに孤児ページが作られ続けるため）
+    try {
+      const _ids = gcSeriesBaseIds(tpl);
+      if (_ids.length) gcalStopSeries(_ids, ymd(cutoff || new Date()), name);
+    } catch (e) {}
 
     // Notion側もアーカイブ（失敗しても、墓標に残して次回の同期でやり直す＆再取り込みしない）
     toRemove.forEach(t => { if (t._notionId) _repTombAdd(t._notionId); });
@@ -21671,6 +21679,80 @@
     if (!r.ok && r.status !== 410) { throw new Error('削除に失敗 (' + r.status + ')'); }
     return true;
   }
+
+  // ---- 繰り返しシリーズの終了に合わせて、Googleカレンダーの繰り返し予定も止める ----
+  // Notion↔GC連携で作られる「(f)GC Event ID = 親ID_YYYYMMDD」から親（繰り返し）IDを集める
+  function gcSeriesBaseIds(tpl) {
+    const ids = new Set();
+    if (!tpl) return [];
+    const nm = String(tpl.name || '').trim();
+    const add = (id) => { const m = /^([a-z0-9]+)_\d{8}(T\d{6}Z?)?$/i.exec(String(id || '').trim()); if (m) ids.add(m[1]); };
+    add(tpl._gcEventId);
+    (tasks || []).forEach(t => {
+      if (!t || !t._gcEventId || t === tpl) return;
+      if (t._habitTemplateId === tpl.id || (nm && String(t.name || '').trim() === nm)) add(t._gcEventId);
+    });
+    return Array.from(ids);
+  }
+  function _gcStopPendLoad() { try { const a = JSON.parse(localStorage.getItem('gcSeriesStopPending') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function _gcStopPendSave(a) { try { localStorage.setItem('gcSeriesStopPending', JSON.stringify(a.slice(-50))); } catch (e) {} }
+  // baseIds の繰り返し予定を cutoffYmd の前日で終了（開始が cutoff 以降ならシリーズごと削除）
+  async function gcalStopSeries(baseIds, cutoffYmd, label) {
+    baseIds = (baseIds || []).filter(Boolean);
+    if (!baseIds.length) return { stopped: 0 };
+    const canWrite = (typeof gcalHasWriteScope !== 'undefined' && gcalHasWriteScope) && (typeof gcalAccessToken !== 'undefined' && gcalAccessToken);
+    if (!canWrite) {
+      const a = _gcStopPendLoad(); a.push({ ids: baseIds, cutoff: cutoffYmd, label: label || '' }); _gcStopPendSave(a);
+      try { showToast('Googleカレンダー未接続のため、繰り返し予定の停止は接続後に行います'); } catch (e) {}
+      return { pending: true };
+    }
+    try { if (!gcalCalendars.length) await gcalFetchCalendars(); } catch (e) {}
+    const cals = gcalGetWritableCalendars();
+    const cut = new Date(cutoffYmd + 'T00:00:00');
+    const prev = new Date(cut); prev.setDate(prev.getDate() - 1);
+    const p2 = n => String(n).padStart(2, '0');
+    const untilDate = prev.getFullYear() + p2(prev.getMonth() + 1) + p2(prev.getDate());
+    const untilUtc = new Date(cut.getTime() - 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    let stopped = 0, failed = 0;
+    for (const id of baseIds) {
+      let done = false;
+      for (const cal of cals) {
+        let ev = null;
+        try {
+          const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
+          if (!r.ok) continue;
+          ev = await r.json();
+        } catch (e) { continue; }
+        if (!ev || ev.status === 'cancelled') { done = true; break; }
+        try {
+          const st = (ev.start && (ev.start.date || String(ev.start.dateTime || '').slice(0, 10))) || '';
+          if (st && st >= cutoffYmd) {
+            await gcalApiDelete(cal.id, id);                        // まだ始まっていないシリーズは丸ごと削除
+          } else if (Array.isArray(ev.recurrence) && ev.recurrence.length) {
+            const allDay = !!(ev.start && ev.start.date);
+            const until = allDay ? untilDate : untilUtc;
+            const rec = ev.recurrence.map(x => /^RRULE:/.test(x) ? x.replace(/;(UNTIL|COUNT)=[^;]*/g, '') + ';UNTIL=' + until : x);
+            await gcalApiPatch(cal.id, id, { recurrence: rec });     // 前日までで繰り返しを終了
+          }
+          stopped++; done = true;
+        } catch (e) { console.error('GC繰り返し停止失敗', id, e); failed++; done = true; }
+        break;
+      }
+      if (!done) failed++;
+    }
+    try { if (stopped) showToast('📅 Googleカレンダーの繰り返し予定も ' + cutoffYmd.slice(5).replace('-', '/') + ' 以降を止めました'); } catch (e) {}
+    try { gcalEvents = {}; } catch (e) {}
+    return { stopped, failed };
+  }
+  // 未接続で保留した停止を、接続できたら実行
+  async function gcalRetryStopSeries() {
+    const a = _gcStopPendLoad(); if (!a.length) return;
+    const canWrite = (typeof gcalHasWriteScope !== 'undefined' && gcalHasWriteScope) && (typeof gcalAccessToken !== 'undefined' && gcalAccessToken);
+    if (!canWrite) return;
+    _gcStopPendSave([]);
+    for (const it of a) { try { await gcalStopSeries(it.ids, it.cutoff, it.label); } catch (e) {} }
+  }
+  window.addEventListener('load', () => { setTimeout(() => { try { gcalRetryStopSeries(); } catch (e) {} }, 15000); });
 
   // ---- 書き込み後のキャッシュクリア＆再描画 ----
   async function gcalAfterWrite() {
