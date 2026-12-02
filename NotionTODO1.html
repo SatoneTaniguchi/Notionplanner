@@ -25586,6 +25586,15 @@
 .att-fold-h.open .ar{transform:rotate(90deg)}
 .att-fold-b{display:none;margin-top:12px}
 .att-fold-b.open{display:block}
+/* 見出しで畳めるカード（setupCardFolds） */
+.att-card.att-foldable>h3{cursor:pointer;-webkit-tap-highlight-color:transparent;flex-wrap:wrap;row-gap:6px}
+.att-card.att-foldable>h3 .tag{order:4;margin-left:0 !important}
+.att-fold-br{order:3;flex-basis:100%;height:0}
+.att-card h3 .tag:empty{display:none}
+.att-fold-ar{order:2;margin-left:auto;color:#bdb7c0;font-size:16px;transition:transform .2s;transform:rotate(90deg);flex:none}
+.att-card.att-folded .att-fold-ar{transform:rotate(0deg)}
+.att-card.att-folded>*:not(h3){display:none !important}
+.att-card.att-folded>h3{margin-bottom:0}
 .att-set-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:13px;color:#716b78}
 .att-set-row label{flex:1}
 .att-set-row input[type=time],.att-set-row input[type=number],.att-set-row input[type=text]{border:1px solid #eee9ec;border-radius:9px;padding:6px 8px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box}
@@ -27242,6 +27251,23 @@
   function toast(msg){ var t=$('attToast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('show'); },1600); }
 
   var liveTimer=null;
+  // 「この1ヶ月、あと何時間？」から下の、見出し(h3)のあるカードを畳めるようにする（2026-12-03）
+  //   見出しをタップで開閉。見出しの横のチップ（残り日数など）は畳んでも見える。開閉は端末に覚えておく（attFolded）
+  function setupCardFolds(){
+    var ov=$('attOverlay'); if(!ov) return;
+    var st={}; try{ st=JSON.parse(localStorage.getItem('attFolded')||'{}')||{}; }catch(e){}
+    var save=function(){ try{ localStorage.setItem('attFolded', JSON.stringify(st)); }catch(e){} };
+    Array.prototype.forEach.call(ov.querySelectorAll('.att-card'), function(card){
+      var h=null; for(var i=0;i<card.children.length;i++){ if(card.children[i].tagName==='H3'){ h=card.children[i]; break; } }
+      if(!h || card.classList.contains('att-foldable')) return;
+      var key=card.id || (h.firstChild && h.firstChild.textContent || '').trim();
+      card.classList.add('att-foldable');
+      var ar=document.createElement('span'); ar.className='att-fold-ar'; ar.textContent='›'; h.appendChild(ar);
+      if(h.querySelector('.tag')){ var br=document.createElement('span'); br.className='att-fold-br'; h.appendChild(br); }   // チップは見出しの下の行へ
+      if(st[key]) card.classList.add('att-folded');
+      h.addEventListener('click', function(){ var f=card.classList.toggle('att-folded'); if(f) st[key]=1; else delete st[key]; save(); });
+    });
+  }
   function open(){
     try{ if(typeof closeAppOverlays==='function') closeAppOverlays(null); }catch(e){}
     todayKey=ymd(new Date());
@@ -27337,6 +27363,7 @@
     if(!$('attOverlay')) return;
     $('attClose').onclick=close;
     bindToday(); bindEdit(); bindSettings(); bindCal(); bindRange();
+    try{ setupCardFolds(); }catch(e){}
     window.openAttendanceScreen=open;
     window.closeAttendanceScreen=close;
     window.attQuickClockIn=attQuickClockIn;
