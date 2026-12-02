@@ -13390,7 +13390,7 @@
     h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスク・🎠定期を1通にまとめて',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
-    h += row('💜', 'Googleカレンダーの予定', '直前の通知はGoogleカレンダーのアプリから。前もって知らせてほしい予定だけ、予定の🔔から「ゆるめ／しっかり／🏃おでかけ」に', '', '', nextOf('-gcal'));
+    h += row('💜', 'Googleカレンダーの予定', 'タスクの通知はアプリに集約（Googleにコピーされたタスクは、Google側の通知を自動でオフ）。ふつうの予定の直前通知はGoogleカレンダーのアプリから。前もって知らせてほしい予定だけ、予定の🔔から「ゆるめ／しっかり／🏃おでかけ」に', '', '', nextOf('-gcal'));
     {
       const oc = getOutingCfg();
       const num = (k, v) => `<input type="number" inputmode="numeric" class="ns-num" value="${v}" onchange="setOutingCfg('${k}',this.value);renderNotifSettings()">`;
@@ -13894,6 +13894,8 @@
       const enabled = (typeof gcalCalendars !== 'undefined' ? gcalCalendars : []).filter(c => c.enabled);
       const tMin = new Date(nowMs - 3600000), tMax = new Date(horizon);
       let okAny = false; const found = [];
+      const toMute = [];
+      let muteSkip = {}; try { muteSkip = JSON.parse(localStorage.getItem('gcTaskMuteFail') || '{}') || {}; } catch(e){}
       await Promise.all(enabled.map(async cal => {
         try {
           const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`);
@@ -13903,6 +13905,12 @@
           if (!r.ok) return; const j = await r.json(); okAny = true;
           (j.items || []).forEach(ev => {
             if (ev.status === 'cancelled' || !ev.start) return;
+            // タスク（Notion→GASでコピーされた予定）は通知をアプリに集約 → Google側の通知を消す対象
+            try {
+              const rm = ev.reminders || {};
+              const muted = rm.useDefault === false && !(rm.overrides || []).length;
+              if (!muted && !muteSkip[ev.id] && typeof gcalIsTaskDerived === 'function' && gcalIsTaskDerived({ id: ev.id, _recurringId: ev.recurringEventId || null })) toMute.push({ cal: cal.id, id: ev.id });
+            } catch(e){}
             if (alarms[ev.id]) {
               if (ev.start.dateTime) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.dateTime), allDay: false };
               else if (ev.start.date) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.date + 'T00:00:00'), allDay: true };
@@ -13914,6 +13922,12 @@
         } catch(e){}
       }));
       if (okAny) transits = found;
+      // タスク由来の予定の Google 通知をオフに（1回に25件まで。権限がない予定は覚えておいて再挑戦しない）
+      for (const m of toMute.slice(0, 25)) {
+        try { await gcalApiPatch(m.cal, m.id, { reminders: { useDefault: false, overrides: [] } }); }
+        catch(e) { if (!/認証/.test(e && e.message || '')) muteSkip[m.id] = 1; else break; }
+      }
+      try { localStorage.setItem('gcTaskMuteFail', JSON.stringify(muteSkip)); } catch(e){}
     }
     // Googleに届かないときは、画面用に読み込んである予定から探す
     if (!transits && typeof gcalEvents === 'object' && gcalEvents) {
