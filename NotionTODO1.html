@@ -13206,7 +13206,7 @@
       const lv = /しばらく干せません（/.test(t) ? 'しばらく干せない'
         : /その後しばらく/.test(t) ? '明日が洗濯チャンス'
         : /干せません/.test(t) ? '干せない' : '干せる';
-      return { head: [ic, tp].filter(Boolean).join(' '), laundry: '🧺 ' + lv + (rp ? '・雨' + rp : '') };
+      return { head: [ic, tp].filter(Boolean).join(' '), rain: rp ? '雨' + rp : '', lv: lv, laundry: '🧺 ' + lv + (rp ? '・雨' + rp : '') };
     } catch (e) { return null; }
   }
   // 指定日の予定サマリー本文（Googleの選択カレンダーの予定のみ、時刻順）
@@ -13250,17 +13250,16 @@
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
-    // ロック画面で読みやすく：天気はタイトル（briefWeather）、本文は1行に1つ・最大3行
-    //   🧺 干せる・雨22%
-    //   🔴 15:00 歯医者
-    //   ・終日 資料提出（ほか1件）
+    // 天気と予定を「天気｜」「予定｜」の見出しで分けて、それぞれ1行に
+    //   天気｜⛅ 17°/11° 雨22%・🧺干せる
+    //   予定｜🔴15:00 歯医者・終日 資料提出（ほか1件）
     const lines = [];
     const w = briefWeather(ds);
-    if (w && w.laundry) lines.push(w.laundry);
-    if (!items.length) lines.push('予定なし');
+    if (w) lines.push('天気｜' + [w.head, w.rain].filter(Boolean).join(' ') + '・🧺' + w.lv);
+    if (!items.length) lines.push('予定｜なし');
     else {
       const pick = items.slice().sort((a, b) => (b.imp - a.imp) || (a.min - b.min)).slice(0, 2).sort((a, b) => a.min - b.min);
-      pick.forEach((it, k) => lines.push((it.imp ? '🔴 ' : '・') + it.label + (k === pick.length - 1 && items.length > 2 ? `（ほか${items.length - 2}件）` : '')));
+      lines.push('予定｜' + pick.map(it => (it.imp ? '🔴' : '') + it.label).join('・') + (items.length > 2 ? `（ほか${items.length - 2}件）` : ''));
     }
     return lines.join('\n');
   }
@@ -13283,7 +13282,7 @@
       try { if (typeof gcalAccessToken !== 'undefined' && gcalAccessToken && !gcalEvents[target.toDateString()]) await gcalFetchEvents(target); } catch(e){}
       const body = buildBriefingBody(target);
       const md = (target.getMonth()+1) + '/' + target.getDate();
-      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: (function(){ const w = briefWeather(ymd(target)); /* 他の通知と同じ「印＋種類｜中身」の形 */ return `${_notifPrefix('brief')}｜明日 ${md}` + (w && w.head ? ` ${w.head}` : ''); })(), body: body });
+      jobs.push({ id: 'brief' + (n++), when: t, tag: 'brief' + d, url: _notifUrl('#tomorrow'), title: (function(){ const w = briefWeather(ymd(target)); /* 他の通知と同じ「印＋種類｜中身」の形。天気は本文の「天気｜」行へ */ return `${_notifPrefix('brief')}｜明日 ${md}`; })(), body: body });
     }
     try { await _postJobsIfChanged('-brief', jobs); } catch(e){}
   }
