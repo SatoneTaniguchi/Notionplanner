@@ -3,7 +3,7 @@
  * - 通知タップでアプリを開く
  * - HTMLは「ネット優先・失敗時のみキャッシュ」（常に最新版を優先）
  */
-const CACHE = 'notiontodo-v43';
+const CACHE = 'notiontodo-v44';
 let APP_URL = null;   // アプリ側から postMessage({type:'app-url'}) で受け取る
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });

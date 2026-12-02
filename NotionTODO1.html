@@ -6643,9 +6643,11 @@
       timeline.querySelectorAll('.tl-hlbl').forEach(l => { if (Math.abs(+l.dataset.y - y) < 14) l.style.visibility = 'hidden'; });
       // 起床・就寝の時刻（☀7:00 など）とも重なるなら隠す（今の時刻を優先）
       timeline.querySelectorAll('.tl-daymark-gutter').forEach(g => { if (Math.abs((parseFloat(g.style.top) || 0) - y) < 16) g.style.visibility = 'hidden'; });
+      // 「起床」「就寝」の文字ピルも、今の時刻の線に重なるなら隠す
+      timeline.querySelectorAll('.tl-daymark').forEach(g => { if (Math.abs((parseFloat(g.style.top) || 0) - y) < 20) g.style.display = 'none'; });
       // バッジ: 黒背景・白文字のハイライト
       const badge = document.createElement('div');
-      badge.style.cssText = `position:absolute;left:0;top:${y}px;transform:translateY(-50%);`
+      badge.style.cssText = `position:absolute;left:8px;top:${y}px;transform:translateY(-50%);`   /* 画面の左端にくっつかないよう少し右へ（2026-12-03） */
         + `background:var(--primary,#8b7cf6);color:white;font-size:11px;font-weight:700;`
         + `padding:2px 6px;border-radius:8px;z-index:10;pointer-events:none;white-space:nowrap;`;
       badge.textContent = timeStr;
