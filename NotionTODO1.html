@@ -7200,18 +7200,6 @@
     try { if (typeof applySchedView === 'function') applySchedView(); } catch(e){}
   }
 
-  function createNowIndicator(now) {
-    const h = now.getHours().toString().padStart(2,'0');
-    const m = now.getMinutes().toString().padStart(2,'0');
-    const div = document.createElement('div');
-    div.className = 'now-indicator';
-    div.innerHTML = `
-      <div class="now-badge">${h}:${m}</div>
-      <div class="now-add-btn" onclick="openModal()">+</div>
-      <div class="now-line"></div>
-    `;
-    return div;
-  }
 
   // 実行期間のカテゴリ定義
   const KIKAN_GROUPS = [
@@ -7420,98 +7408,7 @@
     return `<div class="free-task-chip" data-id="${t.id}" style="cursor:pointer;">${icon} ${t.name}${extra}</div>`;
   }
 
-  function createFreeTimeCard(minutes, laterTasks) {
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    const uid = Date.now();
 
-    const row = document.createElement('div');
-    row.className = 'timeline-row free-time-row';
-
-    // グループ別に分類（実行期間1〜4）、それ以外はその他へ
-    const groups = KIKAN_GROUPS.map(g => ({
-      ...g,
-      tasks: laterTasks.filter(t => (t['(B)実行期間'] || '').charAt(0) === g.key)
-    })).filter(g => g.tasks.length > 0);
-
-    const ungrouped = laterTasks.filter(t => {
-      const k = (t['(B)実行期間'] || '').charAt(0);
-      return !['1','2','3','4'].includes(k);
-    });
-
-    // グループごとのHTML生成（最初は全部閉じた状態）
-    let groupsHTML = '';
-    const allGroupData = [
-      ...groups.map((g, gi) => ({ ...g, id: `ftg-${gi}-${uid}`, isUngrouped: false })),
-      ...(ungrouped.length > 0 ? [{ key: 'ug', label: 'その他', color: '#8e8e93', bg: '#f2f2f7', tasks: ungrouped, id: `ftg-ug-${uid}`, isUngrouped: true }] : [])
-    ];
-
-    allGroupData.forEach(g => {
-      const allChips = g.tasks.map(t =>
-        `<div class="free-task-chip" data-id="${t.id}" style="cursor:pointer;border-color:${g.color}20;">
-          ${g.isUngrouped ? '<svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' : `<span style="color:${g.color};font-size:10px;">●</span>`} ${t.name}
-        </div>`
-      ).join('');
-
-      groupsHTML += `
-        <div style="margin-bottom:4px;">
-          <div class="ftg-header" data-group="${g.id}"
-            style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;
-              color:${g.color};background:${g.bg};border-radius:8px;padding:3px 10px;
-              cursor:pointer;user-select:none;margin-bottom:2px;">
-            ${g.label} ${g.tasks.length}件 <span class="ftg-arrow" style="font-size:10px;transition:transform 0.2s;">▶</span>
-          </div>
-          <div class="ftg-body" id="${g.id}" style="display:none;flex-wrap:wrap;gap:6px;margin-top:4px;">
-            ${allChips}
-          </div>
-        </div>`;
-    });
-
-    row.innerHTML = `
-      <div class="time-label"></div>
-      <div class="timeline-icon" style="background:none;"></div>
-      <div class="task-area" style="min-height:unset;">
-        <div class="free-time-card">
-          <div class="free-time-header"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> 空き時間</div>
-          <div class="free-time-duration">
-            ${h > 0 ? `${h}<span>時間</span>` : ''}
-            ${m > 0 ? `${m}<span>分</span>` : ''}
-          </div>
-          ${groupsHTML}
-        </div>
-      </div>
-    `;
-
-    // カテゴリヘッダータップで開閉
-    row.querySelectorAll('.ftg-header').forEach(header => {
-      header.addEventListener('click', function(e) {
-        e.stopPropagation();
-        const body  = row.querySelector('#' + this.dataset.group);
-        const arrow = this.querySelector('.ftg-arrow');
-        if (!body) return;
-        const isOpen = body.style.display !== 'none';
-        body.style.display  = isOpen ? 'none' : 'flex';
-        arrow.style.transform = isOpen ? '' : 'rotate(90deg)';
-      });
-    });
-
-    // チップクリック
-    row.querySelectorAll('.free-task-chip[data-id]').forEach(chip => {
-      chip.addEventListener('click', function(e) {
-        e.stopPropagation();
-        editTask(this.dataset.id);
-      });
-    });
-
-    return row;
-  }
-
-  function calcFreeTime(now) {
-    const n = now || new Date();
-    const end = new Date(n);
-    end.setHours(23, 0, 0, 0);
-    return Math.max(0, Math.floor((end - n) / 60000));
-  }
 
   // プロジェクト名のバッジHTML（relation・読み取り表示用）
   function _escapeHtml(s) {
@@ -8700,21 +8597,8 @@
     if (tab === 'time') initTimeSelects(null, null);
   }
 
-  function selectDuration(btn) {
-    btn.closest('.duration-options').querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    selectedDuration = btn.textContent;
-  }
 
-  function selectRepeat(btn) {
-    btn.closest('.repeat-options').querySelectorAll('.repeat-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-  }
 
-  function selectRepeatBtn(btn) {
-    btn.closest('.duration-options').querySelectorAll('.duration-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-  }
 
   let calPickerDate = new Date(); // カレンダーピッカーの表示月
 
@@ -9239,9 +9123,6 @@
   const DRUM_VISIBLE = 5; // 表示アイテム数（奇数）
   const DRUM_PAD = Math.floor(DRUM_VISIBLE / 2); // 上下パディング数
 
-  function buildDrumItems(values) {
-    return [...Array(DRUM_PAD).fill(null), ...values, ...Array(DRUM_PAD).fill(null)];
-  }
 
   function renderDrumCol(inner, items, selectedIdx) {
     inner.innerHTML = items.map((v, i) => {
@@ -9305,14 +9186,6 @@
     updateStartTimeDisplay();
   }
 
-  function toggleDrumPicker() {
-    const container = document.getElementById('drumPickerContainer');
-    const arrow     = document.getElementById('timeDisplayArrow');
-    if (!container) return;
-    const isOpen = container.style.display !== 'none';
-    container.style.display = isOpen ? 'none' : 'block';
-    if (arrow) arrow.textContent = isOpen ? '∨' : '∧';
-  }
 
   function getDrumTime() {
     const hidden = document.getElementById('startTimeSelect');
@@ -9674,14 +9547,6 @@
     if (label) label.textContent = timeStr;
   }
 
-  function toggleRepeatDrumPicker() {
-    const container = document.getElementById('repeatDrumPickerContainer');
-    const arrow     = document.getElementById('repeatTimeDisplayArrow');
-    if (!container) return;
-    const isOpen = container.style.display !== 'none';
-    container.style.display = isOpen ? 'none' : 'block';
-    if (arrow) arrow.textContent = isOpen ? '∨' : '∧';
-  }
 
   function setupRepeatDrumTouch(col, type) {
     if (!col) return;
@@ -10174,30 +10039,6 @@
     return `<svg viewBox="0 0 336 38" style="width:100%;height:auto;display:block;">${cells}</svg>`;
   }
 
-  function svgBarChart(labels, values, opts) {
-    opts = opts || {};
-    const W = 340, H = 170, padL = 30, padR = 10, padT = 14, padB = 24;
-    const n = values.length || 1;
-    const maxV = Math.max(1, ...values);
-    const cw = (W - padL - padR) / n;
-    const bw = Math.min(cw * 0.62, 26);
-    const chartH = H - padT - padB;
-    const color = opts.color || '#6c5ce7';
-    let bars = '', xlabels = '';
-    values.forEach((v, i) => {
-      const h = (v / maxV) * chartH;
-      const x = padL + i * cw + (cw - bw) / 2;
-      const y = padT + chartH - h;
-      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" rx="3" fill="${color}"></rect>`;
-      if (v > 0 && opts.showVal) bars += `<text x="${(x+bw/2).toFixed(1)}" y="${(y-3).toFixed(1)}" font-size="9" text-anchor="middle" fill="#8e8e93">${opts.valFmt ? opts.valFmt(v) : v}</text>`;
-      const lab = labels[i] || '';
-      if (lab) xlabels += `<text x="${(padL+i*cw+cw/2).toFixed(1)}" y="${H-8}" font-size="9" text-anchor="middle" fill="#9a97ad">${lab}</text>`;
-    });
-    const baseY = padT + chartH;
-    const baseline = `<line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="#e5e3f0" stroke-width="1"/>`;
-    const yTop = `<text x="3" y="${padT+8}" font-size="9" fill="#c4c1d4">${opts.yFmt ? opts.yFmt(maxV) : maxV}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;">${baseline}${bars}${xlabels}${yTop}</svg>`;
-  }
 
   function fmtMinShort(min) {
     min = Math.round(min);
@@ -10207,31 +10048,6 @@
   }
 
   // 2系列グループ棒グラフ（見込み/実績）。値は分。
-  function svgGroupedBars(labels, estMins, actMins){
-    const W=340,H=200,padL=30,padR=10,padT=14,padB=46;
-    const n=Math.max(1,labels.length);
-    const maxV=Math.max(1, ...estMins, ...actMins);
-    const cw=(W-padL-padR)/n;
-    const gap=3;
-    const bw=Math.min((cw-gap*3)/2, 16);
-    const chartH=H-padT-padB;
-    let bars='', xlabels='';
-    for(let i=0;i<n;i++){
-      const e=estMins[i]||0, a=actMins[i]||0;
-      const he=(e/maxV)*chartH, ha=(a/maxV)*chartH;
-      const xe=padL+i*cw+(cw/2-gap/2-bw);
-      const xa=padL+i*cw+(cw/2+gap/2);
-      bars+=`<rect x="${xe.toFixed(1)}" y="${(padT+chartH-he).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,he).toFixed(1)}" rx="3" fill="#6c5ce7"></rect>`;
-      bars+=`<rect x="${xa.toFixed(1)}" y="${(padT+chartH-ha).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0,ha).toFixed(1)}" rx="3" fill="#ff9500"></rect>`;
-      let lab=(labels[i]||'').replace(/</g,'&lt;'); if(lab.length>5) lab=lab.slice(0,5)+'…';
-      xlabels+=`<text transform="translate(${(padL+i*cw+cw/2).toFixed(1)},${H-30}) rotate(30)" font-size="9" text-anchor="start" fill="#9a97ad">${lab}</text>`;
-    }
-    const baseY=padT+chartH;
-    const baseline=`<line x1="${padL}" y1="${baseY}" x2="${W-padR}" y2="${baseY}" stroke="#e5e3f0" stroke-width="1"/>`;
-    const fmtM=(m)=>{ m=Math.round(m); return m>=60 ? (Math.floor(m/60)+'h'+(m%60?(' '+(m%60)+'m'):'')) : (m+'m'); };
-    const yTop=`<text x="3" y="${padT+8}" font-size="9" fill="#c4c1d4">${fmtM(maxV)}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;">${baseline}${bars}${xlabels}${yTop}</svg>`;
-  }
 
   // 倍率の推移（折れ線・1.0基準）
   function svgRatioTrend(ratios){
@@ -11126,13 +10942,6 @@
   function getHabitFreqOverride(taskId) {
     const overrides = JSON.parse(localStorage.getItem('habitFreqOverrides') || '{}');
     return overrides[taskId] || null;
-  }
-  function setHabitFreqOverride(taskId, freq) {
-    const overrides = JSON.parse(localStorage.getItem('habitFreqOverrides') || '{}');
-    if (freq) overrides[taskId] = freq;
-    else delete overrides[taskId];
-    localStorage.setItem('habitFreqOverrides', JSON.stringify(overrides));
-    renderRoutineScreen();
   }
 
   // 疑似テンプレートの繰り返しパターンを日付集合から推定する
@@ -12608,26 +12417,6 @@
   }
 
   // 習慣テンプレート削除時: 未来インスタンスを削除（Notionもアーカイブ）、過去は残す
-  function deleteHabitInstances(templateId, futureOnly) {
-    const today = new Date(); today.setHours(0,0,0,0);
-    const toRemove = tasks.filter(t => {
-      if (t._habitTemplateId !== templateId) return false;
-      if (!futureOnly) return true;
-      const d = new Date(t._habitDate); d.setHours(0,0,0,0);
-      return d > today; // 未来分のみ
-    });
-    toRemove.forEach(t => {
-      if (t._notionId && notionLinked()) {
-        notionApiCall(`/pages/${t._notionId}`, 'PATCH', { archived: true })
-          .catch(e => console.error('習慣インスタンス削除失敗', e));
-      }
-    });
-    const removeIds = new Set(toRemove.map(t => t.id));
-    if (removeIds.size) {
-      tasks = tasks.filter(t => !removeIds.has(t.id));
-      localStorage.setItem('tasks', JSON.stringify(tasks));
-    }
-  }
 
   // 指定タスクが指定日に「該当する（実施対象の）」日かどうか
   function _rDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); } // m:0-11
@@ -12973,14 +12762,6 @@
   }
 
   // 雲SVGを生成
-  function cloudSVG() {
-    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">'
-      + '<path class="cloud-shape" d="M50 14'
-      + 'c5-6 16-5 18 3 c9-3 17 4 14 13 c8 1 11 11 5 16 c4 7-2 16-10 14 '
-      + 'c-3 7-14 7-17 0 c-7 5-17-1-15-9 c-8-2-9-13-2-16 c-4-7 3-16 11-13 '
-      + 'c-1-7 9-13 13-8 Z" '
-      + 'transform="rotate(0 50 50) scale(0.9) translate(5 5)"/></svg>';
-  }
   // よりシンプルで均整のとれた雲（もこもこ円弧）
   function fluffyCloudSVG(state) {
     // 8つの円弧で囲った雲型
@@ -13008,9 +12789,6 @@
   }
 
   // アバター（カード左上のアイコン）
-  function avatarSVG(filled) {
-    return '<img src="4.jpeg" alt="icon" draggable="false" style="width:52px;height:52px;min-width:52px;min-height:52px;max-width:52px;max-height:52px;object-fit:contain;display:block;flex-shrink:0;">';
-  }
 
   let currentRoutineRange = '30';
   let routineFilterMode = 'target'; // 'target': 対象日のみ | 'all': すべて
@@ -13083,7 +12861,6 @@
   }
 
   // 旧APIの互換（他から呼ばれても安全に動く）
-  function setRoutineStatus(mode, btn) { setRoutineStatusSel(mode); }
 
   function setRoutineFilter(mode, btn) {
     routineFilterMode = mode;
@@ -13140,12 +12917,6 @@
     } catch (e) { try { openModal(); } catch(_){} }
   }
 
-  function setRoutineRange(range, btn) {
-    currentRoutineRange = range;
-    document.querySelectorAll('#routineSeg button').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-    renderRoutineScreen();
-  }
 
   // 1つの習慣のマスグリッドHTMLを生成
   // 継続チャレンジの開始日（日課ごと）: 未設定なら今日を刻む＝「今日からカウント」
@@ -14419,7 +14190,6 @@
     try { localStorage.setItem('gcalEventAlarms', JSON.stringify(m)); } catch(e){}
   }
   function gcalIsImportant(id) { return id != null && getGcalAlarm(id).pattern === 'important'; }
-  function gcalHasAlarm(id) { return id != null && getGcalAlarm(id).pattern !== 'none'; }
   window.getGcalAlarm = getGcalAlarm;
   window.gcalIsImportant = gcalIsImportant;
 
@@ -15703,7 +15473,6 @@
     localStorage.setItem('aiSettings', JSON.stringify(aiSettings));
   }
   function openAiModal() { switchScreen('ai'); }
-  function closeAiModal() { try { saveAiSettings(); } catch(e) {} switchScreen('todo'); }
   function renderAiBody() {
     renderAiSettings();
     renderAiMessages();
@@ -17042,10 +16811,6 @@
     }
   }
 
-  function toggleCheck(el) {
-    el.classList.toggle('checked');
-    el.textContent = el.classList.contains('checked') ? '✓' : '';
-  }
 
   // 勤怠でオフィス出社を記録したとき：今日の「出社」タスクにタイトルへ場所を足して完了。
   //   無ければ「出社: <場所>」タスクを作って完了にする（Googleカレンダーには書かない）。
@@ -17181,10 +16946,6 @@
   var WD_J = ['日','月','火','水','木','金','土'];
 
   // カテゴリ→色（既存 SHURUI_OPTIONS を利用）
-  function _catStyle(cat){
-    try { var o = SHURUI_OPTIONS.find(function(x){ return x.value===cat; }); if (o) return { color:o.color, bg:o.bg }; } catch(e){}
-    return { color:'#8e8b9e', bg:'#f2f2f7' };
-  }
   function _itemTime(t){ try { var d=t['(A)実行日']; if(d&&d.start&&String(d.start).length>10) return String(d.start).substring(11,16); }catch(e){} return ''; }
 
   // 3グループの色（日課/習慣・タスク・予定）
@@ -17516,12 +17277,6 @@
     return out.map(function(x){ return x.t; });
   }
 
-  function _swDeadlineDate(t){
-    var k = t['(B)実行期間'] || '';
-    var off = /優|🔥/.test(k) ? 1 : 3;             // 優先度が高そうなら翌日、他は3日後
-    var d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+off);
-    return d;
-  }
   function _swAutoDate(maxDays, weekdayOnly){
     maxDays = maxDays || 14;
     var base = new Date(); base.setHours(0,0,0,0);
@@ -19311,21 +19066,6 @@
     document.getElementById('repeatDurationCustomBtn').addEventListener('click', openDrumPicker);
   }
 
-  function initRepeatTimeSelect() {
-    const sel = document.getElementById('repeatTimeSelect');
-    if (!sel || sel.options.length > 0) return;
-    for (let h = 0; h < 24; h++) {
-      for (let m of [0, 30]) {
-        const opt = document.createElement('option');
-        const hh = h.toString().padStart(2,'0');
-        const mm = m.toString().padStart(2,'0');
-        opt.value = `${hh}:${mm}`;
-        opt.textContent = `${hh}:${mm}`;
-        sel.appendChild(opt);
-      }
-    }
-    sel.value = '07:00';
-  }
 
   // 繰り返し日付制限
   let repeatStartDate = null;
@@ -20039,17 +19779,6 @@
   }
 
   // "templateId|YYYY-MM-DD" を { _habitTemplateId, _habitDate } に戻す（空なら何も付けない）
-  function _restoreDedup(sig){
-    try{
-      if(!sig) return {};
-      var parts=String(sig).split('|');
-      var tid=parts[0]||''; var hd=parts[1]||'';
-      var out={};
-      if(tid) out._habitTemplateId=tid;
-      if(hd)  out._habitDate=hd;
-      return out;
-    }catch(e){ return {}; }
-  }
 
   // --- ローカルタスクをNotionプロパティ形式に変換 ---
   // 名前が空（空白・全角空白・ゼロ幅文字だけを含む）か
@@ -20973,7 +20702,6 @@
     if (authArea) authArea.style.display = 'block';
     if (signedArea) signedArea.style.display = 'none';
   }
-  function gcalArmGestureRefresh() { gcalShowReconnect(); }
 
   // 期限が近づいたら「次のタップで更新」を仕込む（自動ポップアップは出さない）
   function gcalScheduleRefresh(expiresInMs) {
@@ -23013,34 +22741,6 @@
     if (t.state === 'running') timerStartTick();
   }
 
-  // ── タイムラインのタスクカード用 計測ボタン（完了ボタンの横）──
-  function tlTimerStart(id)  { timerStart(id);  renderTimeline(); }
-  function tlTimerPause(id)  { timerPause(id);  renderTimeline(); }
-  function tlTimerResume(id) { timerResume(id); renderTimeline(); }
-  async function tlTimerStop(id) { await timerStop(id); renderTimeline(); }
-  function buildTlTimerControl(t) {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;gap:4px;flex-shrink:0;align-items:center;';
-    const st = (t._timer && t._timer.state) || 'idle';
-    const mk = (label, fn, bg) => {
-      const b = document.createElement('div');
-      b.textContent = label;
-      b.style.cssText = `width:20px;height:20px;border-radius:50%;background:${bg};color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;cursor:pointer;flex-shrink:0;line-height:1;`;
-      b.addEventListener('click', e => { e.stopPropagation(); fn(t.id); });
-      return b;
-    };
-    if (st === 'running') {            // 計測中 → 中断・終了
-      wrap.appendChild(mk('⏸', tlTimerPause, '#ff9500'));
-      wrap.appendChild(mk('■', tlTimerStop, '#ff3b30'));
-    } else if (st === 'paused') {      // 中断中 → 再開・終了
-      wrap.appendChild(mk('▶', tlTimerResume, '#34c759'));
-      wrap.appendChild(mk('■', tlTimerStop, '#ff3b30'));
-    } else {                           // 未計測/終了 → 開始
-      wrap.appendChild(mk('▶', tlTimerStart, '#34c759'));
-    }
-    return wrap;
-  }
-
   function editTask(id) {
     openModal(id);
   }
@@ -23766,19 +23466,6 @@
       return 'none';
     }
 
-    function wxRainNotify(day, level){
-      var info = wxInfo(day.code);
-      var t = (day.tmax==null?'—':Math.round(day.tmax)) + '°/' + (day.tmin==null?'—':Math.round(day.tmin)) + '°';
-      var rain = (day.prob==null?'':('　降水' + day.prob + '%'));
-      var advice = (level==='rain')
-        ? '🧺 外に干さないで／干してたら取り込みを'
-        : '🧺 外干しは様子見を（部屋干しが安全）';
-      return {
-        emoji: (level==='rain' ? '☔' : '🌦'),
-        head:  (level==='rain' ? '明日は雨' : '明日は雨が降るかも'),
-        body:  info[0] + info[1] + '　' + t + rain + '\n' + advice
-      };
-    }
 
     // 洗濯できる日か（○以上＝スコア55以上）
     var WX_LAUNDRY_OK = 55;
@@ -24414,16 +24101,12 @@
   }
   var CLOUD=cloudPath(28,27,17,3.6,12);
   try{ var lc=$('tdyLaunchCloud'); if(lc) lc.setAttribute('d', cloudPath(22,22,14,3.1,11)); }catch(e){}
-  function hashStr(s){ var h=0; s=String(s||''); for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return Math.abs(h); }
   function face(v){
     var C='#2A3334';
     if(v===1) return "<path d='M22 25 Q24 23 26 25' fill='none' stroke='"+C+"' stroke-width='1.9' stroke-linecap='round'/><path d='M30 25 Q32 23 34 25' fill='none' stroke='"+C+"' stroke-width='1.9' stroke-linecap='round'/><path d='M23 29 Q28 35 33 29 Z' fill='#fff' stroke='"+C+"' stroke-width='1.9' stroke-linejoin='round'/>";
     if(v===2) return "<circle cx='23' cy='26' r='1.7' fill='"+C+"'/><circle cx='33' cy='26' r='1.7' fill='"+C+"'/><path d='M26 31 H30' stroke='"+C+"' stroke-width='1.9' stroke-linecap='round'/>";
     if(v===3) return "<path d='M21.5 26.5 Q23.2 27.6 24.9 26.5' fill='none' stroke='"+C+"' stroke-width='1.7' stroke-linecap='round'/><path d='M31.1 26.5 Q32.8 27.6 34.5 26.5' fill='none' stroke='"+C+"' stroke-width='1.7' stroke-linecap='round'/><path d='M26 31 Q28 29.7 30 31' fill='none' stroke='"+C+"' stroke-width='1.7' stroke-linecap='round'/>";
     return "<circle cx='23' cy='26' r='1.8' fill='"+C+"'/><circle cx='33' cy='26' r='1.8' fill='"+C+"'/><path d='M23.8 30 Q28 34 32.2 30' fill='none' stroke='"+C+"' stroke-width='1.9' stroke-linecap='round'/>";
-  }
-  function cloudSvg(seed){
-    return "<svg viewBox='0 0 56 56' xmlns='http://www.w3.org/2000/svg'><path d='"+CLOUD+"' fill='#fff' stroke='#2A3334' stroke-width='2.2'/>"+face(hashStr(seed)%4)+"</svg>";
   }
   var CHECK="<svg width='44' height='44' viewBox='0 0 56 56'><circle cx='28' cy='28' r='17' fill='none' stroke='#6c5ce7' stroke-width='2.4' opacity='.32'/><path d='M20 28.5 l5.5 5.5 11-12' fill='none' stroke='#6c5ce7' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/></svg>";
   var REPICON="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 0 1 15-6.7L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-15 6.7L3 16'/><path d='M3 21v-5h5'/></svg>";
@@ -25006,7 +24689,6 @@
       freqs.forEach(function(f,i){ var o=mzAudio.createOscillator(),g=mzAudio.createGain();o.connect(g);g.connect(mzAudio.destination);o.type=type;o.frequency.value=f;var t=t0+i*gap;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.start(t);o.stop(t+dur+0.02);});
     }catch(e){}
   }
-  function chime(kind){ var n=kind==='focus'?[660,880]:kind==='done'?[523,659,784]:[520,392]; beep(n,'sine',0.16,0.5,0.16); }
   // 区切りの“はっきりした”アラーム（休憩を見逃さないよう長め・大きめ・繰り返し）
   function vibrate(){ try{ if(navigator.vibrate) navigator.vibrate([220,120,220,120,320]); }catch(e){} }
   function notify(title,body){ try{ var pc=mzPushCfg(); if(pc&&pc.enabled&&pc.sub) return; }catch(e){} try{ if(window.Notification && Notification.permission==='granted'){ var n=new Notification(title,{body:body}); setTimeout(function(){ try{n.close();}catch(e){} },8000); } }catch(e){} }
@@ -26243,7 +25925,6 @@
     var brk = (manualBrk!=null && manualBrk!=='') ? num(manualBrk) : autoBreakSpan(s,e);
     return Math.max(0, total-brk);
   }
-  function manOf(rec){ return (rec && rec.brk!=null && rec.brk!=='') ? rec.brk : null; }
   // 実働時間の直接入力を分に変換： "7.5h" "7.5" "7:30" "450m" "7h30m"
   function parseWork(str){
     if(str==null) return null; str=String(str).trim().toLowerCase(); if(str==='') return null;
@@ -26383,23 +26064,7 @@
       return { primary:segEnd, other:seg20 };
     }
   }
-  function workDaysInSeg(seg){
-    var n=0, d=new Date(seg.start), end=seg.end;
-    while(d<=end){ if(isScheduled(d)) n++; d.setDate(d.getDate()+1); }
-    return n;
-  }
   // セグメント内 今日までの実績（今日は打刻状況でリアルタイム）
-  function workedInSeg(seg, today){
-    var sum=0, d=new Date(seg.start), tk=ymd(today);
-    var stop=(seg.end<today)?seg.end:today;
-    while(d<=stop){
-      var key=ymd(d), rec=R[key];
-      if(key===tk){ sum+=liveTodayMinutes(rec); }
-      else if(rec){ sum+=dayMinutes(rec); }
-      d.setDate(d.getDate()+1);
-    }
-    return sum;
-  }
   // 今日の分（退勤未打刻なら現在時刻まで）
   function liveTodayMinutes(rec){
     if(!rec) return 0;
@@ -26409,15 +26074,6 @@
     return actualWork(rec, nowM)+credit;
   }
   // 残り所定労働日（今日含む、target まで）
-  function remainWorkDays(seg, today){
-    var n=0, d=new Date(today), end=seg.end;
-    if(today<seg.start) d=new Date(seg.start);
-    while(d<=end){
-      if(isScheduled(d)) n++;
-      d.setDate(d.getDate()+1);
-    }
-    return Math.max(0,n);
-  }
   // 出勤時刻から「実働 addMin 分」を積み上げた退勤時刻を出す。
   // 夜間帯と休憩帯は勤務にカウントされないので飛ばす（＝在席時間はその分伸びる）。
   function projectFinish(startMin, addNet){
@@ -27732,36 +27388,6 @@
   // ---- ストリーク・ガード（連続記録が今日で途切れそうな習慣）----
   function todayYmd(){ var d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
   function gfn(n){ return (typeof window[n]==='function')?window[n]:null; }
-  function atRiskHabits(){
-    var getH=gfn('getHabitTasks'), occ=gfn('habitOccursOn'), doneF=gfn('isHabitDoneOn'), streakF=gfn('calcHabitStreak'), startF=gfn('getHabitStartDate'), ymdF=gfn('ymd');
-    if(!getH||!occ||!doneF) return [];
-    var ymd = ymdF || function(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
-    var today=new Date(); today.setHours(0,0,0,0);
-    var habits; try{ habits=getH(false)||[]; }catch(e){ return []; }
-    var list=[], seen={};
-    habits.forEach(function(h){
-      try{
-        if(!h || seen[h.id]) return;
-        if(!occ(h, today)) return;               // 今日が対象日
-        if(doneF(h.id, ymd(today))) return;       // 今日もう完了
-        // 直近の対象日を落としているか（＝今日休むと2連続＝途切れ）
-        var cursor=new Date(today); cursor.setDate(cursor.getDate()-1);
-        var startD = startF? startF(h): null;
-        var priorMissed=null, guard=0;
-        while(guard++<400){
-          if(startD && cursor<startD){ priorMissed=false; break; }
-          if(occ(h, cursor)){ priorMissed = !doneF(h.id, ymd(cursor)); break; }
-          cursor.setDate(cursor.getDate()-1);
-        }
-        if(priorMissed!==true) return;            // 前回達成なら今日は1回分の猶予あり→まだ警告しない
-        var streak = streakF? (streakF(h)||0) : 0;
-        if(streak<=0) return;                     // 守るべき連続が無い（既に途切れ）
-        seen[h.id]=true;
-        list.push({ id:h.id, name:h.name||'(習慣)', streak:streak });
-      }catch(e){}
-    });
-    return list;
-  }
   function maybeNotify(risks){
     try{
       if(!risks.length) return;
@@ -27855,7 +27481,6 @@
     });
     return out;
   }
-  function ensureMeta(){ collectWorkItems(); return loadMeta(); }
 
   function fmtCountdown(ms){
     var neg=ms<0; var m=Math.abs(ms)/60000;
