@@ -6641,6 +6641,8 @@
       const timeStr = now.getHours() + ':' + now.getMinutes().toString().padStart(2,'0');
       // 今の時刻のバッジと重なる時刻ラベル（6:00 など）は隠す
       timeline.querySelectorAll('.tl-hlbl').forEach(l => { if (Math.abs(+l.dataset.y - y) < 14) l.style.visibility = 'hidden'; });
+      // 起床・就寝の時刻（☀7:00 など）とも重なるなら隠す（今の時刻を優先）
+      timeline.querySelectorAll('.tl-daymark-gutter').forEach(g => { if (Math.abs((parseFloat(g.style.top) || 0) - y) < 16) g.style.visibility = 'hidden'; });
       // バッジ: 黒背景・白文字のハイライト
       const badge = document.createElement('div');
       badge.style.cssText = `position:absolute;left:0;top:${y}px;transform:translateY(-50%);`
