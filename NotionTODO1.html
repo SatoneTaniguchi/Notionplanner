@@ -3115,7 +3115,7 @@
   .week-day.saturday .week-day-label { color:#5B86D6; }
 
   /* タイムラインのカード：白地＋左3pxのアクセントバー＋薄い地色。枠線は細く統一 */
-  .tl-task-card { background: var(--primary-soft); border:1.5px solid rgba(101,88,232,.55); border-left:3px solid var(--primary); border-radius: var(--r-card); box-shadow:none; padding:6px 10px; }
+  .tl-task-card { background: var(--primary-soft); border:2px solid rgba(101,88,232,.6); border-radius: var(--r-card); box-shadow:none; padding:6px 10px; }
   .tl-task-card.compact { padding:0 10px; }
   .tl-task-time { color: var(--text-2); font-weight:600; font-size:11.5px; }
   .tl-task-name { font-size:14px; font-weight:600; color: var(--text); word-break: normal; overflow-wrap: anywhere;
@@ -6743,7 +6743,7 @@
       const durHTML = '';
       const el = document.createElement('div');
       el.className = 'tl-event';
-      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}12;border:1.5px solid ${color}8c;border-left:3px solid ${color};border-radius:12px;padding:${ev._compact?'0 10px':'6px 10px'};overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;${ev._compact?'display:flex;align-items:center;':''}${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
+      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}12;border:2px solid ${color}99;border-radius:12px;padding:${ev._compact?'0 10px':'6px 10px'};overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;${ev._compact?'display:flex;align-items:center;':''}${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
       window._maxCardBottom = Math.max(window._maxCardBottom || 0, evCardTop + evCardH);
       gcalCardSpans.push({ top: evCardTop, bottom: evCardTop + evCardH });
       const evLocked = (typeof gcalIsTaskDerived === 'function') && gcalIsTaskDerived(ev);
