@@ -101,6 +101,7 @@ node /tmp/c.js
 - `_habitTemplateId`：繰り返しから作られた実体が、元のひな型を指す
 - `_gcEventId`：Notion↔GC 連携で付く GC の予定ID。繰り返しの1回分は `親ID_YYYYMMDD` の形
 - `_endedAt`：終了日、`_localLastEdited`：この端末での最終編集時刻
+- **`_type:'time'` なのに `(A)実行日.start` が空、は不正**。`repairDatelessTimeTask` が自動で直す（`_habitDate` があれば日付を作り直し、無ければ `'later'` へ）。直した印 `_repairedDateless`
 
 ### Notion（データベース「suiseiToDO」）
 タイトルは `タイトル（動詞）`。他に `(f)GC Event ID`、`(f)GC Link`、`GC削除済み`、`重複防止` など。
@@ -203,6 +204,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-03 再発防止：実行日が空の「時間指定」を、読み込み時・タスク変更時・描画前に自動修復（`repairDatelessTimeTask`。繰り返しの実体は元の日付＋ひな型の時刻で作り直し、分からなければ「あとでやる」へ。直したものには `_repairedDateless` の印）
 - 2026-12-03 実行日が空の「時間指定」タスクが、どの日のタイムラインにも 7:00 で出ていた（TODOには出ない食い違い）→ タイムラインには出さず「あとでやる」に出す
 - 2026-12-03 変更点のメモを整理：CLAUDE.md に「7. 大きな変更の早見表」、HTML の目次コメントに今回足した区画を追記
 - 2026-12-03 AI機能を非表示（コードは残してコメントアウト）にし、下のタブのAIの位置に勤怠を置いた

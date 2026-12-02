@@ -5297,6 +5297,41 @@
   // --- 状態 ---
   let currentDate = new Date();
   let tasks = JSON.parse(localStorage.getItem('tasks') || '[]').map(migrateTask);
+
+  // ===== 実行日が空の「時間指定」タスクの自動修復（2026-12-03） =====
+  //  「時間指定」(_type:'time') なのに実行日(start)が空のタスクがあると、タイムラインの日付判定が
+  //  「表示中の日」を返すため、毎日 7:00 に出ていた（例「スケジュール作成」）。どの経路で日付が抜けても
+  //  読み込み時・タスク変更時・描画前にここで直す：
+  //   ・繰り返しの実体で元の日付（_habitDate）が分かる → その日付と、ひな型の時刻で実行日を作り直す
+  //   ・分からない → 「あとでやる」(_type:'later') に移す（消さない。開いて日付を入れ直せる）
+  function repairDatelessTimeTask(t) {
+    if (!t || t._type !== 'time') return false;
+    const j = t['(A)実行日'];
+    if (j && j.start) return false;
+    const ds = t._habitDate && /^\d{4}-\d{2}-\d{2}$/.test(t._habitDate) ? t._habitDate : null;
+    if (ds) {
+      const tpl = t._habitTemplateId ? (tasks || []).find(x => x && x.id === t._habitTemplateId) : null;
+      const rc = (tpl && tpl._repeatConfig) || {};
+      const allDay = !!(t._allDay || rc.allDay || (tpl && tpl._allDay) || !rc.time);
+      t['(A)実行日'] = allDay ? { start: ds, end: ds }
+        : _buildTimedJisseki(ds, rc.time, Math.round(((tpl && tpl['(C)見込み/h']) || t['(C)見込み/h'] || 0) * 60));
+      if (allDay) t._allDay = true;
+    } else {
+      t._type = 'later';
+    }
+    t._repairedDateless = new Date().toISOString();   // 直した印（原因調べ用）
+    t._localLastEdited = t._repairedDateless;          // Notion 側にも直した日付を反映させる
+    try { dbg('実行日が空の時間指定タスクを修復', t.name, ds || '→あとでやる'); } catch (e) {}
+    return true;
+  }
+  function repairDatelessTimeTasks() {
+    let n = 0;
+    (tasks || []).forEach(t => { if (repairDatelessTimeTask(t)) n++; });
+    if (n) { try { localStorage.setItem('tasks', JSON.stringify(tasks)); } catch (e) {} }
+    return n;
+  }
+  try { repairDatelessTimeTasks(); } catch (e) {}
+  try { window.addEventListener('tasks:changed', () => { try { repairDatelessTimeTasks(); } catch (e) {} }); } catch (e) {}
   // 毎月・毎年・間隔の繰り返しに残った曜日データを掃除（表示が毎週扱いになって毎日のリストに出続けるのを防ぐ）
   tasks.forEach(function(t){ try{ var rc=t && t._repeatConfig; if(rc && /^(monthly|yearly|interval)$/.test(rc.type||'') && Array.isArray(rc.daysOfWeek) && rc.daysOfWeek.length){ rc.daysOfWeek=[]; } }catch(e){} });
   let _scheduleLaterTasks = []; // 空き時間カードの「さらに表示」ポップアップ用
@@ -5691,6 +5726,7 @@
   // タイムラインの時刻表示：「09:00」と「9:30」が混ざらないよう、先頭の0を取る（表示だけ）
   function _tlHM(x) { return String(x == null ? '' : x).replace(/^0(\d):/, '$1:'); }
   function renderTimeline() {
+    try { repairDatelessTimeTasks(); } catch (e) {}   // 日付の抜けた時間指定を先に直す
     try { setTimeout(updateTdyChip, 0); } catch (e) {}
     // 以前の終日エリアを削除
     document.querySelectorAll('.allday-area').forEach(el => el.remove());
