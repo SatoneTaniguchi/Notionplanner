@@ -26380,12 +26380,24 @@
       if(loc){ b.classList.add('done'); b.textContent='✅'+loc; } else { b.classList.remove('done'); b.textContent='📍場所'; }
     }catch(e){}
   };
+  // 📍場所ボタン：位置情報を使わず、出社先を選ぶだけで記録する（iPhoneのホーム画面アプリは
+  // 位置情報の許可を覚えてくれず毎回確認が出るため）。よく使う場所が上。現在地での判定は選択肢の1つとして残す。
+  function officeUsage(){
+    var cnt={}, since=new Date(); since.setDate(since.getDate()-90); var sy=ymd(since);
+    Object.keys(R).forEach(function(k){ if(k<sy) return; var rec=R[k]||{}; var nm=(rec.locNote&&rec.locNote.loc)||rec.loc; if(nm) cnt[nm]=(cnt[nm]||0)+1; (rec.sessions||[]).forEach(function(x){ if(x.loc && x.locType!=='home') cnt[x.loc]=(cnt[x.loc]||0)+0.5; }); });
+    return cnt;
+  }
   window.attQuickLocation=function(){
+    var rec=R[ymd(new Date())]||{}; var cur=geoHasLocToday()?((rec.locNote&&rec.locNote.loc)||rec.loc||'記録済み'):'';
+    var cnt=officeUsage();
+    var list=OFFICES.slice().sort(function(a,b){ return (cnt[b]||0)-(cnt[a]||0); });
+    var items=list.map(function(nm,i){ return { label:'📍 '+nm+(nm===cur?'（今日の記録）':''), pri:i===0&&!cur, fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }; });
+    items.push({ label:'📡 現在地で判定する（位置情報の確認が出ます）', fn:function(){ attQuickLocationGeo(); } });
+    locSheet(cur ? '出社先を変更' : 'どこに出社しましたか？', cur ? '今日は「'+cur+'」と記録されています。選ぶと上書きします。' : '選ぶだけで記録します（位置情報は使いません）。よく使う場所が上です。', items);
+  };
+  // 現在地で判定（以前の📍ボタンの動き）
+  function attQuickLocationGeo(){
     var g=geoLoad(); var names=Object.keys(g.offices||{});
-    if(geoHasLocToday()){
-      var rec=R[ymd(new Date())]||{}; var cur=(rec.locNote&&rec.locNote.loc)||rec.loc||'記録済み';
-      if(!confirm('今日はすでに「'+cur+'」と記録されています。いまの場所で上書きしますか？')) return;
-    }
     var b=document.getElementById('cvs-loc'); if(b) b.textContent='📍確認中…';
     geoPos(true).then(function(c){
       var d=names.length?geoDecide(c,g):{ ok:false };
@@ -26400,7 +26412,7 @@
       }
       window.attLocBtnUpdate();
     }).catch(function(e){ geoAlert(geoErrMsg(e)); window.attLocBtnUpdate(); });
-  };
+  }
 
   function geoHasLocToday(){
     var rec=R[ymd(new Date())]; if(!rec) return false;
