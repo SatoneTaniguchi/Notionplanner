@@ -1116,11 +1116,12 @@
     margin-bottom: 12px;
   }
   /* 明日の予定まとめ（スケジュール上部） */
-  .tomorrow-summary { margin: 12px 12px 28px; background: #fff; border: 1px solid #ececf0; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 6px rgba(40,30,80,.04); }
+  /* 🧡まとめ通知と同じ色（オレンジ）で囲む */
+  .tomorrow-summary { margin: 12px 12px 28px; background: #fff; border: 1.5px solid #ffb27a; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 6px rgba(40,30,80,.04); }
   .tmr-head { display: flex; align-items: center; gap: 8px; padding: 11px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tmr-title { flex: 1; font-size: 14px; font-weight: 700; color: #2d2b3a; }
   .tmr-date { font-size: 12px; font-weight: 600; color: #8e8e93; margin-left: 4px; }
-  .tmr-count { font-size: 12px; font-weight: 700; color: #6c5ce7; background: #efedfa; border-radius: 10px; padding: 2px 9px; }
+  .tmr-count { font-size: 12px; font-weight: 700; color: #e8590c; background: #fff1e6; border-radius: 10px; padding: 2px 9px; }
   .tmr-caret { font-size: 12px; color: #b0b0b8; width: 14px; text-align: center; }
   .tmr-body { padding: 2px 14px 10px; border-top: 1px solid #f4f3f8; }
   .tmr-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f6f5fa; }
@@ -13998,7 +13999,7 @@
     const open = localStorage.getItem(TMR_OPEN_KEY) !== '0'; // 既定は開く
     const md = (tomorrow.getMonth()+1) + '/' + tomorrow.getDate();
     const wd = ['日','月','火','水','木','金','土'][tomorrow.getDay()];
-    let head = `<div class="tmr-head" onclick="toggleTomorrowSummary()"><span class="tmr-title">🗓 明日の予定 <span class="tmr-date">${md}(${wd})</span></span><span class="tmr-count">${items.length}件</span><span class="tmr-caret">${open ? '▾' : '▸'}</span></div>`;
+    let head = `<div class="tmr-head" onclick="toggleTomorrowSummary()"><span class="tmr-title"><span data-keep-emoji>🧡</span> 明日の予定 <span class="tmr-date">${md}(${wd})</span></span><span class="tmr-count">${items.length}件</span><span class="tmr-caret">${open ? '▾' : '▸'}</span></div>`;
     let body = '';
     if (open) {
       if (!signedIn) body = '<div class="tmr-empty">Googleカレンダーに未接続です</div>';
