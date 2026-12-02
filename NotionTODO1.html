@@ -13154,7 +13154,9 @@
   //  ・チャレンジ通知とは別 client（-brief）で管理して混ざらないようにする
   const BRIEF_NOTIFY_KEY = 'briefingNotify';
   function getBriefingNotify() {
-    const d = { enabled: false, time: '21:00' };
+    // 既定はオン（以前はオフ既定＋Googleカレンダー画面の奥にスイッチがあり、オンにされず届いていなかった）。
+    // 一度でも手でオフにした端末は {enabled:false} が保存されているので、その設定が優先される。
+    const d = { enabled: true, time: '21:00' };
     try { return Object.assign(d, JSON.parse(localStorage.getItem(BRIEF_NOTIFY_KEY) || '{}')); } catch(e) { return d; }
   }
   function saveBriefingNotify(c) { try { localStorage.setItem(BRIEF_NOTIFY_KEY, JSON.stringify(c)); } catch(e){} }
@@ -13175,18 +13177,30 @@
       });
       (gcalEvents[dstr + '_allday'] || []).forEach(e => items.push({ min: -1, label: `終日 ${e.title || ''}`, imp: gcalIsImportant(e.id) }));
     } catch(e){}
-    // 「大事」に設定したアプリの予定を強調して含める
+    // アプリの予定（時刻つきのタスク・定期）も含める。「大事」は🔴で強調
     try {
       tasks.forEach(t => {
-        if (!t || t._type === 'repeat' || t._type === 'repeat_ended') return;
-        if (t._alarmPattern !== 'important') return;
+        if (!t || t._type === 'repeat_ended') return;
+        if (t._type === 'repeat') {
+          // 定期（習慣・掃除・美容以外の繰り返し）でその日に当たるもの
+          if (typeof isRoutineKind === 'function' && isRoutineKind(t)) return;
+          if (typeof repeatTemplateOccursOn === 'function' && !repeatTemplateOccursOn(t, targetDate)) return;
+          const tm = (t._repeatConfig && t._repeatConfig.time) || '';
+          const allDayR = !!(t._repeatConfig && t._repeatConfig.allDay) || !tm || tm === '00:00';
+          const mm = allDayR ? -1 : (parseInt(tm.split(':')[0],10) * 60 + (parseInt(tm.split(':')[1],10) || 0));
+          if (items.some(i => i.label.indexOf(t.name) >= 0)) return;
+          items.push({ min: mm, label: `${allDayR ? '終日' : tm} 🎠${t.name}`, imp: false });
+          return;
+        }
+        if (t._alarmPattern !== 'important' && !(t._type === 'time' && !(typeof isRoutineKind === 'function' && isRoutineKind(t)))) return;
         const j = t['(A)実行日']; if (!j || !j.start) return;
         if (ymd(new Date(j.start)) !== ds) return;
         if (typeof taskDisplayDone === 'function' && taskDisplayDone(t, targetDate)) return;
-        const dt = new Date(j.start);
-        const allDay = !!t._allDay;
+        const dt = new Date(String(j.start).length <= 10 ? j.start + 'T00:00:00' : j.start);
+        const allDay = !!t._allDay || String(j.start).length <= 10;
         const hm = allDay ? '終日' : `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
-        items.push({ min: allDay ? -1 : dt.getHours()*60 + dt.getMinutes(), label: `${hm} ${t.name || '予定'}`, imp: true });
+        if (items.some(i => i.label.indexOf(t.name) >= 0)) return;      // 定期・Google予定と同じ名前は二重に出さない
+        items.push({ min: allDay ? -1 : dt.getHours()*60 + dt.getMinutes(), label: `${hm} ${t.name || '予定'}`, imp: t._alarmPattern === 'important' });
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
