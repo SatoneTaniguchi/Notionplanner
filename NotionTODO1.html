@@ -3086,6 +3086,55 @@
 #calPrevBtn+#calNextBtn,#repeatStartCalPrev+#repeatStartCalNext,#repeatEndCalPrev+#repeatEndCalNext{margin-left:10px}
 .cvm-nav{gap:10px}</style>
 <style>input[type=datetime-local][id^=gcal]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;min-height:46px;overflow:hidden}input[type=datetime-local][id^=gcal]::-webkit-date-and-time-value{text-align:center;min-width:0}</style>
+
+<style id="design-tokens-v1">
+  /* ===== デザイントークン（Phase 1） ===== */
+  :root{
+    --primary:#6558E8; --primary-ink:#4A3FD1; --primary-soft:#F1EFFF;
+    --event:#1F9D66; --event-soft:#E9F9F1;
+    --text:#1C1C22; --text-2:#6E6E78; --text-3:#A7A7B0;
+    --bg:#FAFAFC; --surface:#FFFFFF; --line:#ECECF1;
+    --danger:#E5484D; --warn:#E8930C; --gold:#C99612;
+    --r-card:12px; --r-pill:999px;
+    --shadow:0 1px 2px rgba(28,28,34,.05),0 4px 16px rgba(28,28,34,.05);
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px;
+  }
+  /* 数字（時刻・件数）は桁を揃える */
+  .tl-task-time, .tl-event-time, .week-day-num, .later-count, .coin-pill, .date-big, .time-label { font-variant-numeric: tabular-nums; }
+
+  /* ヘッダー：バージョン表記はメインから外す（設定画面に表示） */
+  #buildTag { display:none !important; }
+  /* ごほうびピル：日付より弱く */
+  .coin-pill { background:#FFF9E8; border:1px solid #F1E4BC; color:#8A6D16; font-weight:700; font-size:12.5px; padding:4px 9px; }
+
+  /* 週ストリップ：強調は紫1色に（オレンジのリング廃止） */
+  .week-day.selected .week-day-num { background: var(--primary-soft); color: var(--primary-ink); box-shadow:none; }
+  .week-day.today .week-day-num { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary-ink); }
+  .week-day.today.selected .week-day-num { background: var(--primary); color:#fff; box-shadow:none; }
+  .week-day.sunday .week-day-label { color:#D9666A; }
+  .week-day.saturday .week-day-label { color:#5B86D6; }
+
+  /* タイムラインのカード：白地＋左3pxのアクセントバー＋薄い地色。枠線は細く統一 */
+  .tl-task-card { background: var(--primary-soft); border:1px solid var(--line); border-left:3px solid var(--primary); border-radius: var(--r-card); box-shadow:none; padding:6px 10px; }
+  .tl-task-card.compact { padding:0 10px; }
+  .tl-task-time { color: var(--text-2); font-weight:600; font-size:11.5px; }
+  .tl-task-name { font-size:14px; font-weight:600; color: var(--text); word-break: normal; overflow-wrap: anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .tl-row1 { display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .tl-row1 .tl-task-name { flex:0 1 auto; min-width:0; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; }
+  .tl-row1 .tl-task-time { flex:none; font-size:11.5px; }
+  .tl-task-card.past, .tl-task-card.past + * { }
+  /* 完了チェックは予定の緑と混ざらないようグレー系に */
+  .task-check.checked { background: var(--text-2) !important; border-color: var(--text-2) !important; color:#fff; }
+
+  /* あとでやる：件数はバッジでなく補足文字に */
+  .later-count { background:none; color: var(--text-2); font-weight:500; font-size:13px; padding:0; min-width:0; }
+  .later-count::after { content:'件'; margin-left:1px; }
+
+  /* FAB：影を統一。スクロール末尾が隠れないよう下に余白 */
+  .fab { box-shadow: var(--shadow), 0 6px 18px rgba(101,88,232,.28); }
+  .timeline-scroll { padding-bottom: 84px; }
+</style>
 </head>
 <body>
 
@@ -3352,6 +3401,7 @@
           <span style="width:22px;height:22px;background:#1c1c1e;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
+        <span style="font-size:10.5px;color:#a7a7b0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1003f</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#8e8e93;cursor:pointer;">×</button>
     </div>
@@ -6377,6 +6427,20 @@
         const maxCol = Math.max(...g.map(e => e._col)) + 1;
         g.forEach(e => e._totalCols = maxCol);
       });
+      // 短い予定・タスク（1時間未満）だけの重なりは、横に割らず縦に積む（細い列で文字が崩れるのを防ぐ）
+      const _realDur = e => e.isGcal
+        ? Math.max(0, toMin(e.endTime) - e.startMin)
+        : (e._durMin > 0 ? e._durMin : Math.max(0, (e._realEndMin != null ? e._realEndMin : e.endMin) - e.startMin));
+      groups.forEach(g => {
+        g.forEach(e => { e._compact = _realDur(e) < 15; });
+        if (g.length < 2 || !g.every(e => _realDur(e) < 60)) return;
+        const byStart = {};
+        g.slice().sort((a, b) => a.startMin - b.startMin || (a.isGcal ? 0 : 1) - (b.isGcal ? 0 : 1)).forEach(e => {
+          e._col = 0; e._totalCols = 1; e._stacked = true;
+          const k = e.startMin;
+          e._stackIdx = byStart[k] = (byStart[k] == null ? 0 : byStart[k] + 1);
+        });
+      });
       return sorted;
     }
 
@@ -6469,6 +6533,8 @@
     // 各カード（タスク・GCal）の「開始時刻」をbreakpointとし、
     // 1時間未満のカードは固定スロット高さ、1時間以上は時間比例で積み上げる
     const SLOT_H = 54; // 1スロットの基準高さ（変更するとドラッグ精度に影響するので原則さわらない）
+    const STACK_CARD_H = 62;    // 縦積みのカード1枚分（余白込み）
+    const STACK_COMPACT_H = 44; // 15分未満のコンパクト行1本分（余白込み）
     (function buildYMap() {
       const bpSet = new Set();
       for (let h = START_H; h <= END_H; h++) bpSet.add(h * 60);
@@ -6509,8 +6575,17 @@
             // 1時間以上のカードがまたぐ区間 → 時間比例（1時間=SLOT_H）
             segH = segMin / 60 * SLOT_H;
           } else if (startingHere.length > 0) {
-            // 1時間未満のカードが始まる区間 → 固定スロット高さ
-            segH = SLOT_H + 16;
+            // 1時間未満のカードが始まる区間 → 固定スロット高さ。
+            // 同じ時刻に始まるものは縦に積むので、その分だけ高さを足す（15分未満は1行のコンパクト行）
+            const atStart = startingHere.filter(it => it.startMin === segStart && it._stacked).sort((a, b) => (a._stackIdx || 0) - (b._stackIdx || 0));
+            if (atStart.length) {
+              let off = 0;
+              atStart.forEach(it => { it._stackOff = off; off += it._compact ? STACK_COMPACT_H : STACK_CARD_H; });
+              segH = Math.max(off + 8, atStart.every(it => it._compact) ? 0 : SLOT_H + 16);
+              segH = Math.max(segH, segMin / 60 * SLOT_H);
+            } else {
+              segH = SLOT_H + 16;
+            }
           } else if (window._dragExpandMode) {
             // ドラッグ中は空き時間を広げ、どの時間帯でも15分刻みで落とせるようにする。
             // 通常モードより狭くしない（最低15分=16px）。
@@ -6623,7 +6698,7 @@
       const evDurMin = ev.endMin - ev.startMin;
       const OVERHANG_EV = (SLOT_H - 6) / 2;
       // 0:00開始は上にずらさない（画面外に出るため）
-      const evTopBase = ev.startMin <= 0 ? 0 : (y - OVERHANG_EV);
+      const evTopBase = ev._stacked ? (y + (ev._stackOff || 0)) : (ev.startMin <= 0 ? 0 : (y - OVERHANG_EV));
       let rawH;
       if (evDurMin >= 60) {
         rawH = Math.max(SLOT_H, toY(ev.endMin) - toY(ev.startMin));
@@ -6639,7 +6714,7 @@
       const cardLeft = 100 + ev._col * colW;
       const cardWidth = colW - 4;
       // アイコン（col=0のみ）— GCal予定もタイトルから絵柄を自動判定。色はカレンダー色に合わせる
-      if (ev._col === 0) {
+      if (ev._col === 0 && !ev._stackIdx) {
         const evIcon = document.createElement('div');
         evIcon.style.cssText = `position:absolute;left:60px;top:${y}px;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:${color}1f;color:${color};display:flex;align-items:center;justify-content:center;font-size:14px;z-index:3;${isPast?'opacity:0.4;':''}`;
         evIcon.innerHTML = taskIconSVG({ name: ev.title }, 'calendar');
@@ -6655,9 +6730,10 @@
       const evContentH = (isNarrow ? 60 : 52);
       const _evClampMin = _clampBottomMin(ev);
       const evAvailH = (_evClampMin === Infinity) ? Infinity : Math.max(30, toY(_evClampMin) - evTopBase - 6);
-      let evCardH = evContentH;
+      let evCardH = ev._compact ? 38 : evContentH;
+      if (ev._stacked) evCardH = Math.min(evCardH, (ev._compact ? STACK_COMPACT_H : STACK_CARD_H) - 6);
       if (evAvailH !== Infinity) evCardH = Math.min(evCardH, evAvailH);
-      evCardH = Math.max(evCardH, 40);
+      evCardH = Math.max(evCardH, ev._compact ? 34 : 40);
       // 全カード共通: 開始時刻の線から上にOVERHANG分（0:00開始は除く）
       const evCardTop = evTopBase;
       // 並列時: 開始時刻・タイトル。単独時: 開始〜終了・タイトル
@@ -6667,13 +6743,15 @@
       const durHTML = '';
       const el = document.createElement('div');
       el.className = 'tl-event';
-      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}14;border:2.5px solid ${color};border-radius:12px;padding:6px 9px;overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;box-shadow:0 1px 3px ${color}22;${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
+      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}12;border:1px solid ${color}2e;border-left:3px solid ${color};border-radius:12px;padding:${ev._compact?'0 10px':'6px 10px'};overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;${ev._compact?'display:flex;align-items:center;':''}${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
       window._maxCardBottom = Math.max(window._maxCardBottom || 0, evCardTop + evCardH);
       gcalCardSpans.push({ top: evCardTop, bottom: evCardTop + evCardH });
       const evLocked = (typeof gcalIsTaskDerived === 'function') && gcalIsTaskDerived(ev);
       const lockMark = evLocked ? '🔒 ' : '';
-      el.innerHTML = timeHTML
-        + `<div class="tl-event-title" style="color:#1c1c1e;font-size:13px;font-weight:600;overflow:hidden;word-break:break-all;white-space:normal;line-height:1.3;">${lockMark}${ev.title}</div>`
+      el.innerHTML = (ev._compact && !isNarrow)
+        ? `<div class="tl-row1"><span class="tl-event-title tl-task-name">${lockMark}${ev.title}</span><span class="tl-task-time" style="color:${color}">${ev.startTime}〜${ev.endTime}</span></div>`
+        : timeHTML
+        + `<div class="tl-event-title" style="color:#1c1c1e;font-size:13px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:normal;overflow-wrap:anywhere;white-space:normal;line-height:1.3;">${lockMark}${ev.title}</div>`
         + durHTML;
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -6714,7 +6792,7 @@
       const durTotalMin = endMin - startMin;
       // カードは開始時刻ちょうどから、終了時刻まで描く（時間軸と一致させる）。
       // 以前は上に24pxはみ出していたが、それだと隣り合うカードが必ず重なってしまう
-      const cardTopBase = startMin <= 0 ? 0 : y;
+      const cardTopBase = (startMin <= 0 ? 0 : y) + (item._stackOff || 0);
       // 終了時刻まで実際に届く高さにする（短いタスクだけ読めるように最低48pxを確保）。
       // カードは開始時刻より OVERHANG ぶん上から始まるので、その分も足して終端を合わせる
       const spanH = toY(endMin) - cardTopBase;
@@ -6730,8 +6808,8 @@
       const cardLeft = 100 + item._col * colW;
       const cardWidth = colW - 4;
 
-      // アイコン（col=0のみ）
-      if (item._col === 0) {
+      // アイコン（col=0のみ。縦積みの2つ目以降は出さない）
+      if (item._col === 0 && !item._stackIdx) {
         const icon = document.createElement('div');
         icon.style.cssText = `position:absolute;left:60px;top:${y}px;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:3;${(isPast||_done)?'opacity:0.4;':''}`;
         icon.innerHTML = taskIconSVG(t);   // タイトルから絵柄を自動判定
@@ -6761,13 +6839,14 @@
       const contentH = (isNarrow ? 60 : 52) + (_hasChildSum ? 18 : 0);
       const _clampMin = _clampBottomMin(item);
       const availH = (_clampMin === Infinity) ? Infinity : Math.max(30, toY(_clampMin) - cardTopBase - 6);
-      let cardH = contentH;
+      let cardH = item._compact ? 38 : contentH;
+      if (item._stacked) cardH = Math.min(cardH, (item._compact ? STACK_COMPACT_H : STACK_CARD_H) - 6);
       if (availH !== Infinity) cardH = Math.min(cardH, availH);
-      cardH = Math.max(cardH, 40);
+      cardH = Math.max(cardH, item._compact ? 34 : 40);
       const cardTop = cardTopBase;
 
       const card = document.createElement('div');
-      card.className = 'tl-task-card' + ((isPast||_done)?' past':'');
+      card.className = 'tl-task-card' + ((isPast||_done)?' past':'') + (item._compact ? ' compact' : '');
       card.dataset.taskId = t.id;
       card.style.cssText = `position:absolute;top:${cardTop}px;height:${cardH}px;left:${cardLeft}px;width:${cardWidth}px;box-sizing:border-box;z-index:2;${(isPast||_done)?'opacity:0.62;':''}`;
       window._maxCardBottom = Math.max(window._maxCardBottom || 0, cardTop + cardH);
@@ -6776,7 +6855,10 @@
 
       const info = document.createElement('div');
       info.className = 'tl-task-info';
-      if (isNarrow) {
+      if (item._compact && !isNarrow) {
+        // 15分未満：1行のコンパクト行（タイトル＋時刻を横並び）
+        info.innerHTML = `<div class="tl-row1"><span class="tl-task-name" style="${_done?'text-decoration:line-through;color:#8e8e93;':''}">${t.name}${repeatBadge}</span><span class="tl-task-time">${st}〜${et}</span></div>`;
+      } else if (isNarrow) {
         info.innerHTML = `<div class="tl-task-time">${st}〜${et} ${badgeHTML}</div>`
           + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#8e8e93;':''}">${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
           + childLine;
@@ -6982,19 +7064,19 @@
       // バッジ: 黒背景・白文字のハイライト
       const badge = document.createElement('div');
       badge.style.cssText = `position:absolute;left:0;top:${y}px;transform:translateY(-50%);`
-        + `background:#1c1c1e;color:white;font-size:11px;font-weight:700;`
+        + `background:var(--primary,#6558E8);color:white;font-size:11px;font-weight:700;`
         + `padding:2px 6px;border-radius:8px;z-index:10;pointer-events:none;white-space:nowrap;`;
       badge.textContent = timeStr;
       timeline.appendChild(badge);
       // +ボタン: 縦線の左側（time label列の右端付近）
       const addBtn = document.createElement('div');
-      addBtn.style.cssText = `position:absolute;left:54px;top:${y}px;transform:translateY(-50%);width:18px;height:18px;background:#1c1c1e;color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:10;cursor:pointer;line-height:1;`;
+      addBtn.style.cssText = `position:absolute;left:54px;top:${y}px;transform:translateY(-50%);width:18px;height:18px;background:var(--primary,#6558E8);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:10;cursor:pointer;line-height:1;`;
       addBtn.textContent = '+';
       addBtn.onclick = () => openModal();
       timeline.appendChild(addBtn);
       // 横線: 縦線（left:75px）から右端まで
       const line = document.createElement('div');
-      line.style.cssText = `position:absolute;left:75px;right:0;top:${y}px;height:2px;background:#1c1c1e;z-index:9;pointer-events:none;`;
+      line.style.cssText = `position:absolute;left:75px;right:0;top:${y}px;height:2px;background:var(--primary,#6558E8);z-index:9;pointer-events:none;`;
       timeline.appendChild(line);
     }
 
