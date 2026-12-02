@@ -2513,6 +2513,25 @@
   .ns-sw.on i { left:23px; }
   .ns-btns { display:flex; flex-direction:column; gap:6px; }
   .ns-btns button { font-family:inherit; font-size:14px; font-weight:600; color: var(--primary-ink); background: var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px; cursor:pointer; }
+
+  /* ===== 細部の仕上げ（2026-12-03）：色はそのまま、形と線だけ ===== */
+  /* カードの左の太線は、角で曲がらないよう「内側に立つ丸い棒」にする（枠は1.5pxで一周） */
+  .tl-task-card { border-radius:10px; border-left-width:1.5px; border-left-color: rgba(101,88,232,.55); padding-left:15px; box-shadow:0 1px 2px rgba(40,30,90,.06), 0 3px 10px rgba(40,30,90,.04); }
+  .tl-task-card.compact { padding-left:15px; }
+  .tl-task-card::before, .tl-event::before { content:''; position:absolute; left:5px; top:6px; bottom:6px; width:3px; border-radius:2px; background: var(--bar, var(--primary)); pointer-events:none; }
+  .tl-task-card.compact::before, .tl-event[style*="display: flex"]::before { top:5px; bottom:5px; }
+  .tl-event { box-shadow:0 1px 2px rgba(40,30,90,.05); }
+  /* 文字の強弱：予定名を先に、時刻は控えめに */
+  .tl-task-name { font-weight:650; letter-spacing:.01em; }
+  .tl-task-time { font-weight:500; letter-spacing:.02em; }
+  /* 左の種類アイコン：灰色の丸 → 白地＋細い線の丸 */
+  .tl-gut-ico { width:28px !important; height:28px !important; background:#fff !important; box-shadow:0 0 0 1px #e7e4f2; }
+  /* 空き時間：塗りの塊 → 点線で囲むだけ */
+  .tl-free-card { background:transparent; border:1.5px dashed #dcdae6; border-radius:10px; }
+  /* 日/週/月・天気ボタンの高さと角をそろえる */
+  .cvs-btn { border-radius:10px !important; padding:7px 0 !important; }
+  .wx-chip { height:32px !important; border-radius:10px !important; }
+  .task-check { border-width:1.5px !important; }
 </style>
 </head>
 <body>
@@ -5598,6 +5617,8 @@
     renderTimeline();
   }
 
+  // タイムラインの時刻表示：「09:00」と「9:30」が混ざらないよう、先頭の0を取る（表示だけ）
+  function _tlHM(x) { return String(x == null ? '' : x).replace(/^0(\d):/, '$1:'); }
   function renderTimeline() {
     // 以前の終日エリアを削除
     document.querySelectorAll('.allday-area').forEach(el => el.remove());
@@ -6176,18 +6197,18 @@
       const evCardTop = evTopBase;
       // 並列時: 開始時刻・タイトル。単独時: 開始〜終了・タイトル
       const timeHTML = isNarrow
-        ? `<div class="tl-event-time" style="color:${color};font-weight:700;">${ev.startTime}〜${ev.endTime}</div>`
-        : `<div class="tl-event-time" style="color:${color};font-weight:700;">${ev.startTime}〜${ev.endTime}<span style="margin-left:4px;padding:1px 4px;border-radius:6px;background:${color}22;color:${color};font-size:10px;">${ev.calendarName||''}</span></div>`;
+        ? `<div class="tl-event-time" style="color:${color};font-weight:700;">${_tlHM(ev.startTime)}〜${_tlHM(ev.endTime)}</div>`
+        : `<div class="tl-event-time" style="color:${color};font-weight:700;">${_tlHM(ev.startTime)}〜${_tlHM(ev.endTime)}<span style="margin-left:4px;padding:1px 4px;border-radius:6px;background:${color}22;color:${color};font-size:10px;">${ev.calendarName||''}</span></div>`;
       const durHTML = '';
       const el = document.createElement('div');
       el.className = 'tl-event';
-      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}12;border:1.5px solid ${color}8c;border-left:3px solid ${color};border-radius:12px;padding:${ev._compact?'0 10px':'6px 10px'};overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;${ev._compact?'display:flex;align-items:center;':''}${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
+      el.style.cssText = `position:absolute;top:${evCardTop}px;height:${evCardH}px;left:${cardLeft}px;width:${cardWidth}px;background:${color}12;border:1.5px solid ${color}8c;border-left:1.5px solid ${color}8c;--bar:${color};border-radius:10px;padding:${ev._compact?'0 10px 0 15px':'6px 10px 6px 15px'};overflow:hidden;cursor:pointer;box-sizing:border-box;z-index:2;${ev._compact?'display:flex;align-items:center;':''}${isPast?'opacity:0.62;filter:saturate(0.75);':''}`;
       window._maxCardBottom = Math.max(window._maxCardBottom || 0, evCardTop + evCardH);
       gcalCardSpans.push({ top: evCardTop, bottom: evCardTop + evCardH });
       const evLocked = (typeof gcalIsTaskDerived === 'function') && gcalIsTaskDerived(ev);
       const lockMark = evLocked ? '🔒 ' : '';
       el.innerHTML = (ev._compact && !isNarrow)
-        ? `<div class="tl-row1"><span class="tl-event-title tl-task-name">${lockMark}${ev.title}</span><span class="tl-task-time" style="color:${color}">${ev.startTime}〜${ev.endTime}</span></div>`
+        ? `<div class="tl-row1"><span class="tl-event-title tl-task-name">${lockMark}${ev.title}</span><span class="tl-task-time" style="color:${color}">${_tlHM(ev.startTime)}〜${_tlHM(ev.endTime)}</span></div>`
         : timeHTML
         + `<div class="tl-event-title" style="color:#1c1c1e;font-size:13px;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:normal;overflow-wrap:anywhere;white-space:normal;line-height:1.3;">${lockMark}${ev.title}</div>`
         + durHTML;
@@ -6220,10 +6241,10 @@
         et = fmtMin(item.endMin);
       } else if (item._crossesNext) {
         // 当日開始で翌日にまたぐ: 開始 〜 翌X:XX
-        st = origStart;
+        st = _tlHM(origStart);
         et = '翌' + fmtMin(origEndAbs - 1440);
       } else {
-        st = origStart;
+        st = _tlHM(origStart);
         et = mikomi > 0 ? fmtMin(origEndAbs) : (getEndTime(t) || origStart);
       }
       const y = toY(startMin);
@@ -6249,6 +6270,7 @@
       // アイコン（col=0のみ。縦積みの2つ目以降は出さない）
       if (item._col === 0 && !item._stackIdx) {
         const icon = document.createElement('div');
+        icon.className = 'tl-gut-ico';
         icon.style.cssText = `position:absolute;left:60px;top:${y}px;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:14px;z-index:3;${(isPast||_done)?'opacity:0.4;':''}`;
         icon.innerHTML = taskIconSVG(t);   // タイトルから絵柄を自動判定
         timeline.appendChild(icon);
