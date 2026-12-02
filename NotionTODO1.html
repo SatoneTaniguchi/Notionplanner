@@ -2500,6 +2500,11 @@
   .ns-next { color: var(--primary-ink); font-weight:600; }
   .ns-bad { color: var(--danger); font-weight:700; }
   .ns-x { margin-top:6px; font-size:12.5px; color: var(--text-2); }
+  .alarm-chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .alarm-chips .alarm-chip { padding:7px 12px; font-size:13.5px; }
+  .ns-num { width:54px; font-family:inherit; font-size:14px; border:1px solid var(--line); border-radius:9px; padding:4px 6px; background:#f6f5fb; color: var(--text); text-align:right; }
+  .ns-txt { width:84px; font-family:inherit; font-size:14px; border:1px solid var(--line); border-radius:9px; padding:4px 6px; background:#f6f5fb; color: var(--text); }
+  .ns-x .ns-kv { display:inline-flex; align-items:center; gap:4px; margin:3px 10px 3px 0; white-space:nowrap; }
   .ns-time { font-family:inherit; font-size:14px; border:1px solid var(--line); border-radius:9px; padding:4px 8px; background:#f6f5fb; color: var(--text); }
   .ns-sw { flex:none; width:48px; height:28px; border-radius:999px; border:none; background:#dcdbe4; position:relative; cursor:pointer; margin-top:2px; transition:background .15s; }
   .ns-sw i { position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:left .15s; }
@@ -3597,16 +3602,21 @@
             <div class="pro-label"><div class="pro-icon"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div> アラーム</div>
           </div>
           <div class="alarm-chips js-alarm-pat" id="alarmPatternChips">
-            <button type="button" class="alarm-chip" data-pat="none"      onclick="setTaskAlarmPattern('none', this)">なし</button>
-            <button type="button" class="alarm-chip" data-pat="light"     onclick="setTaskAlarmPattern('light', this)">ゆるめ</button>
-            <button type="button" class="alarm-chip" data-pat="normal"    onclick="setTaskAlarmPattern('normal', this)">普通</button>
-            <button type="button" class="alarm-chip" data-pat="important" onclick="setTaskAlarmPattern('important', this)">大事</button>
+            <button type="button" class="alarm-chip" data-pat="off" onclick="setTaskAlarmPattern('off', this)">なし</button>
+            <button type="button" class="alarm-chip" data-pat="ontime" onclick="setTaskAlarmPattern('ontime', this)">オンタイム</button>
+            <button type="button" class="alarm-chip" data-pat="loose" onclick="setTaskAlarmPattern('loose', this)">ゆるめ</button>
+            <button type="button" class="alarm-chip" data-pat="firm" onclick="setTaskAlarmPattern('firm', this)">しっかり</button>
+            <button type="button" class="alarm-chip" data-pat="outing" onclick="setTaskAlarmPattern('outing', this)">🏃おでかけ</button>
           </div>
           <div id="alarmTypeRow" class="js-alarm-type-row" style="display:none;margin-top:8px;">
-            <div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">種別（通知の文言が変わります）</div>
-            <div class="alarm-chips js-alarm-typ" id="alarmTypeChips">
-              <button type="button" class="alarm-chip type" data-typ="general" onclick="setTaskAlarmType('general', this)">一般</button>
-              <button type="button" class="alarm-chip type" data-typ="outing"  onclick="setTaskAlarmType('outing', this)">おでかけ</button>
+            <div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">移動時間（家から。出発はこれ＋早めの分だけ前）</div>
+            <div class="alarm-chips js-alarm-travel">
+              <button type="button" class="alarm-chip type" data-min="15" onclick="setTaskTravelMin(15, this)">15分</button>
+              <button type="button" class="alarm-chip type" data-min="30" onclick="setTaskTravelMin(30, this)">30分</button>
+              <button type="button" class="alarm-chip type" data-min="45" onclick="setTaskTravelMin(45, this)">45分</button>
+              <button type="button" class="alarm-chip type" data-min="60" onclick="setTaskTravelMin(60, this)">60分</button>
+              <button type="button" class="alarm-chip type" data-min="90" onclick="setTaskTravelMin(90, this)">90分</button>
+              <button type="button" class="alarm-chip type" data-min="120" onclick="setTaskTravelMin(120, this)">120分</button>
             </div>
           </div>
           <div id="alarmPreview" class="js-alarm-preview" style="display:none;margin-top:10px;"></div>
@@ -3821,18 +3831,23 @@
               <div class="gt-row top" id="gtabAlarmRow" style="padding-top:8px;">
                 <span class="gt-ico" style="margin-top:10px;"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>
                 <div class="gt-grow">
-                  <div style="font-size:12px;color:#80868b;margin-bottom:6px;">アプリのアラーム（大事はまとめ通知で🔴強調）</div>
+                  <div style="font-size:12px;color:#80868b;margin-bottom:6px;">アプリのアラーム（直前はGoogleが通知。しっかり・おでかけはまとめで🔴）</div>
                   <div class="alarm-chips js-alarm-pat">
-                    <button type="button" class="alarm-chip" data-pat="none"      onclick="setTaskAlarmPattern('none', this)">なし</button>
-                    <button type="button" class="alarm-chip" data-pat="light"     onclick="setTaskAlarmPattern('light', this)">ゆるめ</button>
-                    <button type="button" class="alarm-chip" data-pat="normal"    onclick="setTaskAlarmPattern('normal', this)">普通</button>
-                    <button type="button" class="alarm-chip" data-pat="important" onclick="setTaskAlarmPattern('important', this)">大事</button>
+                    <button type="button" class="alarm-chip" data-pat="off" onclick="setTaskAlarmPattern('off', this)">なし</button>
+                    <button type="button" class="alarm-chip" data-pat="ontime" onclick="setTaskAlarmPattern('ontime', this)">オンタイム</button>
+                    <button type="button" class="alarm-chip" data-pat="loose" onclick="setTaskAlarmPattern('loose', this)">ゆるめ</button>
+                    <button type="button" class="alarm-chip" data-pat="firm" onclick="setTaskAlarmPattern('firm', this)">しっかり</button>
+                    <button type="button" class="alarm-chip" data-pat="outing" onclick="setTaskAlarmPattern('outing', this)">🏃おでかけ</button>
                   </div>
                   <div class="js-alarm-type-row" style="display:none;margin-top:8px;">
-                    <div style="font-size:12px;color:#80868b;margin-bottom:6px;">種別（文言）</div>
-                    <div class="alarm-chips js-alarm-typ">
-                      <button type="button" class="alarm-chip type" data-typ="general" onclick="setTaskAlarmType('general', this)">一般</button>
-                      <button type="button" class="alarm-chip type" data-typ="outing"  onclick="setTaskAlarmType('outing', this)">おでかけ</button>
+                    <div style="font-size:12px;color:#80868b;margin-bottom:6px;">移動時間（家から。出発はこれ＋早めの分だけ前）</div>
+                    <div class="alarm-chips js-alarm-travel">
+                      <button type="button" class="alarm-chip type" data-min="15" onclick="setTaskTravelMin(15, this)">15分</button>
+                      <button type="button" class="alarm-chip type" data-min="30" onclick="setTaskTravelMin(30, this)">30分</button>
+                      <button type="button" class="alarm-chip type" data-min="45" onclick="setTaskTravelMin(45, this)">45分</button>
+                      <button type="button" class="alarm-chip type" data-min="60" onclick="setTaskTravelMin(60, this)">60分</button>
+                      <button type="button" class="alarm-chip type" data-min="90" onclick="setTaskTravelMin(90, this)">90分</button>
+                      <button type="button" class="alarm-chip type" data-min="120" onclick="setTaskTravelMin(120, this)">120分</button>
                     </div>
                   </div>
                   <div class="js-alarm-preview" style="display:none;margin-top:10px;"></div>
@@ -3920,16 +3935,21 @@
             <div class="pro-label"><div class="pro-icon"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div> アラーム</div>
           </div>
           <div class="alarm-chips js-alarm-pat">
-            <button type="button" class="alarm-chip" data-pat="none"      onclick="setTaskAlarmPattern('none', this)">なし</button>
-            <button type="button" class="alarm-chip" data-pat="light"     onclick="setTaskAlarmPattern('light', this)">ゆるめ</button>
-            <button type="button" class="alarm-chip" data-pat="normal"    onclick="setTaskAlarmPattern('normal', this)">普通</button>
-            <button type="button" class="alarm-chip" data-pat="important" onclick="setTaskAlarmPattern('important', this)">大事</button>
+            <button type="button" class="alarm-chip" data-pat="off" onclick="setTaskAlarmPattern('off', this)">なし</button>
+            <button type="button" class="alarm-chip" data-pat="ontime" onclick="setTaskAlarmPattern('ontime', this)">オンタイム</button>
+            <button type="button" class="alarm-chip" data-pat="loose" onclick="setTaskAlarmPattern('loose', this)">ゆるめ</button>
+            <button type="button" class="alarm-chip" data-pat="firm" onclick="setTaskAlarmPattern('firm', this)">しっかり</button>
+            <button type="button" class="alarm-chip" data-pat="outing" onclick="setTaskAlarmPattern('outing', this)">🏃おでかけ</button>
           </div>
           <div class="js-alarm-type-row" style="display:none;margin-top:8px;">
-            <div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">種別（通知の文言が変わります）</div>
-            <div class="alarm-chips js-alarm-typ">
-              <button type="button" class="alarm-chip type" data-typ="general" onclick="setTaskAlarmType('general', this)">一般</button>
-              <button type="button" class="alarm-chip type" data-typ="outing"  onclick="setTaskAlarmType('outing', this)">おでかけ</button>
+            <div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">移動時間（家から。出発はこれ＋早めの分だけ前）</div>
+            <div class="alarm-chips js-alarm-travel">
+              <button type="button" class="alarm-chip type" data-min="15" onclick="setTaskTravelMin(15, this)">15分</button>
+              <button type="button" class="alarm-chip type" data-min="30" onclick="setTaskTravelMin(30, this)">30分</button>
+              <button type="button" class="alarm-chip type" data-min="45" onclick="setTaskTravelMin(45, this)">45分</button>
+              <button type="button" class="alarm-chip type" data-min="60" onclick="setTaskTravelMin(60, this)">60分</button>
+              <button type="button" class="alarm-chip type" data-min="90" onclick="setTaskTravelMin(90, this)">90分</button>
+              <button type="button" class="alarm-chip type" data-min="120" onclick="setTaskTravelMin(120, this)">120分</button>
             </div>
           </div>
           <div class="js-alarm-preview" style="display:none;margin-top:10px;"></div>
@@ -8230,7 +8250,7 @@
             task._allDay = false;
           }
           task._alarmPattern = _taskAlarmPattern;
-          task._alarmType = _taskAlarmType;
+          task._alarmType = (_taskAlarmPattern === 'outing') ? 'outing' : 'general'; task._travelMin = _taskTravelMin;
           // _habitDate と (A)実行日 の整合を保証（ズレると増殖の原因）
           if (task._habitTemplateId && task['(A)実行日'] && task['(A)実行日'].start) {
             task._habitDate = task['(A)実行日'].start.substring(0,10);
@@ -8261,7 +8281,7 @@
           Object.assign(task._repeatConfig, repeatExtraCfg());
           task._allDay = rAllday;
           task._alarmPattern = _taskAlarmPattern;
-          task._alarmType = _taskAlarmType;
+          task._alarmType = (_taskAlarmPattern === 'outing') ? 'outing' : 'general'; task._travelMin = _taskTravelMin;
           task['(A)実行日'] = rAllday
             ? { start: new Date(currentDate).toDateString() }
             : buildJissekiDate(currentDate.toDateString(), rTime, drumSelectedMin);
@@ -8297,7 +8317,7 @@
           task._allDay = false;
         }
         task._alarmPattern = _taskAlarmPattern;
-        task._alarmType = _taskAlarmType;
+        task._alarmType = (_taskAlarmPattern === 'outing') ? 'outing' : 'general'; task._travelMin = _taskTravelMin;
       } else if (currentTab === 'repeat') {
         task._type = 'repeat';
         const rAllday = document.getElementById('repeatAlldayToggle').classList.contains('toggle-on');
@@ -8319,7 +8339,7 @@
         Object.assign(task._repeatConfig, repeatExtraCfg());
         task._allDay = rAllday;
         task._alarmPattern = _taskAlarmPattern;
-        task._alarmType = _taskAlarmType;
+        task._alarmType = (_taskAlarmPattern === 'outing') ? 'outing' : 'general'; task._travelMin = _taskTravelMin;
         // 今日の日付で実行日も設定（繰り返しは_repeatConfigが主）
         task['(A)実行日'] = rAllday
           ? { start: new Date(currentDate).toDateString() }
@@ -13238,7 +13258,7 @@
           items.push({ min: mm, label: `${allDayR ? '終日' : tm} 🎠${t.name}`, imp: false });
           return;
         }
-        if (t._alarmPattern !== 'important' && !(t._type === 'time' && !(typeof isRoutineKind === 'function' && isRoutineKind(t)))) return;
+        if (!alarmIsImportant(t._alarmPattern, t._alarmType) && !(t._type === 'time' && !(typeof isRoutineKind === 'function' && isRoutineKind(t)))) return;
         const j = t['(A)実行日']; if (!j || !j.start) return;
         if (ymd(new Date(j.start)) !== ds) return;
         if (typeof taskDisplayDone === 'function' && taskDisplayDone(t, targetDate)) return;
@@ -13246,7 +13266,7 @@
         const allDay = !!t._allDay || String(j.start).length <= 10;
         const hm = allDay ? '終日' : `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
         if (items.some(i => i.label.indexOf(t.name) >= 0)) return;      // 定期・Google予定と同じ名前は二重に出さない
-        items.push({ min: allDay ? -1 : dt.getHours()*60 + dt.getMinutes(), label: `${hm} ${t.name || '予定'}`, imp: t._alarmPattern === 'important' });
+        items.push({ min: allDay ? -1 : dt.getHours()*60 + dt.getMinutes(), label: `${hm} ${t.name || '予定'}`, imp: alarmIsImportant(t._alarmPattern, t._alarmType) });
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
@@ -13317,7 +13337,7 @@
     const c = getBriefingNotify();
     if (!c.enabled) {
       box.innerHTML = '<div style="font-size:13px;font-weight:800;color:#1c1c1e;margin-bottom:6px;">🔔 明日の予定をまとめて通知</div>'
-        + '<div style="font-size:12px;color:#8e8e93;margin-bottom:10px;line-height:1.5;">毎日きまった時刻に、翌日のGoogleカレンダー（選択中）の予定をまとめてお知らせ。「大事」に設定した予定は🔴で強調します。</div>'
+        + '<div style="font-size:12px;color:#8e8e93;margin-bottom:10px;line-height:1.5;">毎日きまった時刻に、翌日のGoogleカレンダー（選択中）の予定をまとめてお知らせ。アラームを「しっかり」「🏃おでかけ」にした予定は🔴で強調します。</div>'
         + '<button onclick="briefingNotifyEnable()" style="width:100%;box-sizing:border-box;background:#eef4fe;color:#4a90e2;border:1px solid #d7e6fb;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;">🔔 オンにする</button>';
     } else {
       box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;">'
@@ -13362,7 +13382,7 @@
     const row = (ic, title, desc, ctrl, extra, next) => `<div class="ns-row"><div class="ns-ic" data-keep-emoji>${ic}</div><div class="ns-main"><div class="ns-t">${title}</div><div class="ns-d">${desc}${next ? '<span class="ns-next">・' + next + '</span>' : ''}</div>${extra ? '<div class="ns-x">' + extra + '</div>' : ''}</div>${ctrl}</div>`;
     let h = '<div class="ns-card"><div class="ns-hd"><b>🔔 通知の設定</b><button class="ns-close" onclick="document.getElementById(\'notifSettingsSheet\').remove()">✕</button></div>' + head;
     h += '<div class="ns-sec">タスク・日課</div>';
-    h += row('💚', '開始時刻の通知', '🍼日課・🎠定期・💚タスクを、設定した時刻ちょうどに（終日のものは朝9:30）', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
+    h += row('💚', '開始時刻の通知', '🍼日課・🎠定期・💚タスクを開始の1分前に（終日は朝9:30）。アラームを「なし」にしたものは出ません', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
     h += row('❤️‍🔥', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
@@ -13370,7 +13390,18 @@
     h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスク・🎠定期を1通にまとめて',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
-    h += row('💜', 'Googleカレンダーの予定', '直前の通知はGoogleカレンダーのアプリから届きます。前もって知らせてほしい予定は、予定を開いて「アラーム」で個別に設定', '', '', nextOf('-gcal'));
+    h += row('💜', 'Googleカレンダーの予定', '直前の通知はGoogleカレンダーのアプリから。前もって知らせてほしい予定だけ、予定の🔔から「ゆるめ／しっかり／🏃おでかけ」に', '', '', nextOf('-gcal'));
+    {
+      const oc = getOutingCfg();
+      const num = (k, v) => `<input type="number" inputmode="numeric" class="ns-num" value="${v}" onchange="setOutingCfg('${k}',this.value);renderNotifSettings()">`;
+      const kv = (label, ctrl, unit) => `<span class="ns-kv">${label}${ctrl}${unit || ''}</span>`;
+      h += '<div class="ns-sec">🏃おでかけ</div>';
+      h += row('🏃', '乗換案内の「移動」も自動で', '出発から逆算して「準備スタート・30分前・10分前・出発」の4回だけ。乗換案内から入れた「移動」予定は、' + _escapeHtml(oc.station) + '駅から乗るものを自動でおでかけ扱い（ほかの駅からは電車の15分前に1回）',
+        sw(oc.autoTransit, "setOutingCfg('autoTransit'," + (!oc.autoTransit) + ");renderNotifSettings()"),
+        kv('準備', num('prep', oc.prep), '分') + kv('移動の目安', num('travel', oc.travel), '分') + kv('早めに', num('buffer', oc.buffer), '分')
+          + kv('最寄り駅', `<input type="text" class="ns-txt" value="${_escapeHtml(oc.station)}" onchange="setOutingCfg('station',this.value);renderNotifSettings()">`, '')
+          + kv('駅まで', num('walk', oc.walk), '分'), '');
+    }
     h += '<div class="ns-sec">天気</div>';
     h += row('☀️', '朝の天気', '雨・洗濯のラストチャンス・おでかけの日など、必要なときだけ',
       sw(!!wx.notify, 'wxToggleNotify().then(renderNotifSettings)'),
@@ -13388,16 +13419,13 @@
   window.renderNotifSettings = renderNotifSettings;
 
   // ===== 予定のアラームパターン（ADHD対策：予定に合わせた事前リマインド） =====
-  //  ・パターン（なし/ゆるめ/普通/大事）で通知タイミングを決める
-  //  ・種別（一般/おでかけ/仕事）で通知の文言が変わる
+  //  ・パターン（なし/オンタイム/ゆるめ/しっかり/🏃おでかけ）で通知の回数とタイミングを決める
+  //  ・通知は増やしすぎると見なくなるので、ふだんは1回（1分前）。前もって欲しい予定だけ増やす
   //  ・既存のWeb Push基盤で、アプリを閉じていても予定前に届く
-  const ALARM_DAYBEFORE_HOUR = 21;  // 前日の通知時刻（21:00）
-  const ALARM_MORNING_HOUR = 9;     // 終日「当日朝」の通知時刻（9:00）
-  const TYPE_EMOJI = { outing: '👜', general: '📌' };
   // 通知の先頭につける「種類ラベル」。色付き絵文字で一目で分かるように。
   //   継続=❤️‍🔥 / タスク=💚 / 予定=💜 / まとめ=🧡
   // 呼び方はアプリ内と通知でそろえる：継続（集中中の1つ）／日課（習慣・掃除・美容）／定期（それ以外の繰り返し）／タスク／予定／まとめ
-  const NOTIF_PREFIX = { routine: '❤️‍🔥継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ' };
+  const NOTIF_PREFIX = { routine: '❤️‍🔥継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ', outing: '🏃おでかけ' };
   function _notifPrefix(cat) { return NOTIF_PREFIX[cat] || NOTIF_PREFIX.task; }
   // 「継続」と呼ぶのは集中対象に選んだ1つだけ。他の習慣・掃除・美容は種類名で通知する
   function _isFocusTask(t) {
@@ -13413,50 +13441,42 @@
     try { if (typeof isRoutineKind === 'function' && !isRoutineKind(t)) return NOTIF_PREFIX.repeat; } catch (e) {}
     return NOTIF_PREFIX.habit;
   }
-  // Googleカレンダーが「時間指定=5分前/1分前」「終日=前日21時」を通知するので、
-  // アプリ側は重複を避けて “事前リマインド” に特化。前日より前には通知しない。
-  // 各エントリ: { off: 発火オフセット, wrole: 文言の役割 }
+  // ===== アラームの種類（2026-12 改訂）=====
+  //  off=なし / ontime=オンタイム（1分前・既定） / loose=ゆるめ（15分前＋1分前）
+  //  firm=しっかり（1時間前＋15分前＋1分前） / outing=🏃おでかけ（出発時刻から逆算して準備を急かす）
+  //  「1分前」は syncTaskAlarms のオンタイム通知が受け持つ（ここでは事前の分だけ返す）。
+  //  Googleカレンダーの予定は 直前の通知を Google に任せ、アプリはゆるめ・しっかりの事前分とおでかけだけ。
+  //  旧値の読み替え（保存データは書き換えない）：none→ontime（旧「なし」でも開始時刻の通知は出ていた）、
+  //   light→loose、normal/important→firm、旧種別 outing→outing。
+  const ALARM_PATS = [['off','なし'],['ontime','オンタイム'],['loose','ゆるめ'],['firm','しっかり'],['outing','🏃おでかけ']];
+  function normAlarmPat(p, type) {
+    if (p === 'off' || p === 'ontime' || p === 'loose' || p === 'firm' || p === 'outing') return p;
+    if (!p || p === 'none') return 'ontime';
+    if (type === 'outing') return 'outing';
+    return p === 'light' ? 'loose' : 'firm';
+  }
+  // まとめ通知・明日の予定で🔴強調するもの（しっかり・おでかけ）
+  function alarmIsImportant(p, type) { const n = normAlarmPat(p, type); return n === 'firm' || n === 'outing'; }
+  window.normAlarmPat = normAlarmPat;
+  window.alarmIsImportant = alarmIsImportant;
+  // 事前通知（何分前）。終日は前日のまとめ通知と当日朝9:30の通知に任せる
   function alarmTimings(pattern, allDay) {
-    if (!pattern || pattern === 'none') return [];
-    if (allDay) {
-      // 前日はまとめ通知に集約 → アプリは当日朝のみ
-      if (pattern === 'light') return [];               // ゆるめ：まとめ通知に任せる
-      return [{ off:'dayOf9', wrole:'morning' }];        // 普通・大事：当日9:00
-    }
-    // 前日はまとめ通知、直前(5分/1分前)はGoogle → 予定ごとは当日の直前のみ
-    if (pattern === 'light')  return [{ off:'h1', wrole:'h1' }];
-    if (pattern === 'normal') return [{ off:'h2', wrole:'h2' }, { off:'h1', wrole:'h1' }];
-    return [{ off:'h2', wrole:'h2' }, { off:'h1', wrole:'h1' }]; // 大事：2時間前＋1時間前（＋まとめ通知で🔴強調）
+    const p = normAlarmPat(pattern);
+    if (allDay) return [];
+    if (p === 'loose') return [{ min: 15 }];
+    if (p === 'firm')  return [{ min: 60 }, { min: 15 }];
+    return [];
   }
-  const ALARM_WORDING = {
-    general: {
-      eveBefore: '明日は「{t}」があります',
-      h2:        'あと2時間で「{t}」',
-      h1:        'あと1時間で「{t}」',
-      morning:   '今日は「{t}」があります'
-    },
-    outing: {
-      eveBefore: '明日は「{t}」でおでかけ。持ち物と服装の準備を',
-      h2:        'あと2時間で「{t}」。シャワー・身支度を始めよう',
-      h1:        'あと1時間で「{t}」。そろそろメイクを',
-      morning:   '今日は「{t}」でおでかけ。持ち物の確認を'
-    }
-  };
-  function _alarmWhenLabel(e) {
-    if (e.wrole === 'eveBefore') return `前日${ALARM_DAYBEFORE_HOUR}:00`;
-    if (e.wrole === 'h2')        return '2時間前';
-    if (e.wrole === 'h1')        return '1時間前';
-    if (e.wrole === 'morning')   return `当日${ALARM_MORNING_HOUR}:00`;
-    return '';
-  }
-
-  let _taskAlarmPattern = 'none';
-  let _taskAlarmType = 'general';
-
+  function _alarmWhenLabel(e) { return e.min >= 60 ? (e.min / 60) + '時間前' : e.min + '分前'; }
   function _alarmMsg(type, e, title) {
-    const set = ALARM_WORDING[type] || ALARM_WORDING.general;
-    return (set[e.wrole] || '').replace('{t}', title || '予定');
+    const t = '「' + (title || '予定') + '」';
+    return e.min >= 60 ? 'あと' + (e.min / 60) + '時間で' + t : 'あと' + e.min + '分で' + t + '。そろそろ切り上げよう';
   }
+
+  let _taskAlarmPattern = 'ontime';
+  let _taskAlarmType = 'general';
+  let _taskTravelMin = null;        // おでかけの移動時間（分）。null＝設定の目安を使う
+
   // 通知の日時ラベル（同じ日の他予定と混ざらないよう、予定の日時を併記）
   function _alarmSchedLabel(start, allDay) {
     const wd = ['日','月','火','水','木','金','土'][start.getDay()];
@@ -13465,30 +13485,100 @@
     const hm = String(start.getHours()).padStart(2,'0') + ':' + String(start.getMinutes()).padStart(2,'0');
     return `${md}(${wd}) ${hm}`;
   }
-  // タスクのアラーム発火予定を算出 → [{when(ms), title, body}]
+
+  // ===== 🏃おでかけ：出発時刻から逆算して準備を急かす =====
+  //  出発 ＝ 開始 −（移動時間＋早め）。電車（乗換案内の「移動」予定）なら 出発 ＝ 電車 −（駅まで＋早め）
+  //  通知は4回だけ：準備スタート／30分前 持ち物／10分前 靴／出発
+  //  家以外の駅から乗る「移動」（帰りなど）は、電車の15分前に1回だけ
+  const OUTING_KEY = 'outingCfg';
+  function getOutingCfg() {
+    let s = {}; try { s = JSON.parse(localStorage.getItem(OUTING_KEY) || '{}') || {}; } catch (e) {}
+    const c = Object.assign({ prep: 90, travel: 45, buffer: 15, walk: 10, station: '', autoTransit: true }, s);
+    if (!c.station) {   // 最寄り駅は天気の「家の地域」（既定 矢口渡）から
+      try { const w = window.wxGetCfg ? window.wxGetCfg() : null; c.station = (w && w.place) ? String(w.place).replace(/[（(].*/, '').trim() : '矢口渡'; } catch (e) { c.station = '矢口渡'; }
+    }
+    return c;
+  }
+  function setOutingCfg(k, v) {
+    let s = {}; try { s = JSON.parse(localStorage.getItem(OUTING_KEY) || '{}') || {}; } catch (e) {}
+    s[k] = (k === 'station') ? String(v || '').trim() : (k === 'autoTransit') ? !!v : Math.max(0, Math.min(600, parseInt(v, 10) || 0));
+    try { localStorage.setItem(OUTING_KEY, JSON.stringify(s)); } catch (e) {}
+    try { syncTaskAlarms(); } catch (e) {}
+    try { syncGcalEventAlarms(); } catch (e) {}
+  }
+  window.getOutingCfg = getOutingCfg;
+  window.setOutingCfg = setOutingCfg;
+  const _hmOf = d => String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  const _stationName = x => String(x || '').replace(/[（(][^）)]*[）)]/g, '').trim().replace(/駅$/, '').trim();
+  // 乗換案内（Yahoo!乗換案内など）から入れた「移動」予定か？
+  //   例）タイトル「移動」、場所「成田空港駅(成田第1ターミナル)→蒲田」、開始＝電車の発車時刻
+  //   → { from:'成田空港', to:'蒲田' }。違えば null
+  function parseTransit(title, loc) {
+    const t = String(title || '').trim();
+    let m = String(loc || '').match(/^(.+?)\s*[→⇒]\s*(.+)$/) || t.match(/^(.+?)\s*[→⇒]\s*(.+)$/);
+    if (!m && !/^移動/.test(t)) return null;
+    return { from: m ? _stationName(m[1]) : '', to: m ? _stationName(m[2]) : '' };
+  }
+  // 出発駅が家の最寄り駅か（分からないときは家から＝しっかり急かす側に倒す）
+  function _transitFromHome(from, c) {
+    if (!from) return true;
+    const h = _stationName((c || getOutingCfg()).station);
+    return !!h && (from.indexOf(h) >= 0 || h.indexOf(from) >= 0);
+  }
+  window.parseTransit = parseTransit;
+  // 直近に見つけた「移動」予定（Googleカレンダーの同期で保存）。[{id,dep(ms),from,to,home}]
+  function _outingTransits() { try { return JSON.parse(localStorage.getItem('outingTransits') || '[]') || []; } catch (e) { return []; } }
+  // おでかけの予定の前（4時間以内）に、家から乗る電車があればそれを使う
+  function _outingLinkedTransit(startMs) {
+    let best = null;
+    _outingTransits().forEach(tr => { if (tr.home && tr.dep <= startMs && tr.dep >= startMs - 4 * 3600000 && (!best || tr.dep > best.dep)) best = tr; });
+    return best;
+  }
+  // depart: 出発時刻(Date)、o: { start(Date), trainAt(Date), light(bool) } → [{when, body}]
+  function outingSteps(depart, o) {
+    const c = getOutingCfg(), M = 60000;
+    if (o.light) {
+      const tA = o.trainAt;
+      return [{ when: tA.getTime() - 15 * M, body: _hmOf(tA) + '発の電車まで、あと15分。そろそろ駅へ' }];
+    }
+    const D = depart.getTime();
+    const tail = '\n🚪 出発 ' + _hmOf(depart) + (o.trainAt ? '（' + _hmOf(o.trainAt) + 'の電車）' : (o.start ? '・🗓 ' + _alarmSchedLabel(o.start, false) : ''));
+    const st = [];
+    if (c.prep > 30) st.push({ when: D - c.prep * M, body: '準備スタート！まずシャワー・着替えから' + tail });
+    st.push({ when: D - 30 * M, body: 'あと30分で出発。持ち物チェック（鍵・財布・スマホ）' + tail });
+    st.push({ when: D - 10 * M, body: 'あと10分。靴をはこう' + tail });
+    st.push({ when: D, body: '今すぐ出発！' + tail });
+    return st;
+  }
+  // おでかけの出発時刻（{depart, trainAt}）。電車が乗換案内の予定で分かり、自動おでかけがオンなら null（電車の方で通知する）
+  function outingDeparture(startMs, travelMin) {
+    const c = getOutingCfg(), M = 60000;
+    const tr = _outingLinkedTransit(startMs);
+    if (tr && c.autoTransit) return null;
+    if (tr) return { depart: new Date(tr.dep - (c.walk + c.buffer) * M), trainAt: new Date(tr.dep) };
+    const tv = (travelMin != null && travelMin !== '' && !isNaN(+travelMin)) ? +travelMin : c.travel;
+    return { depart: new Date(startMs - (tv + c.buffer) * M), trainAt: null };
+  }
+
+  // タスクのアラーム発火予定を算出 → [{when(ms), title, body}]（1分前のオンタイム通知は含まない）
   function computeTaskAlarms(task) {
-    const pat = task && task._alarmPattern;
-    if (!pat || pat === 'none') return [];
+    const pat = normAlarmPat(task && task._alarmPattern, task && task._alarmType);
+    if (pat === 'off' || pat === 'ontime') return [];
     const j = task['(A)実行日']; if (!j || !j.start) return [];
     const start = new Date(j.start);
     if (isNaN(start.getTime())) return [];
-    const allDay = !!task._allDay;
-    const type = task._alarmType || 'general';
+    const allDay = !!task._allDay || String(j.start).length <= 10;
     const cat = task._alarmCategory || 'task';
     const title = task.name || '予定';
-    const emoji = TYPE_EMOJI[type] || '📌';
+    if (pat === 'outing') {
+      if (allDay) return [];   // 終日のおでかけは前日のまとめ通知で
+      const dp = outingDeparture(start.getTime(), task._travelMin);
+      if (!dp) return [];
+      return outingSteps(dp.depart, { start: start, trainAt: dp.trainAt })
+        .map(x => ({ when: x.when, title: `${NOTIF_PREFIX.outing}｜【${title}】`, body: x.body }));
+    }
     const sched = _alarmSchedLabel(start, allDay);
-    const out = [];
-    alarmTimings(pat, allDay).forEach(e => {
-      let when = new Date(start);
-      if (e.off === 'd1_21') { when.setDate(when.getDate() - 1); when.setHours(ALARM_DAYBEFORE_HOUR, 0, 0, 0); }
-      else if (e.off === 'h2') { when = new Date(start.getTime() - 120 * 60000); }
-      else if (e.off === 'h1') { when = new Date(start.getTime() - 60 * 60000); }
-      else if (e.off === 'dayOf9') { when.setHours(ALARM_MORNING_HOUR, 0, 0, 0); }
-      // タイトル＝「種類ラベル｜予定名」、本文＝文言＋日時 → 何の通知か一目で分かる
-      out.push({ when: when.getTime(), title: `${_notifPrefix(cat)}｜【${title}】`, body: _alarmMsg(type, e, title) + `\n🗓 ${sched}` });
-    });
-    return out;
+    return alarmTimings(pat, allDay).map(e => ({ when: start.getTime() - e.min * 60000, title: `${_notifPrefix(cat)}｜【${title}】`, body: _alarmMsg('', e, title) + `\n🗓 ${sched}` }));
   }
 
   // モーダルUI（時間指定タブ・繰り返しタブの両方を更新）
@@ -13506,43 +13596,66 @@
     return (typeof isAlldayOn === 'function') ? isAlldayOn() : false;
   }
   function setTaskAlarmPattern(pat, btn) {
-    _taskAlarmPattern = pat;
-    _alarmChipContainers('pat').forEach(w => w.querySelectorAll('.alarm-chip').forEach(b => b.classList.toggle('selected', b.getAttribute('data-pat') === pat)));
-    _alarmChipContainers('typerow').forEach(r => r.style.display = (pat === 'none') ? 'none' : 'block');
-    if (pat !== 'none') { try { _ensurePushSub().catch(function(){}); } catch(e){} } // 通知許可（初回のみ）
+    _taskAlarmPattern = normAlarmPat(pat);
+    _alarmChipContainers('pat').forEach(w => w.querySelectorAll('.alarm-chip').forEach(b => b.classList.toggle('selected', b.getAttribute('data-pat') === _taskAlarmPattern)));
+    _alarmChipContainers('typerow').forEach(r => r.style.display = (_taskAlarmPattern === 'outing') ? 'block' : 'none');   // おでかけの時だけ「移動時間」
+    if (_taskAlarmPattern !== 'off') { try { _ensurePushSub().catch(function(){}); } catch(e){} } // 通知許可（初回のみ）
     renderTaskAlarmPreview();
   }
-  function setTaskAlarmType(typ, btn) {
+  function setTaskAlarmType(typ, btn) {   // 旧UI互換（種別は おでかけ パターンに統合）
     _taskAlarmType = typ;
-    _alarmChipContainers('typ').forEach(w => w.querySelectorAll('.alarm-chip').forEach(b => b.classList.toggle('selected', b.getAttribute('data-typ') === typ)));
     renderTaskAlarmPreview();
+  }
+  function _paintTravelChips() {
+    const cur = (_taskTravelMin != null) ? _taskTravelMin : getOutingCfg().travel;
+    document.querySelectorAll('.js-alarm-travel .alarm-chip').forEach(b => b.classList.toggle('selected', +b.getAttribute('data-min') === +cur));
+  }
+  function setTaskTravelMin(n, btn) { _taskTravelMin = +n; _paintTravelChips(); renderTaskAlarmPreview(); }
+  // プレビュー：何分前に何が届くか（Googleの予定は直前通知をGoogleに任せる）
+  function _alarmPreviewRows(pat, allDay, title, isGcal, travelMin) {
+    const rows = [];
+    const r = (w, m) => rows.push(`<div class="alarm-prev-row"><span class="alarm-prev-when">${w}</span><span class="alarm-prev-msg">${_escapeHtml(m)}</span></div>`);
+    let note = '';
+    if (pat === 'outing') {
+      if (allDay) note = '終日の予定には🏃おでかけ通知は付きません（前日のまとめ通知に出ます）';
+      else {
+        const c = getOutingCfg(); const tv = (travelMin != null) ? travelMin : c.travel;
+        note = `出発＝開始の${tv + c.buffer}分前（移動${tv}分＋早め${c.buffer}分）。乗換案内で入れた電車があれば、その時刻から逆算します`;
+        if (c.prep > 30) r(`出発${c.prep}分前`, '準備スタート！まずシャワー・着替えから');
+        r('出発30分前', '持ち物チェック'); r('出発10分前', '靴をはこう'); r('出発', '今すぐ出発！');
+      }
+    } else if (pat !== 'off') {
+      alarmTimings(pat, allDay).forEach(e => r(_alarmWhenLabel(e), _alarmMsg('', e, title)));
+      if (isGcal) r(allDay ? '前日' : '直前', allDay ? '前日のまとめ通知に出ます' : 'Googleカレンダーの通知にお任せ');
+      else if (allDay) r('当日9:30', '今日は「' + title + '」');
+      else r('1分前', 'まもなく「' + title + '」' + (_taskOntimeOn() ? '' : '（通知の設定で「開始時刻の通知」がオフです）'));
+    }
+    return (note ? '<div style="font-size:11px;color:#a8a5b8;margin-bottom:6px;line-height:1.5;">' + note + '</div>' : '') + rows.join('');
   }
   function renderTaskAlarmPreview() {
     const boxes = _alarmChipContainers('preview');
     if (!boxes.length) return;
-    const pat = _taskAlarmPattern;
     const allDay = _alarmCurAllDay();
-    const entries = alarmTimings(pat, allDay);
     const titleEl = document.getElementById('taskNameInput');
     const title = (titleEl && titleEl.value.trim()) || 'この予定';
-    let html = '';
-    if (pat && pat !== 'none' && entries.length) {
-      html = '<div style="font-size:11px;color:#a8a5b8;margin-bottom:6px;line-height:1.5;">' + (allDay ? '前日は「まとめ通知」にお任せ。ここは当日の念押しです。' : '前日は「まとめ通知」、直前（5分・1分前）はGoogleにお任せ。ここは当日の準備リマインドです。') + '</div>'
-        + entries.map(e => `<div class="alarm-prev-row"><span class="alarm-prev-when">${_alarmWhenLabel(e)}</span><span class="alarm-prev-msg">${_escapeHtml(_alarmMsg(_taskAlarmType, e, title))}</span></div>`).join('');
-    }
-    boxes.forEach(box => { if (html) { box.style.display = 'block'; box.innerHTML = html; } else { box.style.display = 'none'; box.innerHTML = ''; } });
+    boxes.forEach(box => {
+      const html = _alarmPreviewRows(_taskAlarmPattern, allDay, title, !!box.closest('#gtabAlarmRow'), _taskTravelMin);
+      if (html) { box.style.display = 'block'; box.innerHTML = html; } else { box.style.display = 'none'; box.innerHTML = ''; }
+    });
   }
-  // モーダルを開いた時に状態を反映（新規はnone/general、編集はタスクの値）
+  // モーダルを開いた時に状態を反映（新規はオンタイム、編集はタスクの値）
   function initTaskAlarmUI(task) {
-    _taskAlarmPattern = (task && task._alarmPattern) || 'none';
-    _taskAlarmType = (task && task._alarmType) || 'general';
+    _taskAlarmPattern = normAlarmPat(task && task._alarmPattern, task && task._alarmType);
+    _taskAlarmType = (_taskAlarmPattern === 'outing') ? 'outing' : 'general';
+    _taskTravelMin = (task && task._travelMin != null && task._travelMin !== '') ? +task._travelMin : null;
     _alarmChipContainers('pat').forEach(w => w.querySelectorAll('.alarm-chip').forEach(b => b.classList.toggle('selected', b.getAttribute('data-pat') === _taskAlarmPattern)));
-    _alarmChipContainers('typ').forEach(w => w.querySelectorAll('.alarm-chip').forEach(b => b.classList.toggle('selected', b.getAttribute('data-typ') === _taskAlarmType)));
-    _alarmChipContainers('typerow').forEach(r => r.style.display = (_taskAlarmPattern === 'none') ? 'none' : 'block');
+    _alarmChipContainers('typerow').forEach(r => r.style.display = (_taskAlarmPattern === 'outing') ? 'block' : 'none');
+    _paintTravelChips();
     renderTaskAlarmPreview();
   }
   window.setTaskAlarmPattern = setTaskAlarmPattern;
   window.setTaskAlarmType = setTaskAlarmType;
+  window.setTaskTravelMin = setTaskTravelMin;
   window.initTaskAlarmUI = initTaskAlarmUI;
   window.renderTaskAlarmPreview = renderTaskAlarmPreview;
 
@@ -13556,7 +13669,8 @@
     try {
       tasks.forEach(t => {
         if (!t) return;
-        if (!t._alarmPattern || t._alarmPattern === 'none') return;
+        const _np = normAlarmPat(t._alarmPattern, t._alarmType);
+        if (_np === 'off' || _np === 'ontime') return;   // 事前通知なし（1分前は下のオンタイム通知）
         // 繰り返しテンプレート: 今後30日の各回に予約
         if (t._type === 'repeat') {
           const rc = t._repeatConfig || {};
@@ -13570,7 +13684,7 @@
             if (typeof isHabitDoneOn === 'function' && isHabitDoneOn(t.id, ds)) continue; // 済みは通知しない
             const occ = new Date(day);
             if (!rc.allDay) occ.setHours(hh, mm, 0, 0);
-            const fake = { _alarmPattern: t._alarmPattern, _alarmType: t._alarmType, _alarmCategory: 'task', _allDay: !!rc.allDay, name: t.name, '(A)実行日': { start: occ.toISOString() } };
+            const fake = { _alarmPattern: t._alarmPattern, _alarmType: t._alarmType, _travelMin: t._travelMin, _alarmCategory: 'task', _allDay: !!rc.allDay, name: t.name, '(A)実行日': { start: occ.toISOString() } };
             computeTaskAlarms(fake).forEach(a => {
               if (a.when <= now || a.when > horizon) return;
               jobs.push({ id: 'task' + (n++), when: a.when, tag: 'rtask_' + (t.id || n) + '_' + a.when, url: _notifUrl('#task=' + (t.id||'') + '&date=' + ds), title: a.title, body: a.body });
@@ -13588,7 +13702,7 @@
         });
       });
     } catch(e){}
-    // ── オンタイム通知：開始時刻ちょうどに通知（単発＝💚タスク／習慣・日課・繰り返し＝🩵継続）──
+    // ── オンタイム通知：開始の1分前に通知（終日は朝9:30）。アラーム「なし」と「🏃おでかけ」（出発の通知がある）は出さない ──
     if (_taskOntimeOn()){
       try {
         // 通知本文：「20:10〜20:40（30分）・雑務」のように中身が分かる形にする
@@ -13612,6 +13726,8 @@
           if (!t || !t.name || t._pseudo || t._projectOnly) return;
           const j = t['(A)実行日'];
           // 繰り返し・習慣テンプレ → 発生日ごとに通知（時刻あり=その時刻／終日=9:30）
+          const _otPat = normAlarmPat(t._alarmPattern, t._alarmType);
+          if (_otPat === 'off' || _otPat === 'outing') return;
           if (t._type==='repeat'){
             // 時刻・終日・長さは、アプリ標準の「繰り返しの設定(_repeatConfig)」と見込み時間から読む（他の画面と同じ基準）
             const rc = t._repeatConfig || {};
@@ -13628,6 +13744,7 @@
               try { if (typeof habitOccursOn==='function' && !habitOccursOn(t, day)) continue; } catch(e){ continue; }
               try { if (typeof isHabitDoneOn==='function' && isHabitDoneOn(t.id, ymd(day))) continue; } catch(e){}
               const w = new Date(day); w.setHours(rhh,rmm,0,0);
+              if (!allDayR) w.setTime(w.getTime() - 60000);   // 1分前
               if (w.getTime() <= now || w.getTime() > horizon) continue;
               let endHM = '';
               if (!allDayR && durMinR > 0){ const em = rhh*60 + rmm + durMinR; endHM = String(Math.floor(em/60)%24).padStart(2,'0') + ':' + String(em%60).padStart(2,'0'); }
@@ -13654,7 +13771,7 @@
           if (allDay){
             const dd = new Date(j.start + 'T00:00:00'); dd.setHours(9,30,0,0); when = dd.getTime();
           } else {
-            when = new Date(j.start).getTime();
+            when = new Date(j.start).getTime() - 60000;   // 1分前
           }
           if (when <= now || when > horizon) return;
           const isR = (typeof isRoutineKind==='function' && isRoutineKind(t));
@@ -13678,11 +13795,14 @@
   // ===== Googleイベントのアラーム／強調（イベントIDにローカルで紐づけ）=====
   function _gcalAlarms() { try { return JSON.parse(localStorage.getItem('gcalEventAlarms') || '{}') || {}; } catch(e) { return {}; } }
   function getGcalAlarm(id) { const m = _gcalAlarms(); return m[id] || { pattern:'none', type:'general' }; }
-  function setGcalAlarm(id, pattern, type) {
+  function setGcalAlarm(id, pattern, type, travel) {
     const m = _gcalAlarms();
-    if (!pattern || pattern === 'none') delete m[id];
+    // Googleの予定は「なし／オンタイム」＝アプリからは何も出さない（直前はGoogleが通知）→ 記録を消す
+    const np = normAlarmPat(pattern, type);
+    if (np === 'off' || np === 'ontime') delete m[id];
     else {
-      const rec = { pattern: pattern, type: type || 'general' };
+      const rec = { pattern: np, type: np === 'outing' ? 'outing' : 'general' };
+      if (np === 'outing') { const tv = (travel != null) ? travel : (m[id] && m[id].travel); if (tv != null) rec.travel = +tv; }
       // 予定の開始時刻・タイトルもキャッシュ（Google認証が切れても予約できるように）
       try {
         if (_gcalAlarmTarget && _gcalAlarmTarget.id === id) {
@@ -13699,7 +13819,7 @@
     }
     try { localStorage.setItem('gcalEventAlarms', JSON.stringify(m)); } catch(e){}
   }
-  function gcalIsImportant(id) { return id != null && getGcalAlarm(id).pattern === 'important'; }
+  function gcalIsImportant(id) { if (id == null) return false; const a = getGcalAlarm(id); return a.pattern !== 'none' && alarmIsImportant(a.pattern, a.type); }
   window.getGcalAlarm = getGcalAlarm;
   window.gcalIsImportant = gcalIsImportant;
 
@@ -13710,11 +13830,11 @@
   }
   function closeGcalAlarmPicker() { _gcalAlarmTarget = null; const el = document.getElementById('gcalAlarmPicker'); if (el) el.remove(); }
   function _gcalPickPattern(p) { const t = _gcalAlarmTarget; if (!t) return; const cur = getGcalAlarm(t.id); setGcalAlarm(t.id, p, cur.type); renderGcalAlarmPicker(); _refreshGcalViews(); try { syncGcalEventAlarms(); } catch(e){} }
-  function _gcalPickType(ty) { const t = _gcalAlarmTarget; if (!t) return; const cur = getGcalAlarm(t.id); setGcalAlarm(t.id, cur.pattern === 'none' ? 'normal' : cur.pattern, ty); renderGcalAlarmPicker(); _refreshGcalViews(); try { syncGcalEventAlarms(); } catch(e){} }
+  function _gcalPickTravel(n) { const t = _gcalAlarmTarget; if (!t) return; setGcalAlarm(t.id, 'outing', 'outing', +n); renderGcalAlarmPicker(); try { syncGcalEventAlarms(); } catch(e){} }
   window.openGcalAlarmPicker = openGcalAlarmPicker;
   window.closeGcalAlarmPicker = closeGcalAlarmPicker;
   window._gcalPickPattern = _gcalPickPattern;
-  window._gcalPickType = _gcalPickType;
+  window._gcalPickTravel = _gcalPickTravel;
   function _refreshGcalViews() {
     try { if (typeof gcalRenderEventList === 'function') gcalRenderEventList(); } catch(e){}
     try { if (typeof _gcalPaintMonth === 'function' && gcalCurrentTab === 'month') _gcalPaintMonth(); } catch(e){}
@@ -13726,96 +13846,110 @@
     if (!t) { if (el) el.remove(); return; }
     const cur = getGcalAlarm(t.id);
     if (!el) { el = document.createElement('div'); el.id = 'gcalAlarmPicker'; document.body.appendChild(el); }
-    const pchips = [['none','なし'],['light','ゆるめ'],['normal','普通'],['important','大事']]
-      .map(x => `<button class="alarm-chip${cur.pattern === x[0] ? ' selected' : ''}" onclick="_gcalPickPattern('${x[0]}')">${x[1]}</button>`).join('');
-    const tchips = [['general','一般'],['outing','おでかけ']]
-      .map(x => `<button class="alarm-chip type${cur.type === x[0] ? ' selected' : ''}" onclick="_gcalPickType('${x[0]}')">${x[1]}</button>`).join('');
-    let prev = '';
-    const entries = (typeof alarmTimings === 'function') ? alarmTimings(cur.pattern, t.allDay) : [];
-    if (cur.pattern !== 'none' && entries.length) {
-      prev = entries.map(e => `<div class="alarm-prev-row"><span class="alarm-prev-when">${_alarmWhenLabel(e)}</span><span class="alarm-prev-msg">${_escapeHtml(_alarmMsg(cur.type, e, t.title))}</span></div>`).join('');
-    }
-    const impNote = (cur.pattern === 'important') ? '<div style="font-size:11.5px;color:#e8590c;margin-top:8px;">🔴 まとめ通知と「明日の予定」で強調表示されます</div>' : '';
+    // Googleの予定：直前の通知はGoogle側。アプリは ゆるめ・しっかりの事前分と おでかけ
+    const curP = (cur.pattern === 'none') ? 'ontime' : normAlarmPat(cur.pattern, cur.type);
+    const pchips = ALARM_PATS.filter(x => x[0] !== 'off')
+      .map(x => `<button class="alarm-chip${curP === x[0] ? ' selected' : ''}" onclick="_gcalPickPattern('${x[0]}')">${x[1]}</button>`).join('');
+    const curTv = (cur.travel != null) ? cur.travel : getOutingCfg().travel;
+    const tchips = [15, 30, 45, 60, 90, 120]
+      .map(n => `<button class="alarm-chip type${+curTv === n ? ' selected' : ''}" onclick="_gcalPickTravel(${n})">${n}分</button>`).join('');
+    const prev = _alarmPreviewRows(curP, t.allDay, t.title, true, cur.travel != null ? cur.travel : null);
+    const impNote = (curP === 'firm' || curP === 'outing') ? '<div style="font-size:11.5px;color:#e8590c;margin-top:8px;">🔴 まとめ通知と「明日の予定」で強調表示されます</div>' : '';
     el.innerHTML = '<div style="position:fixed;inset:0;background:rgba(30,26,50,.35);z-index:9760;" onclick="closeGcalAlarmPicker()"></div>'
       + '<div style="position:fixed;left:0;right:0;bottom:0;z-index:9761;background:#faf9fd;border-radius:20px 20px 0 0;padding:16px 16px calc(var(--navh,60px) + env(safe-area-inset-bottom) + 24px);max-height:80vh;overflow-y:auto;box-shadow:0 -6px 24px rgba(40,30,80,.18);">'
       +   `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;"><span style="font-size:15px;font-weight:800;color:#2d2b3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔔 ${_escapeHtml(t.title)}</span><button onclick="closeGcalAlarmPicker()" style="flex:none;font-size:13px;font-weight:700;color:#6c5ce7;background:#efedfa;border:none;border-radius:10px;padding:7px 12px;cursor:pointer;">閉じる</button></div>`
       +   '<div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">アラーム</div>'
       +   `<div class="alarm-chips">${pchips}</div>`
-      +   (cur.pattern !== 'none' ? `<div style="font-size:12px;color:#8e8e93;margin:12px 0 6px;">種別（文言）</div><div class="alarm-chips">${tchips}</div>` : '')
+      +   (curP === 'outing' && !t.allDay ? `<div style="font-size:12px;color:#8e8e93;margin:12px 0 6px;">移動時間（家から）</div><div class="alarm-chips">${tchips}</div>` : '')
       +   (prev ? `<div style="margin-top:12px;">${prev}</div>` : '')
       +   impNote
       + '</div>';
   }
 
   // Googleイベントのアラームを今後30日ぶんPush予約
+  //  ・直前の通知は Google カレンダーが出すので、アプリは「ゆるめ／しっかり」の事前分と「🏃おでかけ」だけ
+  //  ・乗換案内（Yahoo!乗換案内など）から入れた「移動」予定は、設定しなくても自動で🏃おでかけ扱い
+  //    （家の最寄り駅から乗る → 準備の4回、ほかの駅から乗る（帰りなど） → 電車の15分前に1回）
   async function syncGcalEventAlarms() {
     const p = _mzPush(); if (!p || !p.sub) return;
-    // 予定の通知はGoogleカレンダー側で鳴らす。アプリからは予約しない（二重通知防止）
-    try { await _postJobsIfChanged('-gcal', []); } catch(e){}
-    return;
-    const alarms = _gcalAlarms(); const ids = Object.keys(alarms);
-    const client = (p.client || '') + '-gcal';
-    if (!ids.length) { try { await _postJobsIfChanged('-gcal', []); } catch(e){} return; }
-    const now = new Date(); const max = new Date(now); max.setDate(max.getDate() + 30);
+    const alarms = _gcalAlarms();
+    const oc = getOutingCfg();
+    const M = 60000, nowMs = Date.now(), horizon = nowMs + 30 * 86400000;
     const evMap = {};
-    // ① まず保存済みキャッシュ（設定時に記録した開始時刻）から予約対象を作る。
-    //    Google認証が切れていても、これで大事な予定を落とさない。
-    ids.forEach(id => {
-      const a = alarms[id];
-      if (!a || a.pattern === 'none' || !a.start) return;
-      const st = new Date(a.start);
-      if (isNaN(st.getTime())) return;
+    // ① 保存済みキャッシュ（設定時に記録した開始時刻）から。Google認証が切れていても落とさない
+    Object.keys(alarms).forEach(id => {
+      const a = alarms[id]; if (!a || !a.start) return;
+      const st = new Date(a.start); if (isNaN(st.getTime())) return;
       evMap[id] = { title: a.title || '予定', start: st, allDay: !!a.allDay };
     });
-    // ② Google認証があれば最新の予定で上書き・補完（時刻変更やキャッシュ漏れに対応）
+    // ② Google から最新の予定を取得（時刻の変更に追従＋「移動」予定を探す）
+    let transits = null;
+    const tx = (id, title, loc, startISO) => {
+      const tr = parseTransit(title, loc); if (!tr) return null;
+      const dep = new Date(startISO).getTime(); if (isNaN(dep)) return null;
+      return { id: id, dep: dep, from: tr.from, to: tr.to, title: title || '移動', home: _transitFromHome(tr.from, oc) };
+    };
     const hasToken = (typeof gcalAccessToken !== 'undefined' && gcalAccessToken);
     if (hasToken) {
-    const enabled = (typeof gcalCalendars !== 'undefined' ? gcalCalendars : []).filter(c => c.enabled);
-    await Promise.all(enabled.map(async cal => {
-      try {
-        const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`);
-        url.searchParams.set('timeMin', now.toISOString()); url.searchParams.set('timeMax', max.toISOString());
-        url.searchParams.set('singleEvents', 'true'); url.searchParams.set('orderBy', 'startTime'); url.searchParams.set('maxResults', '2500');
-        const r = await fetch(url.toString(), { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
-        if (!r.ok) return; const j = await r.json();
-        (j.items || []).forEach(ev => {
-          if (!alarms[ev.id]) return;
-          if (ev.start && ev.start.dateTime) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.dateTime), allDay: false };
-          else if (ev.start && ev.start.date) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.date + 'T00:00:00'), allDay: true };
-        });
-      } catch(e){}
-    }));
+      const enabled = (typeof gcalCalendars !== 'undefined' ? gcalCalendars : []).filter(c => c.enabled);
+      const tMin = new Date(nowMs - 3600000), tMax = new Date(horizon);
+      let okAny = false; const found = [];
+      await Promise.all(enabled.map(async cal => {
+        try {
+          const url = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(cal.id)}/events`);
+          url.searchParams.set('timeMin', tMin.toISOString()); url.searchParams.set('timeMax', tMax.toISOString());
+          url.searchParams.set('singleEvents', 'true'); url.searchParams.set('orderBy', 'startTime'); url.searchParams.set('maxResults', '2500');
+          const r = await fetch(url.toString(), { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
+          if (!r.ok) return; const j = await r.json(); okAny = true;
+          (j.items || []).forEach(ev => {
+            if (ev.status === 'cancelled' || !ev.start) return;
+            if (alarms[ev.id]) {
+              if (ev.start.dateTime) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.dateTime), allDay: false };
+              else if (ev.start.date) evMap[ev.id] = { title: ev.summary || '予定', start: new Date(ev.start.date + 'T00:00:00'), allDay: true };
+            }
+            if (ev.start.dateTime && new Date(ev.start.dateTime).getTime() < nowMs + 3 * 86400000) {
+              const t = tx(ev.id, ev.summary, ev.location, ev.start.dateTime); if (t) found.push(t);
+            }
+          });
+        } catch(e){}
+      }));
+      if (okAny) transits = found;
     }
-    const nowMs = Date.now(); const horizon = nowMs + 30 * 86400000; const jobs = []; let n = 0;
-    Object.keys(evMap).forEach(id => {
-      const info = evMap[id]; const a = alarms[id]; if (!a || a.pattern === 'none') return;
-      const fake = { _alarmPattern: a.pattern, _alarmType: a.type, _alarmCategory: 'event', _allDay: info.allDay, name: info.title, '(A)実行日': { start: info.start.toISOString() } };
-      let scheduled = 0;
-      computeTaskAlarms(fake).forEach(al => {
-        if (al.when <= nowMs || al.when > horizon) return;
-        jobs.push({ id: 'gcal' + (n++), when: al.when, tag: 'gcal_' + id + '_' + al.when, url: _notifUrl('#date=' + ymd(info.start) + '&event=' + encodeURIComponent(id)), title: al.title, body: al.body });
-        scheduled++;
-      });
-      // フォールバック：大事/普通で通常の事前通知（2h/1h前）が全部過去だが、開始はまだ未来
-      //   → 直前に1発だけ鳴らして「大事なのに無音」を防ぐ（時間指定の予定のみ）
-      if (scheduled === 0 && !info.allDay && (a.pattern === 'important' || a.pattern === 'normal')) {
-        const startMs = info.start.getTime();
-        if (startMs > nowMs + 30000) {
-          // 15分前→5分前→2分前 の順で「今より先」の時刻を選ぶ
-          let when = 0;
-          [15, 5, 2].some(m => { const w = startMs - m * 60000; if (w > nowMs + 30000) { when = w; return true; } return false; });
-          if (!when) when = nowMs + 60000; // 直前すぎる場合は約1分後
-          const emoji = (a.type === 'outing') ? '👜' : '📌';
-          const sched = _alarmSchedLabel(info.start, false);
-          const minsLeft = Math.max(1, Math.round((startMs - when) / 60000));
-          jobs.push({ id: 'gcal' + (n++), when: when, tag: 'gcal_' + id + '_fb',
-            url: _notifUrl('#date=' + ymd(info.start) + '&event=' + encodeURIComponent(id)),
-            title: (a.pattern === 'important' ? '🔴' : '') + _notifPrefix('event') + '｜【' + info.title + '】',
-            body: 'まもなく「' + info.title + '」（あと約' + minsLeft + '分）\n🗓 ' + sched });
-        }
+    // Googleに届かないときは、画面用に読み込んである予定から探す
+    if (!transits && typeof gcalEvents === 'object' && gcalEvents) {
+      const found = [];
+      for (let d = 0; d < 3; d++) {
+        const day = new Date(); day.setDate(day.getDate() + d);
+        (gcalEvents[day.toDateString()] || []).forEach(e => { if (e && e._rawStart) { const t = tx(e.id, e.title, e._loc, e._rawStart); if (t) found.push(t); } });
       }
+      if (found.length) transits = found;
+    }
+    if (!transits) transits = _outingTransits();   // それも無ければ前回見つけた分
+    { const seen = {}; transits = transits.filter(t => t && t.dep > nowMs - 2 * 3600000 && !seen[t.id] && (seen[t.id] = 1)).sort((x, y) => x.dep - y.dep); }
+    try { localStorage.setItem('outingTransits', JSON.stringify(transits)); } catch(e){}
+
+    const jobs = []; let n = 0;
+    const push = (id, al, ds) => {
+      if (al.when <= nowMs || al.when > horizon) return;
+      jobs.push({ id: 'gcal' + (n++), when: al.when, tag: 'gcal_' + id + '_' + al.when, url: _notifUrl('#date=' + ds + '&event=' + encodeURIComponent(id)), title: al.title, body: al.body });
+    };
+    // ③ アラームを設定した予定
+    Object.keys(evMap).forEach(id => {
+      const info = evMap[id]; const a = alarms[id]; if (!a) return;
+      const fake = { _alarmPattern: a.pattern, _alarmType: a.type, _travelMin: a.travel, _alarmCategory: 'event', _allDay: info.allDay, name: info.title, '(A)実行日': { start: info.start.toISOString() } };
+      computeTaskAlarms(fake).forEach(al => push(id, al, ymd(info.start)));
     });
-    jobs.sort((a,b) => a.when - b.when);
+    // ④ 乗換案内の「移動」予定 → 自動で🏃おでかけ
+    if (oc.autoTransit) {
+      transits.forEach(tr => {
+        if (alarms[tr.id]) return;   // 個別に設定してあればそちらを優先
+        const trainAt = new Date(tr.dep);
+        const name = (tr.from && tr.to) ? tr.from + '→' + tr.to : (tr.to ? tr.to + 'へ' : tr.title);
+        const steps = tr.home ? outingSteps(new Date(tr.dep - (oc.walk + oc.buffer) * M), { trainAt: trainAt }) : outingSteps(null, { light: true, trainAt: trainAt });
+        steps.forEach(x => push(tr.id, { when: x.when, title: `${NOTIF_PREFIX.outing}｜【${name}】`, body: x.body }, ymd(trainAt)));
+      });
+    }
+    jobs.sort((x, y) => x.when - y.when);
     try { await _postJobsIfChanged('-gcal', jobs.slice(0, 80)); } catch(e){}
   }
   window.syncGcalEventAlarms = syncGcalEventAlarms;
@@ -20814,7 +20948,8 @@
       const lockBadge = locked ? '<span style="margin-right:4px;">🔒</span>' : '';
       const timeText = item.allDay ? '終日' : `${ev.startTime}〜${ev.endTime}`;
       const al = getGcalAlarm(ev.id);
-      const alLabel = al.pattern === 'important' ? '🔴大事' : al.pattern === 'normal' ? '🔔普通' : al.pattern === 'light' ? '🔔ゆるめ' : '🔔';
+      const _alP = al.pattern === 'none' ? 'ontime' : normAlarmPat(al.pattern, al.type);
+      const alLabel = _alP === 'outing' ? '🏃おでかけ' : _alP === 'firm' ? '🔔しっかり' : _alP === 'loose' ? '🔔ゆるめ' : '🔔';
       const alActive = al.pattern !== 'none';
       const startISO = item.allDay ? '' : (ev._rawStart || '');
       const alBtn = `<button class="gcal-al-btn${alActive ? ' on' : ''}" data-gcal-al="${idx}" title="アラーム/強調">${alLabel}</button>`;
@@ -21901,8 +22036,8 @@
       const created = await gtabApiInsert(gtabState.calId, body, params);
       // アプリのアラーム設定を作成した予定に付与
       try {
-        if (created && created.id && typeof _taskAlarmPattern !== 'undefined' && _taskAlarmPattern && _taskAlarmPattern !== 'none' && typeof setGcalAlarm === 'function') {
-          setGcalAlarm(created.id, _taskAlarmPattern, _taskAlarmType);
+        if (created && created.id && typeof _taskAlarmPattern !== 'undefined' && /^(loose|firm|outing)$/.test(_taskAlarmPattern) && typeof setGcalAlarm === 'function') {
+          setGcalAlarm(created.id, _taskAlarmPattern, _taskAlarmType, _taskTravelMin);
           if (typeof syncGcalEventAlarms === 'function') syncGcalEventAlarms();
         }
       } catch(e){}
@@ -21969,7 +22104,6 @@
           body.end   = { dateTime: body.end.dateTime,   timeZone: body.end.timeZone,   date: null };
         }
         await gcalApiPatch(ev.calendarId, ev.id, body);
-        try { setGcalAlarm(ev.id, 'none', 'general'); } catch(e){}   // 旧アプリ通知は解除（通知はGoogle側）
       }
       await gcalAfterWrite();
       try { if (typeof syncGcalEventAlarms === 'function') syncGcalEventAlarms(); } catch(e){}
