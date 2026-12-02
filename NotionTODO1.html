@@ -13231,20 +13231,32 @@
       });
     } catch(e){}
     items.sort((a,b) => a.min - b.min);
-    // 明日の天気・洗濯（天気の夜の通知と同じ内容）を先頭に。夜の通知を1通にまとめるため
-    let wxHead = '';
+    // ロック画面で読み切れるよう、2〜3行に収める：
+    //   1行目 = 天気（⛅ 17°/11° 雨22%）＋洗濯の一言（🧺◎干せる 等）
+    //   2行目 = 予定（大事なもの優先で2件＋「ほかN件」）
+    let wxLine = '';
     try {
       const wx = (window.wxGetCfg ? window.wxGetCfg() : {});
       const ev = (JSON.parse(localStorage.getItem('wxEveSummary') || '{}') || {})[ds];
       if (wx.notify && wx.eve !== false && ev) {
-        const verdict = String(ev.title || '').replace(/[（(]\d+\/\d+[^）)]*[）)]\s*$/, '').trim();       // 末尾の日付を外す
-        const lines = String(ev.body || '').split('\n').filter(Boolean);
-        wxHead = lines[0].replace(/^明日\s*/, '') + '\n' + verdict + (lines.slice(1).length ? '（' + lines[1] + '）' : '') + (lines.slice(2).length ? '\n' + lines.slice(2).join('\n') : '') + '\n――――\n';
+        const l0 = String(ev.body || '').split('\n')[0].replace(/^明日\s*/, '');
+        const ic = (l0.match(/^\S+/) || [''])[0];
+        const tp = (l0.match(/-?\d+°\/-?\d+°/) || [''])[0];
+        const rp = (l0.match(/降水\s*(\d+%)/) || ['', ''])[1];
+        const t = String(ev.title || '');
+        const lv = /しばらく干せません（/.test(t) ? '🧺×しばらく干せない'
+          : /その後しばらく/.test(t) ? '🧺◎明日が洗濯チャンス'
+          : /干せません/.test(t) ? '🧺×干せない' : '🧺◎干せる';
+        wxLine = [ic, tp, rp ? '雨' + rp : ''].filter(Boolean).join(' ') + '｜' + lv;
       }
     } catch(e){}
-    if (!items.length) return wxHead + '予定はありません';
-    const top = items.slice(0, 8).map(i => (i.imp ? '🔴 ' : '・') + i.label).join('\n');
-    return wxHead + top + (items.length > 8 ? `\n…ほか${items.length - 8}件` : '');
+    let schLine;
+    if (!items.length) schLine = '予定なし';
+    else {
+      const pick = items.slice().sort((a, b) => (b.imp - a.imp) || (a.min - b.min)).slice(0, 2).sort((a, b) => a.min - b.min);
+      schLine = pick.map(i => (i.imp ? '🔴' : '') + i.label.replace(/^終日\s*/, '終日 ')).join('・') + (items.length > 2 ? `　ほか${items.length - 2}件` : '');
+    }
+    return (wxLine ? wxLine + '\n' : '') + schLine;
   }
 
   async function syncBriefingNotifications() {
