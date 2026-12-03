@@ -7369,6 +7369,17 @@
     });
     handle.addEventListener('click', toggleLater);
 
+    // 開いているとき、「あとでやる」の枠の外（スケジュール画面の上の方）をタップしたら閉じる（2026-12-03）
+    //  そのタップでカードなどが開かないよう、閉じるだけにする。＋ボタン・下のタブ・開いているシートやメニューは対象外
+    document.addEventListener('click', function(e) {
+      if (!laterExpanded) return;
+      const t = e.target;
+      if (!t || !t.closest || !t.closest('#todoScreen')) return;
+      if (t.closest('#laterPanel') || t.closest('.fab')) return;
+      e.preventDefault(); e.stopPropagation();
+      toggleLater();
+    }, true);
+
     // スワイプで開閉
     let touchStartY = 0;
     const onTouchStart = (e) => { touchStartY = e.touches[0].clientY; };
