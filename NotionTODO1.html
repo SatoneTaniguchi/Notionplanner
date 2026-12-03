@@ -28296,5 +28296,47 @@
   if(off && !window.simpleIconsToggle) window.simpleIconsToggle=function(){ try{ localStorage.setItem('simpleIcons','1'); }catch(e){} location.reload(); };
  }catch(e){} })();
 </script>
+
+<script>
+/* ===== どのポップアップ・シートも「外側（暗いところ）を押したら閉じる」（2026-12-03） =====
+   ユーザーの希望：閉じるボタン以外に、外側を押しても閉じてほしい。
+   一つずつ直すと漏れるので、ここでまとめて受け持つ：
+   ・押した場所が「画面いっぱいに広がった半透明の背景（固定配置）」そのものなら、外側を押したとみなす
+   ・それぞれの画面が自分で閉じる処理を持っていればそちらを優先（少し待って、まだ開いていたら閉じる）
+   ・閉じ方は、中の「×／✕／閉じる／キャンセル」ボタンを押す。無ければ open を外す／非表示にする
+   ・不透明な全画面（勤怠・タイマーなど「画面」そのもの）は閉じない */
+(function(){
+  function alphaOf(c){ c=String(c||''); if(c==='transparent') return 0; var m=c.match(/rgba?\(([^)]+)\)/); if(!m) return 1; var p=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat); return p.length>3 ? p[3] : 1; }
+  function isBackdrop(el){
+    if(!el || el.nodeType!==1 || el===document.body || el===document.documentElement) return false;
+    var cs=getComputedStyle(el);
+    if(cs.position!=='fixed' || cs.display==='none' || cs.visibility==='hidden' || +cs.opacity===0) return false;
+    var r=el.getBoundingClientRect();
+    if(r.width < innerWidth*0.95 || r.height < innerHeight*0.6) return false;
+    if(alphaOf(cs.backgroundColor) >= 0.95) return false;
+    if(!el.children.length) return false;
+    return true;
+  }
+  var CLOSE_TXT=/^(×|✕|✖|╳|閉じる|キャンセル)$/;
+  function findClose(root){
+    var c=root.querySelectorAll('button,[role="button"],[onclick],[class*="close"],[class*="Close"],[id$="Close"],[id$="close"]');
+    for(var i=0;i<c.length;i++){
+      var el=c[i]; if(!el.offsetParent && getComputedStyle(el).position!=='fixed') continue;
+      var t=(el.textContent||'').replace(/\s+/g,''); var al=el.getAttribute('aria-label')||'';
+      if(CLOSE_TXT.test(t) || /閉じる/.test(al) || /(^|[\s_-])close([\s_-]|$)/i.test(el.className||'') || /Close$|^close/i.test(el.id||'')) return el;
+    }
+    return null;
+  }
+  document.addEventListener('click', function(e){
+    var el=e.target; if(!isBackdrop(el)) return;
+    setTimeout(function(){
+      if(!isBackdrop(el)) return;   // それぞれの処理で閉じた
+      var btn=findClose(el);
+      if(btn){ btn.click(); return; }
+      if(el.classList.contains('open')) el.classList.remove('open'); else el.style.display='none';
+    }, 30);
+  });
+})();
+</script>
 </body>
 </html>
