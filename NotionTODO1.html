@@ -2416,12 +2416,16 @@
 <style>/* 勤怠の時刻・日付入力（2026-12-04）：iPhone では input[type=time/date] が既定で幅を取り、2列の枠から右へはみ出して隣と重なっていた。
    空欄だと高さも変わるので、高さも固定してラベルの位置をそろえる */
 #attOverlay input[type=time],#attOverlay input[type=date],#attEdit input[type=time],#attEdit input[type=date],#attRange input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
-#attOverlay input[type=time]::-webkit-date-and-time-value,#attOverlay input[type=date]::-webkit-date-and-time-value,#attEdit input[type=time]::-webkit-date-and-time-value,#attEdit input[type=date]::-webkit-date-and-time-value,#attRange input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0}
+#attOverlay input[type=time]::-webkit-date-and-time-value,#attOverlay input[type=date]::-webkit-date-and-time-value,#attEdit input[type=time]::-webkit-date-and-time-value,#attEdit input[type=date]::-webkit-date-and-time-value,#attRange input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0;margin:0;padding:0}
+.ed-sess input[type=time]{line-height:20px;padding-top:6px;padding-bottom:6px}
 #attCalcBox .att-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+/* iPhone は見た目を消した時刻入力（appearance:none）の文字を上に寄せて描くので、上下の余白と行の高さで真ん中に置く */
+#attCalcBox .att-calc-grid input[type=time]::-webkit-date-and-time-value{line-height:24px;margin:0;padding:0;text-align:center}
 #attCalcBox .att-calc-grid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:#716b78;white-space:nowrap}
-#attCalcBox .att-calc-grid input{display:block;width:100%;height:48px;min-width:0;box-sizing:border-box;font-size:18px;font-weight:700;padding:0 8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;text-align:center;font-family:inherit;color:#2a2730}
+#attCalcBox .att-calc-grid input{display:block;width:100%;height:48px;min-height:48px;min-width:0;box-sizing:border-box;font-size:18px;font-weight:700;padding:11px 8px;line-height:24px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;text-align:center;font-family:inherit;color:#2a2730}
 .att-leaverow{gap:6px}
-#attAddDate,#attRange input[type=date]{width:160px;min-width:160px;height:40px;text-align:center}
+#attAddDate,#attRange input[type=date]{width:160px;min-width:160px;height:40px;min-height:40px;padding:8px;line-height:22px;text-align:center}
+#attAddDate::-webkit-date-and-time-value,#attRange input[type=date]::-webkit-date-and-time-value{line-height:22px;margin:0;padding:0}
 .att-leaverow .att-lchip{min-width:0;padding:8px 2px;white-space:nowrap}
 </style>
 <!-- Google予定の編集シートで日時入力が画面からはみ出さないように（2026-11） -->
