@@ -3194,6 +3194,7 @@
         <!-- よく使う2つはラベル付きで表示。残り（一掃・グループ・並び順・並び替え）は「…」メニューから。
              メニュー内の4つのボタンは非表示のまま残し、メニューからクリックを転送する（既存の処理と状態をそのまま使うため） -->
         <button class="later-action-btn later-pill" id="laterBulkBtn" title="まとめて登録" onclick="openBulkAdd()">📝<span>まとめて</span></button>
+        <button class="later-action-btn later-pill later-work" id="laterWorkBtn" title="仕事のやること" onclick="event.stopPropagation();wtPopOpen(this)">💼<span>仕事</span><i class="lw-badge" id="laterWorkBadge" style="display:none"></i></button>
         <button class="later-action-btn later-pill" id="laterSwipeBtn" title="スワイプで整理" onclick="openSwipeTriage()">🔀<span>整理</span></button>
         <button class="later-action-btn later-more" id="laterMoreBtn" title="その他" onclick="event.stopPropagation();laterMoreMenu(this)">…</button>
         <button class="later-action-btn later-in-menu" id="laterClearBtn" title="溜まったタスクを一掃（不達成として記録）" onclick="openMissedClear()" style="font-size:15px;">🧹</button>
@@ -27718,6 +27719,35 @@
 .wt-more{width:100%;margin-top:6px;border:none;background:#f3f2f8;color:#8b7cf6;font-size:12px;font-weight:800;border-radius:10px;padding:9px;cursor:pointer;font-family:inherit}
 .wt-scope{flex:none;border:1px solid #eee9ec;background:#fff;color:#8b7cf6;font-size:10px;font-weight:800;border-radius:8px;padding:3px 8px;cursor:pointer;font-family:inherit;margin-left:auto}
 .wt-head .wt-scope + .cnt{margin-left:6px}
+/* 仕事のやること（ポップアップ）2026-12-04 */
+#wtPop{position:fixed;inset:0;z-index:calc(var(--z-nav,9700) + 20);display:none;background:rgba(42,39,48,.22)}
+#wtPop.open{display:block;animation:wxBgIn .25s ease both}
+.wt-pop-card{position:absolute;left:10px;right:10px;bottom:120px;max-height:70vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:18px;box-shadow:0 14px 40px rgba(40,30,90,.22);animation:wxPopIn .42s cubic-bezier(.34,1.56,.64,1) both}
+.wt-pop-card .wt-card{border:none;box-shadow:none;border-radius:18px;padding:12px 12px 10px}
+.wt-x{flex:none;border:none;background:#f4f1f1;width:28px;height:28px;border-radius:50%;font-size:16px;color:#716b78;cursor:pointer;margin-left:4px}
+.wt-sec{font-size:11px;font-weight:800;color:#9a94a0;padding:6px 2px 0}
+.wt-sec.s-over{color:#d2445c}.wt-sec.s-today{color:#c46a2e}
+.wt-row.overdue{background:#fff;border-color:#ffd6dc}
+.wt-row.due-today{background:#fff;border-color:#ffe0c9}
+.wt-row.nodue{background:#fbfaf8;border-color:#f1edef}
+.wt-row.nodue .wt-name{color:#716b78}
+.wt-count.c-none{color:#9a94a0}
+.wt-count.c-soon{color:#c46a2e;background:#fff0e5}
+.wt-gap{font-size:10px;font-weight:800;color:#3e8c76;background:#e7f5ef;border-radius:6px;padding:1px 6px}
+.wt-toss{flex:none;border:none;background:#ffecef;color:#d2445c;font-size:11px;font-weight:700;border-radius:8px;padding:6px 8px;cursor:pointer;margin-left:4px}
+.wt-inv-btn{width:100%;margin-top:8px;border:1px dashed #e4dfe6;background:#fbfaf8;color:#716b78;font-size:12.5px;font-weight:800;border-radius:10px;padding:9px;cursor:pointer;font-family:inherit;text-align:left}
+.wt-inv-btn span{font-weight:600;color:#bdb7c0;font-size:11px}
+.wt-inv-note{font-size:11px;color:#9a94a0;padding:6px 2px}
+.wt-rc-opts .row2{display:flex;gap:8px}.wt-rc-opts .row2 button{flex:1}
+.wt-rc-opts .man input[type=time]{flex:0 0 96px}
+.wt-rc-opts .nodue{color:#9a94a0;font-weight:600;font-size:13px}
+.later-work{position:relative}
+/* ボタンが4つになったので、文字が2行に折れないように詰める（2026-12-04） */
+.later-header .later-title{white-space:nowrap;flex:none}
+.later-header .later-actions{gap:5px;flex-wrap:nowrap;min-width:0}
+.later-header .later-action-btn.later-pill{padding:0 8px 0 6px;white-space:nowrap;flex:none}
+.later-header .later-action-btn.later-pill span{white-space:nowrap}
+.later-work .lw-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:8px;background:#f0647a;color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;padding:0 4px;box-sizing:border-box}
 /* reschedule popup */
 #wtResched{position:fixed;inset:0;z-index:calc(var(--z-nav,9700) + 30);display:none;align-items:flex-end;justify-content:center;background:rgba(20,18,30,.4)}
 #wtResched.open{display:flex}
@@ -27732,16 +27762,18 @@
 .wt-rc-opts .man input{border:1px solid #eee9ec;border-radius:9px;padding:8px;font-size:14px;font-family:inherit;flex:1}
 </style>
 
+<!-- 仕事のやること：「あとでやる」の「仕事」ボタンからふわっと出す（2026-12-04。以前は日課画面の一番上） -->
+<div id="wtPop" onclick="if(event.target===this)wtPopClose()"><div class="wt-pop-card"><div id="wtPopBody"></div></div></div>
 <div id="wtResched">
   <div class="wt-rc-card">
     <h4><span id="wtRcTitle">締め切りを変更</span><button class="x" id="wtRcClose">×</button></h4>
-    <div class="wt-rc-sub">先延ばしOK。責めないよ。いつやる？</div>
+    <div class="wt-rc-sub">本当の締め切りを入れてね（ここで入れた日付だけが「締切」として並び順と赤表示に使われます）</div>
     <div class="wt-rc-opts">
-      <button data-rc="today">今日中（16:00）</button>
-      <button data-rc="tmr">翌営業日（16:00）</button>
-      <button data-rc="d2">明後日以降の営業日（16:00）</button>
-      <button data-rc="week">来週アタマ（月 10:00）</button>
-      <div class="man"><input type="datetime-local" id="wtRcMan"><button data-rc="man">この日時に</button></div>
+      <div class="row2"><button data-rc="today">今日中</button><button data-rc="am">今日の午前中（12:00）</button></div>
+      <div class="row2"><button data-rc="tmr">明日中</button><button data-rc="fri">今週中（金）</button></div>
+      <button data-rc="week">来週の月曜</button>
+      <div class="man"><input type="date" id="wtRcDate"><input type="time" id="wtRcTime" placeholder="時刻（任意）"><button data-rc="man">この日に</button></div>
+      <button data-rc="none" class="nodue">締め切りなしにする（着手日のおすすめだけ）</button>
     </div>
   </div>
 </div>
@@ -27803,181 +27835,168 @@
     return { difficulty:diff, deadline:iso(dl), full:full?iso(full):null, manual:false };
   }
 
-  // 仕事タスクにメタ（締め切り）を用意。無ければ自動付与。繰り返し・重複名は除外。
+  // ===== 仕事のやることリスト（2026-12-04 作り直し）=====
+  //  ・本当の締め切り（due）＝本人が入れた日付だけ。期限シートで選んだもの／メモの「🎯 本締切」／自分で入れた実行日。
+  //  ・名前から判定した難しさは「着手日（おすすめ）」の提案にだけ使う。実行日を勝手に動かさない（以前は動かしていた）。
+  //  ・並びは 本当の締め切りを過ぎた（赤）→ 今日が締め切り（オレンジ。時刻ありが先）→ 締め切りが近い順 → 締め切りなし（灰色・着手日順）。
+  //  ・締め切りなしで着手日から30日すぎたものは「棚卸し」に回す（日付を入れて戻す／捨てる）。
+  //  ・表示は 期限すぎ＋今日の分は全部、ほかは合わせて3件まで（残りは「ほか N件」）。
+  //  meta[id] = { v2:true, difficulty, start:'着手日の提案ISO', due:'YYYY-MM-DD' か 'YYYY-MM-DDTHH:MM', noDue:true(締め切りなしにした), legacyAuto:true(旧方式で自動で日付が動いたもの) }
   function taskDateOf(t){ var j=t && t['(A)実行日']; return (j && j.start) ? String(j.start) : ''; }
+  function ymdOf(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function memoDue(t){
+    var mm=/🎯 本締切 (\d{4})\/(\d{1,2})\/(\d{1,2})/.exec(String(t['(e)memo']||''));
+    return mm ? mm[1]+'-'+pad2(+mm[2])+'-'+pad2(+mm[3]) : null;
+  }
+  function migrateMeta(t, m){   // 旧方式（自動の日付＝締め切り扱い）からの移行。1回だけ
+    if(m.v2) return false;
+    var md=memoDue(t);
+    if(md) m.due=md;
+    else if(m.manual && m.deadline) m.due=m.deadline.slice(0,16);
+    else if(m.synced) m.legacyAuto=true;            // 実行日は自動で付いたもの → 本当の締め切りではない
+    if(m.deadline && !m.start) m.start=m.deadline;
+    m.v2=true; return true;
+  }
+  function dueOf(t, m){   // 本当の締め切り（Date と 時刻つきか）。無ければ null
+    var s=null;
+    if(m.due) s=m.due;
+    else if(!m.noDue && !m.legacyAuto){ var td=taskDateOf(t); if(td) s=td.slice(0,16); }
+    if(!s) return null;
+    var timed=s.length>10;
+    var d=timed?parseISO(s):parseISO(s.slice(0,10)+'T23:59');
+    return d ? { d:d, timed:timed, ymd:s.slice(0,10) } : null;
+  }
   function collectWorkItems(){
-    var tasks=loadTasks(), meta=loadMeta(), changed=false, ids={}, mutated=false;
-    var canSet = (typeof window.workTaskSetDate==='function');
-    // 未完了の仕事タスクの名前カウント（同名が何度も出る＝繰り返し/routineとみなす）
+    var tasks=loadTasks(), meta=loadMeta(), changed=false, ids={};
     var counts={};
     tasks.forEach(function(t){ if(isWork(t)){ var k=(t.name||'').trim(); counts[k]=(counts[k]||0)+1; } });
-    // 繰り返しテンプレ（日課/習慣以外も含む）の名前集合 → 同名は出さない
     var repNames={};
     tasks.forEach(function(t){ if(t && (t._type==='repeat'||t._type==='repeat_ended'||t._repeatConfig)) repNames[(t.name||'').trim()]=true; });
+    var now=new Date(), today=ymdOf(now), inv30=new Date(now); inv30.setDate(inv30.getDate()-30);
     var items=[];
     tasks.forEach(function(t){
       if(!isWork(t)) return;
       var k=(t.name||'').trim();
       if(repNames[k]) return;                        // 繰り返しと同名は出さない
       if((counts[k]||0)>=3) return;                 // 繰り返し・重複は出さない
-      if(deadlineScope==='flagged'){                 // 「締め切り指定のみ」モード
-        var kikan = t['(B)実行期間']||'';
-        if(!/締切|締め切り/.test(kikan)) return;
-      }
       ids[t.id]=true;
-      var tdate = taskDateOf(t), m = meta[t.id];
-      if(!m || !m.deadline){
-        // 取り込み時：早めの作業日を決めて「普通のタスク」の実行日にする。元の日付は本締切として裏で保管
-        m = meta[t.id] = assignDeadline(t); changed=true;
-        if(canSet){
-          var early = m.deadline.slice(0,10), orig = tdate.slice(0,10);
-          if(orig && orig<=early){ m.deadline = (tdate.length>10 ? tdate.slice(0,16) : orig + m.deadline.slice(10)); }
-          else if(window.workTaskSetDate(t.id, early, orig||null)) mutated=true;
-          m.synced=true;
-        }
-      } else if(canSet && !m.synced){
-        // 既存分の移行（一度だけ）
-        var early2 = m.deadline.slice(0,10), orig2 = tdate.slice(0,10);
-        if(!orig2 || orig2>early2){ if(window.workTaskSetDate(t.id, early2, orig2||null)) mutated=true; }
-        m.synced=true; changed=true;
-      }
-      items.push({ t:t, meta:m, dl:null });
+      var m=meta[t.id];
+      if(!m){ var a=assignDeadline(t); m=meta[t.id]={ v2:true, difficulty:a.difficulty, start:a.deadline }; changed=true; }
+      else if(migrateMeta(t,m)) changed=true;
+      var due=dueOf(t,m);
+      if(deadlineScope==='flagged' && !due) return;  // 「締切ありのみ」
+      var td=taskDateOf(t);
+      var st=parseISO((m.legacyAuto||m.noDue) && td ? (td.length>10?td.slice(0,16):td.slice(0,10)+'T09:00') : m.start) || null;
+      var cat;
+      if(due){ cat = due.timed ? (due.d<now?'over':(due.ymd===today?'today':'up')) : (due.ymd<today?'over':(due.ymd===today?'today':'up')); }
+      else cat = (st && st<inv30) ? 'inv' : 'none';
+      if(!due && !td && m.synced!==undefined && cat==='none' && !m.start) {}
+      items.push({ t:t, meta:m, due:due, start:st, cat:cat });
     });
     Object.keys(meta).forEach(function(id){ if(!ids[id]){ delete meta[id]; changed=true; } });
     if(changed) saveMeta(meta);
-    if(mutated) setTimeout(function(){ try{ window.dispatchEvent(new Event('tasks:changed')); }catch(e){} }, 0);
-    // 期限の時刻は「タスクの実行日」を正とする（仕分け・スケジュールで動かした日付に追従）
-    var fresh = {}; (mutated ? loadTasks() : tasks).forEach(function(x){ fresh[x.id]=x; });
-    var out=[];
-    items.forEach(function(it){
-      var ft = fresh[it.t.id] || it.t, td = taskDateOf(ft), m = it.meta;
-      if(td){
-        var d10 = td.slice(0,10);
-        var hhmm = td.length>10 ? td.slice(11,16) : ((m.deadline && m.deadline.slice(0,10)===d10) ? m.deadline.slice(11,16) : '16:00');
-        it.dl = parseISO(d10+'T'+hhmm); it.t = ft;
-      } else if(m.synced){
-        return;                       // 日付なし＝「あとで」に回したもの。ここには出さない
-      } else {
-        it.dl = parseISO(m.deadline);
-      }
-      out.push(it);
-    });
-    return out;
+    return items;
   }
 
   function fmtCountdown(ms){
     var neg=ms<0; var m=Math.abs(ms)/60000;
-    if(neg){ if(m<60) return '期限すぎ '+Math.round(m)+'分'; if(m<1440) return '期限すぎ '+Math.floor(m/60)+'時間'; return '期限すぎ '+Math.floor(m/1440)+'日'; }
+    if(neg){ if(m<60) return '締切すぎ '+Math.round(m)+'分'; if(m<1440) return '締切すぎ '+Math.floor(m/60)+'時間'; return '締切すぎ '+Math.floor(m/1440)+'日'; }
     if(m<60) return 'あと '+Math.max(1,Math.round(m))+'分';
     if(m<1440) { var h=Math.floor(m/60), mm=Math.round(m%60); return 'あと '+h+'時間'+(mm?mm+'分':''); }
     return 'あと '+Math.floor(m/1440)+'日';
   }
-  function proximity(ms){ if(ms<0) return 'over'; var h=ms/3600000; if(h<=2) return 'now'; if(h<=24) return 'soon'; return 'ok'; }
+  var WD='日月火水木金土';
+  function md(d){ return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'; }
+  function hm(d){ return d.getHours()+':'+pad2(d.getMinutes()); }
+  function dueLabel(it){
+    var due=it.due, now=new Date();
+    if(it.cat==='over'){
+      if(due.timed) return { cls:'c-over', tx:fmtCountdown(due.d-now)+'（'+md(due.d)+' '+hm(due.d)+'）' };
+      var days=Math.round((new Date(ymdOf(now)+'T00:00')-new Date(due.ymd+'T00:00'))/86400000);
+      return { cls:'c-over', tx:'締切すぎ '+days+'日（'+md(due.d)+'）' };
+    }
+    if(it.cat==='today') return due.timed ? { cls:'c-now', tx:'今日 '+hm(due.d)+'まで・'+fmtCountdown(due.d-now) } : { cls:'c-soon', tx:'今日中' };
+    var dd=Math.round((new Date(due.ymd+'T00:00')-new Date(ymdOf(now)+'T00:00'))/86400000);
+    return { cls:'c-ok', tx:'締切 '+md(due.d)+(due.timed?' '+hm(due.d):'')+(dd===1?'・明日':'・あと'+dd+'日') };
+  }
 
   var mount=null;
-  var wtExpanded=false;
+  var wtExpanded=false, wtInvOpen=false;
   var deadlineScope = (function(){ try{ return localStorage.getItem('wtDeadlineScope')||'all'; }catch(e){ return 'all'; } })(); // 'all' | 'flagged'
   function setScope(v){ deadlineScope=v; try{ localStorage.setItem('wtDeadlineScope', v); }catch(e){} render(); }
   window.wtSetScope=setScope;
-  function ensureMount(){
-    var rs=document.getElementById('routineScreen'); if(!rs) return null;
-    if(mount && mount.parentNode===rs) return mount;
-    mount=document.getElementById('wtPin');
-    if(!mount){ mount=document.createElement('div'); mount.id='wtPin'; }
-    if(rs.firstChild!==mount) rs.insertBefore(mount, rs.firstChild);
-    return mount;
+  function ensureMount(){ mount=document.getElementById('wtPopBody'); return mount; }
+
+  // 「あとでやる」の「仕事」ボタンの数字（締切すぎ＋今日）
+  function updateWorkBtn(items){
+    var b=document.getElementById('laterWorkBadge'); if(!b) return;
+    var n=(items||collectWorkItems()).filter(function(i){ return i.cat==='over'||i.cat==='today'; }).length;
+    b.textContent=n?String(n):''; b.style.display=n?'':'none';
   }
 
-  function hasNonRecurringWork(){
-    var tasks=loadTasks(); var counts={};
-    tasks.forEach(function(t){ if(isWork(t)){ var k=(t.name||'').trim(); counts[k]=(counts[k]||0)+1; } });
-    return tasks.some(function(t){ return isWork(t) && (counts[(t.name||'').trim()]||0)<3; });
+  function rowHtml(it){
+    var diff=it.meta.difficulty||'normal';
+    var dlabel={easy:'かんたん',normal:'ふつう',hard:'むずかしい'}[diff];
+    var name=esc(it.t.name||'(無題)');
+    var meta='';
+    if(it.due){ var L=dueLabel(it); meta+='<span class="wt-count '+L.cls+'">'+L.tx+'</span>'; }
+    else meta+='<span class="wt-count c-none">締切なし'+(it.start?'・着手 '+md(it.start)+'（おすすめ）':'')+'</span>';
+    if(it.cat==='today' && diff==='easy') meta+='<span class="wt-gap">すきまに</span>';
+    meta+='<span class="wt-diff d-'+diff+'">'+dlabel+'</span>';
+    var cls = it.cat==='over'?'overdue':(it.cat==='today'?'due-today':(it.cat==='none'||it.cat==='inv'?'nodue':''));
+    var right = it.cat==='inv'
+      ? '<button class="wt-resched" data-rc="'+it.t.id+'">日付</button><button class="wt-toss" data-toss="'+it.t.id+'" data-name="'+esc(it.t.name||'')+'">捨てる</button>'
+      : '<button class="wt-resched" data-rc="'+it.t.id+'">締切</button>';
+    return '<div class="wt-row '+cls+'" data-open="'+it.t.id+'">'
+      +'<button class="wt-check" data-done="'+it.t.id+'" data-name="'+esc(it.t.name||'')+'" title="完了"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button>'
+      +'<div class="wt-body"><div class="wt-name">'+(diff==='hard'&&it.cat!=='inv'?'まず15分だけ ':'')+name+'</div>'
+      +'<div class="wt-meta">'+meta+'</div></div>'+right+'</div>';
   }
 
   function render(){
+    var all=collectWorkItems();
+    updateWorkBtn(all);
     var m=ensureMount(); if(!m) return;
-    var items=collectWorkItems();
-    var risks=[]; // 仕事のやることリストには習慣を出さない（連続記録ガードは非表示）
-    var showWork = items.length>0 || (deadlineScope==='flagged' && hasNonRecurringWork());
-    if(!showWork && !risks.length){ m.innerHTML=''; return; }
-    var html='';
-
-    // 連続記録ガード（最優先で上に）
-    if(risks.length){
-      html+='<div class="wt-card wt-streak-card"><div class="wt-head"><div class="t">'
-        +'<svg viewBox="0 0 24 24"><path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5 1 2.5 2 2.5 1.2 0 1.5-1.2 1-3-.4-1.5-.4-3 0-4z"/></svg>連続記録が今日で途切れそう</div>'
-        +'<span class="cnt">'+risks.length+'件</span></div><div class="wt-list">';
-      risks.forEach(function(r){
-        html+='<div class="wt-srow"><div class="wt-body"><div class="wt-name">'+esc(r.name)+'</div>'
-          +'<div class="wt-meta"><span class="wt-count">今日やらないと連続'+r.streak+'日がストップ</span></div></div>'
-          +'<button class="wt-didit" data-did="'+r.id+'">やった！</button></div>';
-      });
-      if(('Notification' in window) && Notification.permission!=='granted'){
-        html+='<button class="wt-notifyask">🔔 途切れそうな時にスマホ通知する</button>';
+    var ord={over:0,today:1,up:2,none:3,inv:4};
+    all.sort(function(a,b){
+      if(ord[a.cat]!==ord[b.cat]) return ord[a.cat]-ord[b.cat];
+      if(a.due&&b.due){
+        if(a.cat==='today' && a.due.timed!==b.due.timed) return a.due.timed?-1:1;   // 今日は時刻ありが先
+        return a.due.d-b.due.d;
       }
-      html+='</div></div>';
-    }
-
-    // 仕事の締め切りリスト
-    if(showWork){
-      items.sort(function(a,b){ return (a.dl?a.dl.getTime():9e15)-(b.dl?b.dl.getTime():9e15); });
-      // 同名はまとめる（繰り返し由来の重複対策）。代表は締切が最も近いもの。
-      var byName={}, groups=[];
-      items.forEach(function(it){
-        var key=(it.t.name||'(無題)').trim();
-        if(byName[key]){ byName[key].count++; return; }
-        var g={ rep:it, count:1 }; byName[key]=g; groups.push(g);
-      });
-      var now=Date.now();
-      var LIMIT=5;
-      var visible = wtExpanded ? groups : groups.slice(0, LIMIT);
-      var hidden = groups.length - visible.length;
-      html+='<div class="wt-card"><div class="wt-head"><div class="t">'
-        +'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 7v5l3 2"/></svg>仕事のやることリスト</div>'
-        +'<button class="wt-scope" data-scope="'+(deadlineScope==='all'?'flagged':'all')+'">'+(deadlineScope==='all'?'すべて':'締切指定のみ')+'</button>'
-        +'<span class="cnt">'+groups.length+'種類</span></div><div class="wt-list">';
-      if(!groups.length){
-        html+='<div class="wt-empty">「締切指定のみ」表示中。締め切りを付けた仕事だけがここに出ます（右上の切替で全部表示）。</div>';
-      }
-      visible.forEach(function(g){
-        var it=g.rep; var ms=it.dl.getTime()-now; var prox=proximity(ms);
-        var rowcls = prox==='over'?'overdue':(prox==='now'?'due-now':(prox==='soon'?'due-soon':''));
-        var ccls = prox==='over'?'c-over':(prox==='now'?'c-now':(prox==='soon'?'c-soon':'c-ok'));
-        var diff=it.meta.difficulty||'normal';
-        var dlabel={easy:'かんたん',normal:'ふつう',hard:'むずかしい'}[diff];
-        var name=esc(it.t.name||'(無題)');
-        var cntBadge = g.count>1 ? '<span class="wt-cnt2">×'+g.count+'</span>' : '';
-        var fullTxt='';
-        if(diff==='hard' && it.meta.full){ var f=parseISO(it.meta.full); if(f) fullTxt='<span class="wt-full">完成 '+(f.getMonth()+1)+'/'+f.getDate()+'</span>'; }
-        html+='<div class="wt-row '+rowcls+'" data-open="'+it.t.id+'">'
-          +'<button class="wt-check" data-done="'+it.t.id+'" data-name="'+esc(it.t.name||'')+'" title="完了"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></button>'
-          +'<div class="wt-body"><div class="wt-name">'+(diff==='hard'?'まず15分だけ ':'')+name+cntBadge+'</div>'
-          +'<div class="wt-meta"><span class="wt-count '+ccls+'">'+fmtCountdown(ms)+'</span>'
-          +'<span class="wt-diff d-'+diff+'">'+dlabel+'</span>'+fullTxt+'</div></div>'
-          +'<button class="wt-resched" data-rc="'+it.t.id+'">期限</button>'
-          +'</div>';
-      });
-      html+='</div>';
-      if(hidden>0){ html+='<button class="wt-more" data-more="1">ほか '+hidden+' 種類を表示</button>'; }
-      else if(wtExpanded && groups.length>LIMIT){ html+='<button class="wt-more" data-more="0">上位だけ表示に戻す</button>'; }
-      html+='</div>';
-    }
-
-    m.innerHTML=html;
-    // handlers: 連続記録「やった！」
-    [].forEach.call(m.querySelectorAll('.wt-didit'), function(b){
-      b.addEventListener('click', function(e){ e.stopPropagation(); var id=b.getAttribute('data-did');
-        var f=gfn('toggleHabitDone'); if(f){ try{ f(id, todayYmd()); }catch(err){} }
-        setTimeout(render, 40);
-      });
+      return (a.start?a.start.getTime():9e15)-(b.start?b.start.getTime():9e15);
     });
-    var ask=m.querySelector('.wt-notifyask');
-    if(ask){ ask.addEventListener('click', function(){ try{ Notification.requestPermission().then(function(){ render(); }); }catch(e){} }); }
-    // handlers: 仕事
+    var main=all.filter(function(i){ return i.cat!=='inv'; }), inv=all.filter(function(i){ return i.cat==='inv'; });
+    var must=main.filter(function(i){ return i.cat==='over'||i.cat==='today'; }).length;
+    var LIMIT=Math.max(3, must);
+    var visible = wtExpanded ? main : main.slice(0, LIMIT);
+    var hidden = main.length - visible.length;
+    var html='<div class="wt-card"><div class="wt-head"><div class="t">'
+      +'<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 7v5l3 2"/></svg>仕事のやること</div>'
+      +'<button class="wt-scope" data-scope="'+(deadlineScope==='all'?'flagged':'all')+'">'+(deadlineScope==='all'?'すべて':'締切ありのみ')+'</button>'
+      +'<span class="cnt">'+main.length+'件</span>'
+      +'<button class="wt-x" id="wtPopClose" aria-label="閉じる">×</button></div><div class="wt-list">';
+    if(!main.length) html+='<div class="wt-empty">'+(deadlineScope==='flagged'?'締め切りを入れた仕事はありません（右上で全部表示）':'仕事のやることはありません')+'</div>';
+    var lastCat=null, CATN={over:'締切すぎ',today:'今日',up:'これから',none:'締切なし'};
+    visible.forEach(function(it){
+      if(it.cat!==lastCat){ html+='<div class="wt-sec s-'+it.cat+'">'+CATN[it.cat]+'</div>'; lastCat=it.cat; }
+      html+=rowHtml(it);
+    });
+    html+='</div>';
+    if(hidden>0) html+='<button class="wt-more" data-more="1">ほか '+hidden+' 件を表示</button>';
+    else if(wtExpanded && main.length>LIMIT) html+='<button class="wt-more" data-more="0">上位だけ表示に戻す</button>';
+    if(inv.length){
+      html+='<button class="wt-inv-btn" data-inv="1">📦 棚卸し '+inv.length+'件 <span>締切なしで1か月以上たったもの</span>'+(wtInvOpen?' ▴':' ▾')+'</button>';
+      if(wtInvOpen){ html+='<div class="wt-inv-note">日付を入れて戻すか、捨てるかを決めるだけでOK（ウィークリーレビューのときに）</div><div class="wt-list">'+inv.map(rowHtml).join('')+'</div>'; }
+    }
+    html+='</div>';
+    m.innerHTML=html;
+
+    var cb=m.querySelector('#wtPopClose'); if(cb) cb.onclick=function(e){ e.stopPropagation(); window.wtPopClose(); };
     [].forEach.call(m.querySelectorAll('.wt-row'), function(r){
       r.addEventListener('click', function(e){
-        if(e.target.closest('.wt-check')||e.target.closest('.wt-resched')) return;
-        var id=r.getAttribute('data-open');
+        if(e.target.closest('.wt-check')||e.target.closest('.wt-resched')||e.target.closest('.wt-toss')) return;
+        var id=r.getAttribute('data-open'); window.wtPopClose();
         if(typeof window.openModal==='function') window.openModal(id);
       });
     });
@@ -27992,13 +28011,33 @@
     [].forEach.call(m.querySelectorAll('.wt-resched'), function(b){
       b.addEventListener('click', function(e){ e.stopPropagation(); openResched(b.getAttribute('data-rc')); });
     });
+    [].forEach.call(m.querySelectorAll('.wt-toss'), function(b){
+      b.addEventListener('click', function(e){ e.stopPropagation();
+        var id=b.getAttribute('data-toss'), nm=b.getAttribute('data-name')||'このタスク';
+        if(!confirm('「'+nm+'」を捨てますか？（削除。すぐ下の「元に戻す」で戻せます）')) return;
+        if(typeof window.deleteTaskById==='function') window.deleteTaskById(id);
+        setTimeout(render, 30);
+      });
+    });
     var more=m.querySelector('.wt-more');
-    if(more){ more.addEventListener('click', function(){ wtExpanded=(more.getAttribute('data-more')==='1'); render(); }); }
+    if(more){ more.addEventListener('click', function(e){ e.stopPropagation(); wtExpanded=(more.getAttribute('data-more')==='1'); render(); }); }
+    var invb=m.querySelector('.wt-inv-btn');
+    if(invb){ invb.addEventListener('click', function(e){ e.stopPropagation(); wtInvOpen=!wtInvOpen; render(); }); }
     var scopeBtn=m.querySelector('.wt-scope');
     if(scopeBtn){ scopeBtn.addEventListener('click', function(e){ e.stopPropagation(); setScope(scopeBtn.getAttribute('data-scope')); }); }
-
-    maybeNotify(risks);
   }
+
+  // 「あとでやる」の「仕事」ボタンから、ボタンの位置にふわっと出すポップアップ
+  window.wtPopOpen=function(btn){
+    var ov=document.getElementById('wtPop'); if(!ov) return;
+    wtExpanded=false; wtInvOpen=false;
+    var r=(btn&&btn.getBoundingClientRect)?btn.getBoundingClientRect():null, H=window.innerHeight;
+    var card=ov.querySelector('.wt-pop-card');
+    if(r){ card.style.bottom=Math.round(H-r.top+8)+'px'; card.style.maxHeight=Math.round(r.top-70)+'px'; card.style.transformOrigin=Math.round(r.left+r.width/2-10)+'px 100%'; }
+    ov.classList.add('open');
+    render();
+  };
+  window.wtPopClose=function(){ var ov=document.getElementById('wtPop'); if(ov) ov.classList.remove('open'); };
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
   // 取り消しトースト
@@ -28023,16 +28062,20 @@
   function openResched(id){
     rcId=id; var tasks=loadTasks(); var t=tasks.find(function(x){return x.id===id;});
     $('wtRcTitle').textContent=(t?(t.name||'(無題)'):'')+' の締め切り';
-    var man=$('wtRcMan'); var meta=loadMeta(); var cur=meta[id]&&meta[id].deadline?parseISO(meta[id].deadline):new Date();
-    if(cur) man.value=iso(cur);
+    var meta=loadMeta(), mm=meta[id]||{}, cur=(mm.due||'');
+    $('wtRcDate').value = cur ? cur.slice(0,10) : ymdOf(new Date());
+    $('wtRcTime').value = cur.length>10 ? cur.slice(11,16) : '';
     $('wtResched').classList.add('open');
   }
-  function setDeadline(dt, opts){
-    if(!rcId) return; var meta=loadMeta(); meta[rcId]=meta[rcId]||{};
-    meta[rcId].deadline=iso(dt); meta[rcId].manual=true;
-    if(opts&&opts.clearFull) meta[rcId].full=null;
+  // 本当の締め切りを入れる。dueStr は 'YYYY-MM-DD'（その日中）か 'YYYY-MM-DDTHH:MM'。null で「締め切りなし」
+  function setDeadline(dueStr){
+    if(!rcId) return; var meta=loadMeta(); var m=meta[rcId]=meta[rcId]||{}; m.v2=true;
+    if(dueStr){ m.due=dueStr; m.noDue=false; m.legacyAuto=false; }
+    else { delete m.due; m.noDue=true; }
     saveMeta(meta);
-    try{ if(typeof window.workTaskSetDate==='function') window.workTaskSetDate(rcId, iso(dt).slice(0,10), null); }catch(e){} $('wtResched').classList.remove('open'); render();
+    // 締め切りの日をスケジュールの実行日にも入れる（その日の予定として見えるように）
+    try{ if(dueStr && typeof window.workTaskSetDate==='function') window.workTaskSetDate(rcId, dueStr.slice(0,10), null); }catch(e){}
+    $('wtResched').classList.remove('open'); render();
   }
   function bindResched(){
     $('wtRcClose').onclick=function(){ $('wtResched').classList.remove('open'); };
@@ -28040,28 +28083,31 @@
     [].forEach.call($('wtResched').querySelectorAll('[data-rc]'), function(b){
       b.addEventListener('click', function(){
         var k=b.getAttribute('data-rc'); var now=new Date();
-        if(k==='today'){ setDeadline(atHour(isBiz(now)?now:nextBizDay(now),16,0)); }
-        else if(k==='tmr'){ setDeadline(atHour(nextBizDay(now),16,0)); }
-        else if(k==='d2'){ setDeadline(atHour(addBizDays(now,2),16,0)); }
-        else if(k==='week'){ setDeadline(atHour(nextMonday(now),10,0)); }
-        else if(k==='man'){ var v=parseISO($('wtRcMan').value); if(v) setDeadline(v); }
+        if(k==='today'){ setDeadline(ymdOf(now)); }
+        else if(k==='am'){ setDeadline(ymdOf(now)+'T12:00'); }
+        else if(k==='tmr'){ var t2=new Date(now); t2.setDate(t2.getDate()+1); setDeadline(ymdOf(t2)); }
+        else if(k==='fri'){ var f=new Date(now); while(f.getDay()!==5){ f.setDate(f.getDate()+1); } setDeadline(ymdOf(f)); }
+        else if(k==='week'){ setDeadline(ymdOf(nextMonday(now))); }
+        else if(k==='man'){ var dv=$('wtRcDate').value, tv=$('wtRcTime').value; if(dv) setDeadline(tv ? dv+'T'+tv : dv); }
+        else if(k==='none'){ setDeadline(null); }
       });
     });
   }
 
   var timer=null, rafT=null;
-  function routineVisible(){ var rs=document.getElementById('routineScreen'); return rs && rs.offsetParent!==null; }
-  function scheduleRender(){ if(rafT) return; rafT=setTimeout(function(){ rafT=null; if(routineVisible()) render(); }, 120); }
-  function startTimer(){ clearInterval(timer); timer=setInterval(function(){ if(routineVisible()) render(); }, 60000); }
+  function popOpen(){ var ov=document.getElementById('wtPop'); return !!(ov && ov.classList.contains('open')); }
+  function scheduleRender(){ if(rafT) return; rafT=setTimeout(function(){ rafT=null; if(popOpen()) render(); else updateWorkBtn(); }, 150); }
+  function startTimer(){ clearInterval(timer); timer=setInterval(function(){ if(popOpen()) render(); else updateWorkBtn(); }, 60000); }
 
   function init(){
-    if(!document.getElementById('routineScreen')) { return; }
+    if(!document.getElementById('wtPop')) { return; }
     bindResched();
     render();
     startTimer();
     window.addEventListener('tasks:changed', scheduleRender);
-    document.addEventListener('click', scheduleRender, true);
     window.wtRefresh=render;
+    // 以前の置き場所（日課画面の一番上）に残った枠を消す
+    try{ var old=document.getElementById('wtPin'); if(old) old.remove(); }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
