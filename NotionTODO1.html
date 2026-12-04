@@ -16904,6 +16904,7 @@
       if (typeof window.attLeaveOn !== 'function') return null;
       const k = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
       const v = window.attLeaveOn(k);
+      if (v && window.leaveHasGcEvent && window.leaveHasGcEvent(k)) return null;   // Google の「仕事」カレンダーに入っていれば、そちらの予定で表示される
       return v === 'full' ? '有給' : v === 'am' ? '午前休（有給）' : v === 'pm' ? '午後休（有給）' : (v ? '休み' : null);
     } catch (e) { return null; }
   }
@@ -20733,6 +20734,7 @@
       }
       gcalRenderCalList();
       if (typeof gcalUpdateWriteUI === 'function') gcalUpdateWriteUI();
+      try { window.syncLeaveToGcal(); } catch(e) {}   // 有給を「仕事」カレンダーへ（未反映の分）
     } catch(e) { console.error('gcalFetchCalendars', e); }
   }
 
@@ -21433,6 +21435,62 @@
     }
     return r.json();
   }
+  // ===== 有給を Google カレンダーの「仕事」カレンダーに自動で入れる（2026-12-04） =====
+  //  勤怠で有給（全休・午前休・午後休）を記録すると、「仕事」を名前に含む書き込み可能なカレンダーに
+  //  終日の予定「🏖 有給」などを作る。有給を消したら予定も消す。作った予定は attLeaveGc に覚えておく
+  //  （{ 'YYYY-MM-DD': { id, cal, kind } }）。Google 未接続のときは、次に接続したときにまとめて反映する。
+  //  通知は出さない（reminders 空）。前月1日より前の古い記録は対象外（大量に作らないため）。
+  const ATT_LEAVE_GC_KEY = 'attLeaveGc';
+  let _leaveGcBusy = false, _leaveGcTimer = null;
+  function _leaveGcMap() { try { return JSON.parse(localStorage.getItem(ATT_LEAVE_GC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function _leaveGcSave(m) { try { localStorage.setItem(ATT_LEAVE_GC_KEY, JSON.stringify(m)); } catch (e) {} }
+  function _leaveTitle(kind) { return kind === 'full' ? '🏖 有給' : kind === 'am' ? '🏖 午前休（有給）' : kind === 'pm' ? '🏖 午後休（有給）' : '🏖 休み'; }
+  function _leaveWorkCal() {
+    return (gcalCalendars || []).find(c => (c.accessRole === 'owner' || c.accessRole === 'writer') && /仕事|work/i.test(c.name || '')) || null;
+  }
+  async function _syncLeaveToGcalNow() {   // ※ window.syncLeaveToGcal（少し待ってから呼ぶ版）と名前を分ける（同名だと上書きされる）
+    if (_leaveGcBusy || typeof gcalAccessToken === 'undefined' || !gcalAccessToken) return;
+    _leaveGcBusy = true;
+    try {
+      if (!gcalCalendars.length) await gcalFetchCalendars();
+      const cal = _leaveWorkCal(); if (!cal) return;
+      let R = {}; try { R = JSON.parse(localStorage.getItem('attendanceRecords') || '{}') || {}; } catch (e) {}
+      const from = new Date(); from.setDate(1); from.setMonth(from.getMonth() - 1);
+      const fromK = ymd(from);
+      const want = {};
+      Object.keys(R).forEach(k => { const lv = R[k] && R[k].leave; if (lv && lv !== 'none' && k >= fromK) want[k] = lv; });
+      const m = _leaveGcMap(); let n = 0, changed = false;
+      for (const k of Object.keys(want).sort()) {
+        if (n >= 30) break;
+        const cur = m[k];
+        if (cur && cur.kind === want[k]) continue;
+        try {
+          if (cur && cur.id) { await gcalApiPatch(cur.cal, cur.id, { summary: _leaveTitle(want[k]) }); m[k] = Object.assign({}, cur, { kind: want[k] }); }
+          else {
+            const d2 = new Date(k + 'T00:00:00'); d2.setDate(d2.getDate() + 1);
+            const ev = await gcalApiInsert(cal.id, { summary: _leaveTitle(want[k]), start: { date: k }, end: { date: ymd(d2) },
+              description: '勤怠で記録した有給（NotionTODO が自動で作成）', transparency: 'transparent', reminders: { useDefault: false, overrides: [] } });
+            if (ev && ev.id) m[k] = { id: ev.id, cal: cal.id, kind: want[k] };
+          }
+          n++; changed = true; _leaveGcSave(m);
+        } catch (e) { try { dbg('有給のGoogle反映に失敗', k, e && e.message); } catch (_) {} if (/認証/.test(e && e.message || '')) break; }
+      }
+      for (const k of Object.keys(m)) {
+        if (want[k]) continue;
+        if (k < fromK) { delete m[k]; changed = true; continue; }   // 古い分は覚えておくのをやめるだけ
+        try { await gcalApiDelete(m[k].cal, m[k].id); delete m[k]; changed = true; _leaveGcSave(m); }
+        catch (e) { if (/認証/.test(e && e.message || '')) break; }
+      }
+      if (changed) {
+        _leaveGcSave(m);
+        try { if (typeof gcalFetchEvents === 'function') await gcalFetchEvents(new Date(currentDate)); } catch (e) {}
+        try { renderTimeline(); } catch (e) {}
+      }
+    } finally { _leaveGcBusy = false; }
+  }
+  window.syncLeaveToGcal = function () { clearTimeout(_leaveGcTimer); _leaveGcTimer = setTimeout(() => { _syncLeaveToGcalNow().catch(() => {}); }, 800); };
+  window.leaveHasGcEvent = function (k) { const e = _leaveGcMap()[k]; return !!(e && e.id); };
+
   async function gcalApiDelete(calId, eventId) {
     const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}`, {
       method: 'DELETE',
@@ -25973,6 +26031,7 @@
   function loadRec(){ try{ var o=JSON.parse(localStorage.getItem(AT_KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
   function saveRec(r){ try{ localStorage.setItem(AT_KEY, JSON.stringify(r)); }catch(e){}
     // 有給をスケジュール（日・週・月）にも出しているので、保存したら描き直す（2026-12-04）
+    try{ if(window.syncLeaveToGcal) window.syncLeaveToGcal(); }catch(e){}   // 有給を Google の「仕事」カレンダーへ
     try{ clearTimeout(window._attRedrawT); window._attRedrawT=setTimeout(function(){ try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof applySchedView==='function') applySchedView(); }catch(e){} }, 50); }catch(e){}
   }
   // その日の有給（'full'=全休 / 'am'=午前休 / 'pm'=午後休 / なし=null）。スケジュール側の表示用
