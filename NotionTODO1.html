@@ -5786,7 +5786,8 @@
     });
     const gcalAlldayEvs = (gcalEvents[dayStr + '_allday'] || [])
       .filter(ev => gcalCalendarPrefs[ev._calendarId] !== false);
-    if (alldayLocalTasks.length > 0 || gcalAlldayEvs.length > 0) {
+    const _leaveLbl = attLeaveLabel(new Date(dayStr));   // 有給（勤怠で記録）
+    if (alldayLocalTasks.length > 0 || gcalAlldayEvs.length > 0 || _leaveLbl) {
       const alldayArea = document.createElement('div');
       alldayArea.className = 'allday-area';
       // 「終日」ラベルをチップの前に横並びで表示
@@ -5794,6 +5795,17 @@
       labelChip.className = 'allday-label';
       labelChip.innerHTML = '<svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg> 終日';
       alldayArea.appendChild(labelChip);
+      if (_leaveLbl) {
+        // 有給：仕事の色で表示。押すと勤怠画面
+        const _so = SHURUI_OPTIONS.find(o => o.value === '仕事');
+        const item = document.createElement('div');
+        item.className = 'allday-item allday-leave';
+        item.innerHTML = `<span class="allday-bar" style="background:#d2445c;"></span>`
+          + `<span class="allday-title" style="color:#2a2730;">🏖 ${_leaveLbl}</span>`
+          + (_so ? `<span class="allday-cal-badge" style="background:${_so.bg};color:${_so.color};">${_so.label}</span>` : '');
+        item.addEventListener('click', () => { try { navAttTap(); } catch (e) {} });
+        alldayArea.appendChild(item);
+      }
       gcalAlldayEvs.forEach(ev => {
         if (!ev.title || !ev.title.trim()) return;
         const color = (typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4');
@@ -16886,6 +16898,15 @@
   }
 
   // 指定日の予定（タスク＋習慣＋取得済みGoogleイベント）※重複除去・グループ付与
+  // 勤怠で記録した有給を、スケジュールにも「仕事」の色で出す（表示だけ。タスクは作らない・Notion/Googleには書かない）（2026-12-04）
+  function attLeaveLabel(date){
+    try {
+      if (typeof window.attLeaveOn !== 'function') return null;
+      const k = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+      const v = window.attLeaveOn(k);
+      return v === 'full' ? '有給' : v === 'am' ? '午前休（有給）' : v === 'pm' ? '午後休（有給）' : (v ? '休み' : null);
+    } catch (e) { return null; }
+  }
   function scheduleItemsForDate(date, applyFilter){
     var ds = date.toDateString();
     var map = {}; var order = [];
@@ -16922,6 +16943,8 @@
         add({ name:e.title||'予定', grp:'event', time:'', done:false, ev:true, allday:true, color:((typeof gcalNameColor==='function' && gcalNameColor(e.calendarName)) || e.color || '') });
       });
     } catch(e){}
+    // 有給（仕事の色・終日）
+    try { var _lv = attLeaveLabel(date); if (_lv) add({ name:'🏖 ' + _lv, grp:'task', time:'', done:false, ev:true, allday:true, color:'#d2445c' }); } catch(e){}
     var items = order.map(function(k){ return map[k]; });
     if (applyFilter){ var f = schedFilters(); items = items.filter(function(it){ return f[it.grp]; }); }
     // カテゴリ（グループ）ごとにまとめ、同グループ内は時刻順
@@ -25948,7 +25971,12 @@
     }catch(e){ return Object.assign({},DEF); } }
   function saveSet(s){ try{ localStorage.setItem(AT_SET, JSON.stringify(s)); }catch(e){} }
   function loadRec(){ try{ var o=JSON.parse(localStorage.getItem(AT_KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
-  function saveRec(r){ try{ localStorage.setItem(AT_KEY, JSON.stringify(r)); }catch(e){} }
+  function saveRec(r){ try{ localStorage.setItem(AT_KEY, JSON.stringify(r)); }catch(e){}
+    // 有給をスケジュール（日・週・月）にも出しているので、保存したら描き直す（2026-12-04）
+    try{ clearTimeout(window._attRedrawT); window._attRedrawT=setTimeout(function(){ try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof applySchedView==='function') applySchedView(); }catch(e){} }, 50); }catch(e){}
+  }
+  // その日の有給（'full'=全休 / 'am'=午前休 / 'pm'=午後休 / なし=null）。スケジュール側の表示用
+  window.attLeaveOn=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; return (rec && rec.leave && rec.leave!=='none') ? rec.leave : null; }catch(e){ return null; } };
 
   var S=loadSet(), R=loadRec();
   var todayKey=ymd(new Date());
