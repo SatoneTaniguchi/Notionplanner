@@ -26692,7 +26692,12 @@
     var keyChanged=(key!==_dirKey);
     _dirReq=required; _dirKey=key;
     if(keyChanged || !$('attDirRate').dataset.init){
-      var v=dirLoad()[key]||{};
+      var _all=dirLoad(), v=_all[key];
+      if(!v){
+        // その月がまだ未入力なら、前回入力した月の直接率（と端数の設定）をそのまま使う。変えたらその月の値として保存される（2026-12-04）
+        var _prev=Object.keys(_all).filter(function(k){ return k<key && _all[k] && String(_all[k].rate||'').trim()!==''; }).sort().pop();
+        v=_prev ? { rate:_all[_prev].rate, d1:_all[_prev].d1, ru:_all[_prev].ru, rm:_all[_prev].rm } : {};
+      }
       $('attDirRate').value=v.rate||''; $('attDirOtOn').checked=!!v.otOn; $('attDirOt').value=v.ot||''; $('attDirTot').value=v.tot||''; $('attDirDirH').value=v.dirh||''; $('attDirDec1').checked=!!v.d1; $('attDirRUnit').value=v.ru||'0'; $('attDirRMode').value=v.rm||'up';
       $('attDirRate').dataset.init='1';
     }
