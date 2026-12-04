@@ -2081,6 +2081,12 @@
   .rt-next { margin-top: 14px; font-size: 13px; color: #716b78; padding: 10px 12px; background: #fff; border-radius: 12px; }
   .rt-next b { color: #8b7cf6; }
   .rt-secsub { font-size: 11.5px; color: #bdb7c0; font-weight: 600; margin-left: 8px; }
+  /* 一覧の種類ごとの小さな枠（2026-12-04）：日課・定期の中をさらに 習慣／掃除／仕事… に分ける。枠の地は種類の淡い色 */
+  .rt-grp { border-radius: 18px; padding: 8px 8px 0; margin-bottom: 10px; background: var(--gbg, #f6f4f2); }
+  .rt-grph { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--gc, #716b78); padding: 2px 6px 8px; }
+  .rt-grph i { width: 7px; height: 7px; border-radius: 50%; background: var(--gc, #716b78); flex: none; }
+  .rt-grph span { font-weight: 700; opacity: .7; }
+  .rt-grp .rt-row { box-shadow: none; }
   .routine-view-toggle {
     display: flex; gap: 4px; background: #f4f1ff; border-radius: 13px;
     padding: 3px; margin-bottom: 8px;
@@ -14890,19 +14896,35 @@
     try { habits = getHabitTasks(false, ['習慣','掃除','美容']).filter(h => !h._endedAt); } catch(e){}
     try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
     const freq = t => { try { return routineFreqText(t) || ''; } catch(e){ return ''; } };
+    // 種類ごとの小さな枠にまとめる（順番は order の順、それ以外は後ろ、未設定は最後）
+    const grouped = (list, order, rowFn) => {
+      const by = {};
+      list.forEach(t => { const k = t['(B)種類'] || '未設定'; (by[k] = by[k] || []).push(t); });
+      const keys = Object.keys(by).sort((a, b) => {
+        const ia = order.indexOf(a), ib = order.indexOf(b);
+        if (a === '未設定') return 1; if (b === '未設定') return -1;
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'ja');
+      });
+      return keys.map(k => {
+        const so = (typeof SHURUI_OPTIONS !== 'undefined') ? SHURUI_OPTIONS.find(o => o.value === k) : null;
+        const c = so ? so.color : (_RT_KC[k] || '#716b78'), bg = so ? so.bg : '#f6f4f2';
+        return '<div class="rt-grp" style="--gc:' + c + ';--gbg:' + bg + '"><div class="rt-grph"><i></i>' + esc(so && so.label || k) + '<span>' + by[k].length + '</span></div>'
+          + by[k].map(rowFn).join('') + '</div>';
+      }).join('');
+    };
     let html = '<div class="rt-sec" style="padding-top:4px">🍼 日課（' + habits.length + '）<span class="rt-secsub">習慣・掃除・美容／続けたいこと</span></div>';
-    html += habits.length ? habits.map(h => {
+    html += habits.length ? grouped(habits, ['習慣','掃除','美容'], h => {
       let eid = h.id; if (h._pseudo && h._pseudoMembers && h._pseudoMembers.length) eid = h._pseudoMembers[0].id;
       let st = 0; try { st = calcHabitStreak(h) || 0; } catch(e){}
       return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
-    }).join('') : '<div class="rep-empty">まだありません</div>';
+    }) : '<div class="rep-empty">まだありません</div>';
     html += '<div class="rt-sec">🎠 定期（' + reps.length + '）<span class="rt-secsub">決まった日に1回ずつ片づけること</span></div>';
-    html += reps.length ? reps.map(t => {
+    html += reps.length ? grouped(reps, ['仕事','雑務','勉強','習慣','掃除','美容'], t => {
       const tm = (t._repeatConfig||{}).time || '';
       return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(t)) + (tm && tm !== '00:00' ? '<br>' + esc(tm) : '') + '</span><span class="rt-chev">›</span></div>';
-    }).join('') : '<div class="rep-empty">まだありません</div>';
+    }) : '<div class="rep-empty">まだありません</div>';
     html += '<div class="rt-links"><button onclick="setRoutineView(\'subs\')">💳 サブスク</button></div>';
     return html;
   }
