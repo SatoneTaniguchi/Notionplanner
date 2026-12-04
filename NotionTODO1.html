@@ -2413,6 +2413,17 @@
 <style>#calPrevBtn,#calNextBtn,#repeatStartCalPrev,#repeatStartCalNext,#repeatEndCalPrev,#repeatEndCalNext,#attCalPrev,#attCalNext{min-width:48px;min-height:44px;padding:0 14px !important;font-size:24px !important;touch-action:manipulation;border-radius:12px !important;background:#f4f1f1 !important;}
 #calPrevBtn+#calNextBtn,#repeatStartCalPrev+#repeatStartCalNext,#repeatEndCalPrev+#repeatEndCalNext{margin-left:10px}
 .cvm-nav{gap:10px}</style>
+<style>/* 勤怠の時刻・日付入力（2026-12-04）：iPhone では input[type=time/date] が既定で幅を取り、2列の枠から右へはみ出して隣と重なっていた。
+   空欄だと高さも変わるので、高さも固定してラベルの位置をそろえる */
+#attOverlay input[type=time],#attOverlay input[type=date],#attEdit input[type=time],#attEdit input[type=date],#attRange input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
+#attOverlay input[type=time]::-webkit-date-and-time-value,#attOverlay input[type=date]::-webkit-date-and-time-value,#attEdit input[type=time]::-webkit-date-and-time-value,#attEdit input[type=date]::-webkit-date-and-time-value,#attRange input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0}
+#attCalcBox .att-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+#attCalcBox .att-calc-grid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:#716b78;white-space:nowrap}
+#attCalcBox .att-calc-grid input{display:block;width:100%;height:48px;min-width:0;box-sizing:border-box;font-size:18px;font-weight:700;padding:0 8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;text-align:center;font-family:inherit;color:#2a2730}
+.att-leaverow{gap:6px}
+#attAddDate,#attRange input[type=date]{width:160px;min-width:160px;height:40px;text-align:center}
+.att-leaverow .att-lchip{min-width:0;padding:8px 2px;white-space:nowrap}
+</style>
 <!-- Google予定の編集シートで日時入力が画面からはみ出さないように（2026-11） -->
 <style>input[type=datetime-local][id^=gcal]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:center;min-height:46px;overflow:hidden}input[type=datetime-local][id^=gcal]::-webkit-date-and-time-value{text-align:center;min-width:0}</style>
 
@@ -25654,7 +25665,7 @@
 .att-sess-row .mn{flex:none;font-weight:700;color:#2a2730}
 .att-sess-row.live{background:#eafaef;border-color:#c5efd3}
 .ed-sess{display:flex;align-items:center;gap:5px;margin-bottom:7px;flex-wrap:wrap}
-.ed-sess input[type=time]{border:1px solid #eee9ec;border-radius:8px;padding:6px 6px;font-size:13px;font-family:inherit;width:88px}
+.ed-sess input[type=time]{border:1px solid #eee9ec;border-radius:8px;padding:6px 4px;font-size:13px;font-family:inherit;width:92px;height:34px;text-align:center}
 .ed-sess input.loc{border:1px solid #eee9ec;border-radius:8px;padding:6px 8px;font-size:13px;font-family:inherit;flex:1;min-width:80px}
 .ed-sess .del{border:none;background:#ffecef;color:#f0647a;width:30px;height:30px;border-radius:8px;font-size:15px;cursor:pointer;flex:none}
 .ed-sess .ar{color:#bdb7c0;font-size:12px}
@@ -25809,13 +25820,11 @@
       <div style="margin-top:6px"><button class="att-sbtn" id="attRangeBtn" style="width:100%">📅 期間でまとめて有給・会社の休みを入力</button></div>
       <div style="margin-top:6px"><button class="att-sbtn" id="attCalcBtn" style="width:100%" onclick="attCalcToggle()">🧮 退勤時刻を計算（記録はしません）</button></div>
       <div id="attCalcBox" style="display:none;margin-top:8px;padding:12px;border-radius:14px;background:#f8f6f5;">
-        <div style="display:flex;gap:10px;align-items:flex-end;">
-          <label style="flex:1;font-size:12px;color:#716b78;">開始時刻<br><input id="attCalcStart" type="time" oninput="attCalcRun()" style="width:100%;box-sizing:border-box;font-size:18px;font-weight:700;padding:8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;"></label>
-          <label style="flex:1;font-size:12px;color:#716b78;">働く時間（例 8:45）<br><input id="attCalcDur" type="text" inputmode="numeric" placeholder="8:45" oninput="attCalcRun()" style="width:100%;box-sizing:border-box;font-size:18px;font-weight:700;padding:8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;"></label>
-        </div>
-        <div style="display:flex;gap:10px;align-items:flex-end;margin-top:8px;">
-          <label style="flex:1;font-size:12px;color:#716b78;">中断する時刻（任意）<br><input id="attCalcPause" type="time" oninput="attCalcRun()" style="width:100%;box-sizing:border-box;font-size:18px;font-weight:700;padding:8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;"></label>
-          <label style="flex:1;font-size:12px;color:#716b78;">終わりたい時刻（任意）<br><input id="attCalcWant" type="time" oninput="attCalcRun()" style="width:100%;box-sizing:border-box;font-size:18px;font-weight:700;padding:8px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;"></label>
+        <div class="att-calc-grid">
+          <label>開始時刻<input id="attCalcStart" type="time" oninput="attCalcRun()"></label>
+          <label>働く時間（例 8:45）<input id="attCalcDur" type="text" inputmode="numeric" placeholder="8:45" oninput="attCalcRun()"></label>
+          <label>中断する時刻（任意）<input id="attCalcPause" type="time" oninput="attCalcRun()"></label>
+          <label>終わりたい時刻（任意）<input id="attCalcWant" type="time" oninput="attCalcRun()"></label>
         </div>
         <div style="font-size:11px;color:#bdb7c0;margin-top:4px;">中断と終わりたい時刻を入れると「何時に再開すれば足りるか」を出します</div>
         <div id="attCalcRes" style="margin-top:10px;font-size:14px;color:#2a2730;line-height:1.6;">開始時刻と働く時間を入れてください</div>
@@ -25860,7 +25869,7 @@
           単位で
           <select id="attDirRMode" onchange="attDirChange()" style="font-size:14px;padding:6px;border:1px solid #ebe6ff;border-radius:8px;background:#fff;"><option value="up">切上げ</option><option value="round">四捨五入</option><option value="down">切捨て</option></select>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#2a2730;"><input id="attDirDec1" type="checkbox" onchange="attDirChange()" style="width:20px;height:20px;"> 小数第1位（時間）で計算する <span style="font-size:11px;color:#bdb7c0">四捨五入・直接＋間接＝総出勤で合います</span></label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#2a2730;"><input id="attDirDec1" type="checkbox" onchange="attDirChange()" style="width:20px;height:20px;flex:none"> <span style="line-height:1.35">小数第1位（時間）で計算する<span style="display:block;font-size:11px;color:#bdb7c0">四捨五入・直接＋間接＝総出勤で合います</span></span></label>
         <div id="attDirRes" style="margin-top:10px;font-size:14px;color:#2a2730;line-height:1.7;"></div>
         <div style="font-size:11px;color:#bdb7c0;margin-top:4px;">直接率 ＝ 直接工数 ÷ 総出勤時間。総出勤時間は上の「必要(有給除く)」（土日祝・有給を除いた定時分）に、残業を加えた時間です。</div>
       </div>
@@ -26343,7 +26352,7 @@
     }
     var end=projectFinish(sm, dm);
     var brk=(end-sm)-dm;
-    res.innerHTML='🏁 <b style="font-size:22px">'+fmtClock(end)+'</b> に退勤（打刻）すればOK'
+    res.innerHTML='<b style="font-size:22px">'+fmtClock(end)+'</b> に退勤（打刻）すればOK'
       +'<br><span style="font-size:12px;color:#9a94a0">'+fmtClock(sm)+' 開始 → 働く '+fmtDur(dm)+' ＋ 休憩など '+fmtDur(brk)+'（今の休憩設定で計算）</span>';
   };
 
@@ -26422,7 +26431,7 @@
     var opts=[['none','なし',''],['full','全休','+'+fmtDur(leaveCredit('full'))],['am','午前','+'+fmtDur(leaveCredit('am'))],['pm','午後','+'+fmtDur(leaveCredit('pm'))]];
     var _tdD=fromYmd(todayKey);
     var cl=isCoOff(_tdD,rec)?'holi':(rec.leave||'none');
-    opts.push(['holi','会社休み','所定から除外']);   // 会社の休み（年末年始・夏季休暇など。有給は使わない）2026-12-04
+    opts.push(['holi','会社休み','勤務外']);   // 会社の休み（年末年始・夏季休暇など。有給は使わない）2026-12-04
     opts.forEach(function(o){
       var b=document.createElement('button'); b.className='att-lchip'+(cl===o[0]?' on':'');
       b.innerHTML=o[1]+(o[2]?'<span class="sm">'+o[2]+'</span>':'<span class="sm">&nbsp;</span>');
@@ -26764,10 +26773,10 @@
         if(restDays>0) s += '、明日からの'+restDays+'日も1日 約 <b>'+fmtDur(perDay)+'</b>ペース（今日を含めて'+(restDays+1)+'日）';
         s += '。';
         try{
-          if(todayRemain<=0){ s += '<br>🏁 <b>今日はもう退勤してOK</b>（今日の目安は達成済み）'; }
+          if(todayRemain<=0){ s += '<br><b>今日はもう退勤してOK</b>（今日の目安は達成済み）'; }
           else {
             var _f=projectFinish(nowMM, todayRemain);
-            if(_f<parseHM(S.nS) && _f<1440) s += '<br>🏁 <b>'+fmtClock(_f)+'</b> に退勤すれば、今日の目安は達成（休憩込み）';
+            if(_f<parseHM(S.nS) && _f<1440) s += '<br><b>'+fmtClock(_f)+'</b> に退勤すれば、今日の目安は達成（休憩込み）';
           }
         }catch(e){}
       } else {
