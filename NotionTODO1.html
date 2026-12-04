@@ -25963,12 +25963,13 @@
     <div id="edLocChips" class="att-locrow" style="gap:5px;margin-bottom:12px"></div>
     <div class="att-set-row"><label>実働を直接入力 <span style="color:#bdb7c0;font-size:11px">打刻なしでOK</span></label><input type="text" id="edWork" placeholder="例: 7.5h / 7:30" style="width:110px"></div>
     <div class="att-sub" style="margin:-4px 0 8px">※ 直接入力すると、その値がそのまま実働になります（セッションより優先）。</div>
-    <div class="att-set-row"><label>有給</label>
+    <div class="att-set-row"><label>有給・休み</label>
       <select id="edLeave" style="border:1px solid #eee9ec;border-radius:9px;padding:7px 8px;font-size:14px;font-family:inherit">
-        <option value="none">なし</option><option value="full">全休</option><option value="am">午前</option><option value="pm">午後</option>
+        <option value="none">なし</option><option value="full">全休（有給）</option><option value="am">午前（有給）</option><option value="pm">午後（有給）</option><option value="holi">会社休み（勤務時間に入れない）</option>
       </select>
     </div>
-    <div class="att-set-row"><label>会社の休み（所定労働日から除外）</label><span class="att-switch"><input type="checkbox" id="edHoli"><span class="tk"></span></span></div>
+    <!-- 会社の休みは上の選択肢に統合（2026-12-04）。データは従来どおり rec.holiday、このスイッチは隠して中身の受け渡しにだけ使う -->
+    <div class="att-set-row" style="display:none"><label>会社の休み（所定労働日から除外）</label><span class="att-switch"><input type="checkbox" id="edHoli"><span class="tk"></span></span></div>
     <div class="att-today-total" id="edTotal" style="margin:6px 0 12px"></div>
     <div class="att-btnline">
       <button class="att-sbtn pri" id="edSave" style="flex:1">保存</button>
@@ -26227,10 +26228,14 @@
   try { window.jpHolidayName = jpHolidayName; } catch(e){}
   function isJpHoliday(d){ return !!jpHolidayName(d); }
   // その日が「所定労働日」か（＝必要時間の対象日か）。土日・祝日・ユーザー指定休日は除外。
+  // 年末年始（12/30〜1/3）は毎年、会社の休み扱い（2026-12-04）。その日に「なし」を選ぶと rec.workday で勤務日に戻せる
+  function isCoHoliday(d){ var m=d.getMonth(), dd=d.getDate(); return (m===11&&dd>=30)||(m===0&&dd<=3); }
+  function isCoOff(d, rec){ return !!((rec&&rec.holiday) || (isCoHoliday(d) && !(rec&&rec.workday))); }
   function isScheduled(d){
     var key=ymd(d), rec=R[key];
     if(rec && rec.holiday) return false;           // ユーザーが休日指定
     if(rec && rec.workday) return true;            // ユーザーが勤務日指定（土日祝でも）
+    if(isCoHoliday(d)) return false;               // 年末年始（12/30〜1/3）は会社の休み
     var we=(d.getDay()===0||d.getDay()===6);
     if(S.weekend && we) return false;
     if(S.jphol && isJpHoliday(d)) return false;
@@ -26415,15 +26420,19 @@
     // 有給
     var lr=$('attLeaveRow'); lr.innerHTML='';
     var opts=[['none','なし',''],['full','全休','+'+fmtDur(leaveCredit('full'))],['am','午前','+'+fmtDur(leaveCredit('am'))],['pm','午後','+'+fmtDur(leaveCredit('pm'))]];
-    var cl=rec.holiday?'holi':(rec.leave||'none');
+    var _tdD=fromYmd(todayKey);
+    var cl=isCoOff(_tdD,rec)?'holi':(rec.leave||'none');
     opts.push(['holi','会社休み','所定から除外']);   // 会社の休み（年末年始・夏季休暇など。有給は使わない）2026-12-04
     opts.forEach(function(o){
       var b=document.createElement('button'); b.className='att-lchip'+(cl===o[0]?' on':'');
       b.innerHTML=o[1]+(o[2]?'<span class="sm">'+o[2]+'</span>':'<span class="sm">&nbsp;</span>');
       b.onclick=function(){
         var rc=ensureToday();
-        if(o[0]==='holi'){ rc.holiday=!rc.holiday; if(rc.holiday) rc.leave='none'; }
-        else { rc.leave=o[0]; rc.holiday=false; }
+        var co=isCoHoliday(_tdD);
+        if(o[0]==='holi'){
+          if(isCoOff(_tdD,rc)){ rc.holiday=false; if(co) rc.workday=true; }   // 年末年始を勤務日に戻す
+          else { rc.holiday=!co; if(co) delete rc.workday; rc.leave='none'; }
+        } else { rc.leave=o[0]; rc.holiday=false; if(co) rc.workday=true; }
         saveRec(R); render();
       };
       lr.appendChild(b);
@@ -26864,14 +26873,14 @@
       }
       var cell=document.createElement('div'); cell.className='att-cal-cell';
       var wd=d.getDay(); if(wd===0) cell.classList.add('sun'); if(wd===6) cell.classList.add('sat');
-      var hn=jpHolidayName(d); if((S.jphol&&hn)||(rec&&rec.holiday)) cell.classList.add('holi');
+      var hn=jpHolidayName(d); if((S.jphol&&hn)||isCoOff(d,rec)) cell.classList.add('holi');
       if(key===tk) cell.classList.add('today');
       var cv='';
       if(rec){
         if(rec.leave&&rec.leave!=='none'){ var lm={full:'有',am:'午前',pm:'午後'}; cv='<div class="cv lv">'+lm[rec.leave]+'</div>'; }
         else { var mins=(key===tk)?liveTodayMinutes(rec):dayMinutes(rec); if(mins>0) cv='<div class="cv h">'+fmtDur(mins)+'</div>'; }
       }
-      if(!cv && ((S.jphol&&hn)||(rec&&rec.holiday)||(S.weekend&&(wd===0||wd===6)))) cv='<div class="cv off">休</div>';
+      if(!cv && ((S.jphol&&hn)||isCoOff(d,rec)||(S.weekend&&(wd===0||wd===6)))) cv='<div class="cv off">休</div>';
       var locHtml='';
       if(rec&&rec.loc){
         var lt=rec.locType||((rec.loc==='在宅'||rec.loc==='自宅')?'home':'office');
@@ -27338,7 +27347,7 @@
     ['在宅'].concat(_lsp.main).forEach(function(p){ lc.appendChild(_mkL(p)); });
     officesMoreChip(lc, _lsp.more, _mkL, 'padding:5px 10px;font-size:12px');
     $('edWork').value=(rec.manualWork!=null&&rec.manualWork!=='')?fmtDur(num(rec.manualWork)):'';
-    $('edLeave').value=rec.leave||'none'; $('edHoli').checked=!!rec.holiday;
+    $('edLeave').value=isCoOff(d,rec)?'holi':(rec.leave||'none'); $('edHoli').checked=!!rec.holiday;
     updateEdTotal();
     $('attEdit').classList.add('open');
   }
@@ -27350,11 +27359,14 @@
     // 出勤場所：専用欄を優先。時刻が空の行に書かれた場所も捨てずに拾う
     var locOnly=($('edLoc')?$('edLoc').value:'').trim();
     if(!locOnly){ edSess.forEach(function(s){ if(!locOnly && !s.in && !s.out && (s.loc||'').trim()) locOnly=(s.loc||'').trim(); }); }
-    return { sessions:sessions, loc:locOnly, manualWork:(wv==null?'':wv), leave:$('edLeave').value, holiday:$('edHoli').checked };
+    return { sessions:sessions, loc:locOnly, manualWork:(wv==null?'':wv), leave:($('edLeave').value==='holi'?'none':$('edLeave').value), holiday:($('edLeave').value==='holi' && !isCoHoliday(fromYmd(editKey))),
+      // 年末年始（12/30〜1/3）は何もしなくても休み。「会社休み」以外を選んだら勤務日として扱う
+      workday:(isCoHoliday(fromYmd(editKey)) ? ($('edLeave').value!=='holi') : undefined) };
   }
   // 編集内容から日の記録を組み立てる（場所のメモ locNote を消さずに残す）
   function buildEditedRec(t, old){
     var rec={ sessions:t.sessions, manualWork:t.manualWork, leave:t.leave, holiday:t.holiday };
+    if(t.workday!==undefined){ if(t.workday) rec.workday=true; } else if(old && old.workday) rec.workday=true;
     var last=t.sessions.length?t.sessions[t.sessions.length-1]:null;
     if(last){ rec.loc=last.loc; rec.locType=last.locType; }   // 表示用ミラー
     if(t.loc){
@@ -27380,7 +27392,7 @@
     $('attEdit').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
     $('edSave').onclick=function(){
       var t=readEdit();
-      var empty = !t.sessions.length && !t.loc && (t.manualWork==='') && (t.leave==='none') && !t.holiday;
+      var empty = !t.sessions.length && !t.loc && (t.manualWork==='') && (t.leave==='none') && !t.holiday && !t.workday;
       if(empty){ delete R[editKey]; }
       else { R[editKey]=buildEditedRec(t, R[editKey]); }
       saveRec(R); $('attEdit').classList.remove('open'); render(); toast('保存しました'); check20Heavy();
