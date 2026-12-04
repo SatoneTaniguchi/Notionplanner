@@ -23093,6 +23093,9 @@
       var btn = function(label, act, sub){ return '<button class="wxd-b" data-act="' + esc(act) + '">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
       var h = btn('✨ おまかせ', 'auto', '出社先の記録・乗換案内の移動・よく行く出社先から自動で');
       offices.forEach(function(n){ h += btn('🏢 ' + esc(n), 'o:' + n); });
+      var more = (hint && hint.more) || [];   // 帰省などでたまに使う出社先は畳む（押したときだけ出す）
+      if (more.length) h += '<button class="wxd-b" data-act="more" style="padding:8px;font-size:13px;color:#9a94a0;background:none;border:1px dashed #e4dfe6">ほか ' + more.length + '件（帰省など）▾</button>'
+        + '<div id="wxdMore" style="display:none">' + more.map(function(n){ return btn('🏢 ' + esc(n), 'o:' + n); }).join('') + '</div>';
       h += btn('🔎 場所を入力', 'input', '駅名・地名（例：渋谷、横浜）');
       h += btn('📡 現在地で取り直す', 'geo', '位置情報の確認が出ます');
       var ov = document.createElement('div'); ov.id = 'wxDestSheet';
@@ -23104,6 +23107,7 @@
         var b = ev.target.closest('[data-act]'); if (!b) { if (ev.target.classList.contains('wxd-bg')) ov.remove(); return; }
         var a = b.getAttribute('data-act');
         if (a === 'close') { ov.remove(); return; }
+        if (a === 'more') { var mm = ov.querySelector('#wxdMore'); if (mm) mm.style.display = ''; b.remove(); return; }
         if (a === 'auto') { setPick(null); go(); return; }
         if (a === 'geo') { setPick({ geo: true }); go(); return; }
         if (a === 'input') { var nm = window.prompt('どこの天気？（駅名・地名）', ''); if (!nm || !nm.trim()) return; setPick({ name: nm.trim(), icon: '🚃' }); go(); return; }
@@ -26052,6 +26056,25 @@
   function officeAdd(nm){ var a=officesExtra(); if(a.indexOf(nm)<0 && OFFICES_BASE.indexOf(nm)<0){ a.push(nm); try{ localStorage.setItem('attOfficesExtra', JSON.stringify(a)); }catch(e){} } officesRefresh(); }
   function officeRemove(nm){ var a=officesExtra().filter(function(x){ return x!==nm; }); try{ localStorage.setItem('attOfficesExtra', JSON.stringify(a)); }catch(e){} officesRefresh(); }
   officesRefresh();
+  // ---- 川崎・中原・蒲田（いつもの出社先）以外は帰省などでたまに使うだけなので、ふだんは畳んでおく（2026-12-04） ----
+  //  一覧には「ほか N件（帰省など）▾」の小さなボタンだけを出し、押したときだけその場で広げる。
+  //  開いた状態は覚えない（次に開いたときはまた畳まれている）。今その場所が選ばれている場合だけは最初から出す。
+  function isBaseOffice(n){ return OFFICES_BASE.indexOf(n)>=0; }
+  function officesSplit(keep){
+    var main=[], more=[];
+    OFFICES.forEach(function(n){ (isBaseOffice(n)||(keep&&keep.indexOf(n)>=0)?main:more).push(n); });
+    return { main:main, more:more };
+  }
+  // host の末尾（before があればその前）に「ほか N件」ボタンを置く。押すとそこに mk(名前) で作ったボタンを並べる
+  function officesMoreChip(host, more, mk, css, before){
+    if(!more.length) return null;
+    var b=document.createElement('button'); b.type='button'; b.className='att-locchip att-more';
+    b.textContent='ほか '+more.length+'件（帰省など）▾';
+    b.style.cssText=(css||'')+';border-style:dashed;color:#9a94a0;background:#fbfaf8';
+    b.onclick=function(ev){ if(ev) ev.stopPropagation(); more.forEach(function(n){ host.insertBefore(mk(n), b); }); b.remove(); };
+    if(before && before.parentNode===host) host.insertBefore(b, before); else host.appendChild(b);
+    return b;
+  }
   var officePickOpen=false;
   var attLocOnly=false;  // 「場所だけ記録」モード（打刻せず場所のみ記録）
   var calMonth=null;
@@ -26348,8 +26371,9 @@
     $('attOfficePick').style.display = (officePickOpen && !working) ? 'block' : 'none';
     try { var pl=document.getElementById('attOfficePickLabel'); if(pl) pl.textContent = attLocOnly ? '場所だけ記録（打刻はしません）：' : 'オフィスの場所を選んで出勤：'; } catch(e){}
     var oc=$('attOfficeChips'); oc.innerHTML='';
-    var chipList = (attLocOnly ? ['在宅'] : []).concat(OFFICES).concat(['自由記述']);
-    chipList.forEach(function(p){
+    var _osp=officesSplit();
+    var chipList = (attLocOnly ? ['在宅'] : []).concat(_osp.main).concat(['自由記述']);
+    var _mkOc=function(p){
       var b=document.createElement('button'); b.className='att-locchip'; b.textContent=p;
       b.onclick=function(){
         if(attLocOnly){
@@ -26361,8 +26385,10 @@
           pickOffice(p);
         }
       };
-      oc.appendChild(b);
-    });
+      return b;
+    };
+    chipList.forEach(function(p){ oc.appendChild(_mkOc(p)); });
+    officesMoreChip(oc, _osp.more, _mkOc, '', oc.lastChild);   // 「自由記述」の前に「ほか N件」
     // セッション一覧
     var sc=$('attSessions'); sc.innerHTML='';
     if(rec.locNote && rec.locNote.loc){
@@ -26925,14 +26951,16 @@
     h+='<div id="attGeoLast" class="att-sub" style="margin:-2px 0 6px">'+geoStatHtml()+'</div>';
     h+='<div class="att-set-row"><label>反応する範囲</label><select id="geoR" style="border:1px solid #eee9ec;border-radius:9px;padding:7px 8px;font-size:14px;background:#fff">'
       +[50,75,100,150,300,500].map(function(v){ return '<option value="'+v+'"'+(+g.r===v?' selected':'')+'>'+v+' m</option>'; }).join('')+'</select></div>';
-    OFFICES.forEach(function(nm){
+    var _gsp=officesSplit(); var _gRow=function(nm){
       var o=g.offices[nm];
-      h+='<div class="att-set-row" style="align-items:center"><label style="flex:1">'+nm
+      return '<div class="att-set-row" style="align-items:center"><label style="flex:1">'+nm
         +'<span style="display:block;font-size:11px;color:'+(o?'#3e8c76':'#9a94a0')+';font-weight:600">'+(o?'登録済み（誤差±'+(o.acc||'?')+'m）':'未登録')+'</span></label>'
         +'<button class="att-sbtn pri" style="padding:8px 10px" onclick="attGeoRegister(\''+nm+'\')">📍ここを登録</button>'
         +(o?'<button class="att-sbtn" style="padding:8px 10px;margin-left:6px;color:#f0647a;background:#ffecef" onclick="attGeoClear(\''+nm+'\')">削除</button>':'')
         +'</div>';
-    });
+    };
+    _gsp.main.forEach(function(nm){ h+=_gRow(nm); });
+    if(_gsp.more.length) h+='<details class="att-more-det"><summary style="font-size:12px;color:#9a94a0;padding:6px 0;cursor:pointer">ほか '+_gsp.more.length+'件（帰省など）</summary>'+_gsp.more.map(_gRow).join('')+'</details>';
     // 除外エリア（駅など）：出社先の近くにある、反応させたくない場所
     h+='<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #eee9ec"><div style="font-size:13px;font-weight:700">🚉 除外エリア（駅など）</div>'
       +'<div class="att-sub" style="margin:2px 0 6px">出社先の近くにある駅などを登録すると、そこでは反応しません。その場所に立って登録してください。</div>';
@@ -26983,11 +27011,24 @@
     var card=document.createElement('div');
     card.style.cssText='background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:460px;padding:16px 16px calc(22px + env(safe-area-inset-bottom,0px))';
     card.innerHTML='<div style="font-size:16px;font-weight:800;color:#2a2730">'+title+'</div><div style="font-size:12px;color:#9a94a0;margin:4px 0 12px;line-height:1.5">'+sub+'</div>';
-    items.forEach(function(it){
+    var _mk=function(it){
       var b=document.createElement('button'); b.type='button'; b.textContent=it.label;
       b.style.cssText='display:block;width:100%;margin-bottom:8px;padding:13px;border-radius:12px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;'+(it.pri?'background:#8b7cf6;color:#fff;border:none':'background:#f4f3fa;color:#2a2730;border:1px solid #ebe8f5');
       b.onclick=function(){ ov.remove(); it.fn(); };
-      card.appendChild(b);
+      return b;
+    };
+    var _more=items.filter(function(it){ return it.more; }), _mb=null;
+    items.forEach(function(it){
+      if(it.more){
+        if(!_mb){   // 帰省などでたまに使う出社先は、小さな「ほか N件」の行に畳む（押したときだけ広げる）
+          _mb=document.createElement('button'); _mb.type='button'; _mb.textContent='ほか '+_more.length+'件（帰省など）▾';
+          _mb.style.cssText='display:block;width:100%;margin:0 0 8px;padding:8px;border-radius:10px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;background:none;color:#9a94a0;border:1px dashed #e4dfe6';
+          var mb=_mb; mb.onclick=function(ev){ ev.stopPropagation(); _more.forEach(function(x){ card.insertBefore(_mk(x), mb); }); mb.remove(); };
+          card.appendChild(_mb);
+        }
+        return;
+      }
+      card.appendChild(_mk(it));
     });
     var c=document.createElement('button'); c.type='button'; c.textContent='キャンセル';
     c.style.cssText='display:block;width:100%;padding:11px;border:none;background:none;color:#9a94a0;font-size:14px;font-family:inherit';
@@ -27076,14 +27117,15 @@
       var home=(lt==='home'||nm==='在宅'||nm==='自宅'||(rec.leave&&rec.leave!=='none'));
       var cnt=officeUsage();
       var list=OFFICES.slice().sort(function(a,b){ return (cnt[b]||0)-(cnt[a]||0); });
-      return { today: home?'':nm, todayHome: !!home, top: list[0]||'', offices: list, geo: (geoLoad().offices||{}) };
+      var base=list.filter(isBaseOffice), more=list.filter(function(n){ return !isBaseOffice(n); });
+      return { today: home?'':nm, todayHome: !!home, top: base[0]||list[0]||'', offices: base, more: more, geo: (geoLoad().offices||{}) };
     }catch(e){ return null; }
   };
   window.attQuickLocation=function(){
     var rec=R[ymd(new Date())]||{}; var cur=geoHasLocToday()?((rec.locNote&&rec.locNote.loc)||rec.loc||'記録済み'):'';
     var cnt=officeUsage();
     var list=OFFICES.slice().sort(function(a,b){ return (cnt[b]||0)-(cnt[a]||0); });
-    var items=list.map(function(nm,i){ return { label:'📍 '+nm+(nm===cur?'（今日の記録）':''), pri:i===0&&!cur, fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }; });
+    var items=list.map(function(nm,i){ return { more:!isBaseOffice(nm)&&nm!==cur, label:'📍 '+nm+(nm===cur?'（今日の記録）':''), pri:i===0&&!cur, fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }; });
     items.push({ label:'📡 現在地で判定する（位置情報の確認が出ます）', fn:function(){ attQuickLocationGeo(); } });
     locSheet(cur ? '出社先を変更' : 'どこに出社しましたか？', cur ? '今日は「'+cur+'」と記録されています。選ぶと上書きします。' : '選ぶだけで記録します（位置情報は使いません）。よく使う場所が上です。', items);
   };
@@ -27099,7 +27141,7 @@
           ? 'いまの場所は登録済みの出社先の範囲外です'+(d.bestD!=null?'（'+d.best+'まで約'+(d.bestD>=1000?(d.bestD/1000).toFixed(1)+'km':Math.round(d.bestD)+'m')+'）':'')+'。<br>新しい出社先なら登録すると、次回から自動で判定されます。'
           : '出社先がまだ登録されていません。いまの場所を出社先として登録できます。';
         var items=[{ label:'＋ ここを新しい出社先として登録して記録', pri:true, fn:function(){ geoAddOfficeHere(c, true); } }];
-        OFFICES.forEach(function(nm){ items.push({ label:'📍 '+nm+' として記録'+(d.best===nm?'（いちばん近い）':''), fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }); });
+        OFFICES.forEach(function(nm){ items.push({ more:!isBaseOffice(nm)&&d.best!==nm, label:'📍 '+nm+' として記録'+(d.best===nm?'（いちばん近い）':''), fn:function(){ recordLocationOnly(nm,'office',false); window.attLocBtnUpdate(); } }); });
         locSheet('どこに出社しましたか？', sub, items);
       }
       window.attLocBtnUpdate();
@@ -27253,12 +27295,15 @@
       wrap.appendChild(row);
       // 場所クイックボタン
       var chips=document.createElement('div'); chips.className='att-locrow'; chips.style.cssText='gap:5px';
-      ['在宅'].concat(OFFICES).forEach(function(p){
+      var _esp=officesSplit([s.loc]);
+      var _mkE=function(p){
         var b=document.createElement('button'); b.type='button'; b.className='att-locchip'+(s.loc===p?' on':''); b.textContent=p;
         b.style.cssText='padding:5px 10px;font-size:12px';
         b.onclick=function(){ edSess[idx].loc=p; edSess[idx].locType=locTypeOf(p); renderEdSessions(); updateEdTotal(); };
-        chips.appendChild(b);
-      });
+        return b;
+      };
+      ['在宅'].concat(_esp.main).forEach(function(p){ chips.appendChild(_mkE(p)); });
+      officesMoreChip(chips, _esp.more, _mkE, 'padding:5px 10px;font-size:12px');
       wrap.appendChild(chips);
       host.appendChild(wrap);
     });
@@ -27273,11 +27318,14 @@
     var _ssNow=getSessions(rec);
     $('edLoc').value = (rec.locNote && rec.locNote.loc) ? rec.locNote.loc : ((!_ssNow.length && rec.loc) ? rec.loc : '');
     var lc=$('edLocChips'); lc.innerHTML='';
-    ['在宅'].concat(OFFICES).forEach(function(p){
+    var _lsp=officesSplit([$('edLoc').value]);
+    var _mkL=function(p){
       var b=document.createElement('button'); b.type='button'; b.className='att-locchip'; b.textContent=p; b.style.cssText='padding:5px 10px;font-size:12px';
       b.onclick=function(){ $('edLoc').value=p; };
-      lc.appendChild(b);
-    });
+      return b;
+    };
+    ['在宅'].concat(_lsp.main).forEach(function(p){ lc.appendChild(_mkL(p)); });
+    officesMoreChip(lc, _lsp.more, _mkL, 'padding:5px 10px;font-size:12px');
     $('edWork').value=(rec.manualWork!=null&&rec.manualWork!=='')?fmtDur(num(rec.manualWork)):'';
     $('edLeave').value=rec.leave||'none'; $('edHoli').checked=!!rec.holiday;
     updateEdTotal();
@@ -27460,9 +27508,10 @@
       +'<div style="font-size:12px;color:#9a94a0;margin-bottom:12px">場所を選んで出勤打刻します（'+nowHM()+'）</div>'
       +'<div id="attQChips" class="att-locrow"></div>';
     ov.appendChild(card); document.body.appendChild(ov);
-    var list=(opts.officeOnly?[]:['在宅']).concat(OFFICES).concat(['自由記述']);
+    var _qsp=officesSplit();
+    var list=(opts.officeOnly?[]:['在宅']).concat(_qsp.main).concat(['自由記述']);
     var host=card.querySelector('#attQChips');
-    list.forEach(function(p){
+    var _mkQ=function(p){
       var b=document.createElement('button'); b.type='button'; b.className='att-locchip'; b.textContent=p;
       b.style.cssText='padding:12px 16px;font-size:14px;font-weight:700';
       b.onclick=function(){
@@ -27472,8 +27521,10 @@
         startSession(loc, lt);
         ov.remove();
       };
-      host.appendChild(b);
-    });
+      return b;
+    };
+    list.forEach(function(p){ host.appendChild(_mkQ(p)); });
+    officesMoreChip(host, _qsp.more, _mkQ, 'padding:12px 16px;font-size:14px;font-weight:700', host.lastChild);
     card.querySelector('#attQClose').onclick=function(){ ov.remove(); };
     ov.addEventListener('click', function(e){ if(e.target===ov) ov.remove(); });
   }
