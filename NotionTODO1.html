@@ -4297,6 +4297,7 @@
     <div id="repDelName" style="padding:2px 20px 0;font-size:13px;font-weight:600;color:#8b7cf6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
     <div id="repDelNote" style="padding:6px 20px 0;font-size:11px;color:#9a94a0;line-height:1.6;">選んだ日より前の予定は記録として残します。</div>
     <div style="padding:14px 20px 6px;display:flex;flex-direction:column;gap:8px;">
+      <button type="button" id="repDelOne"   onclick="runRepeatDelete('one')"   style="display:none;background:#f4f1ff;color:#6a5ae0;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
       <button type="button" id="repDelDay"   onclick="runRepeatDelete('day')"   style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
       <button type="button" id="repDelWeek"  onclick="runRepeatDelete('week')"  style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
       <button type="button" id="repDelMonth" onclick="runRepeatDelete('month')" style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
@@ -8690,6 +8691,17 @@
     }
 
     const isHabit = isHabitKind && (habitTemplateId || pseudoGroupName);
+    // ひな型がある習慣は、日課画面と同じ削除（この日だけ／今日以降／すべて）に任せる（2026-12-04）。
+    // 以前はここで直接消していたが、削除の記録（墓標）を残さなかったため、端末間同期（Worker）から
+    // ひな型が戻ってきて、予定も作り直され「消しても消えない」状態になっていた。
+    if (habitTemplateId && tasks.some(t => t.id === habitTemplateId)) {
+      const oneDate = task._habitDate ||
+        ((task['(A)実行日'] && task['(A)実行日'].start) ? String(task['(A)実行日'].start).substring(0, 10) : null) ||
+        (task._type === 'repeat' && currentScreen === 'todo' ? ymd(currentDate) : null);
+      closeModal();
+      openRepeatDeletePop(habitTemplateId, oneDate);
+      return;
+    }
     const confirmMsg = isHabit
       ? 'この習慣を削除しますか？\n過去・今日・未来のすべての予定と記録が削除されます。'
       : 'タスクを削除しますか？';
@@ -8708,7 +8720,7 @@
         // 疑似グループ: 同名の独立習慣（テンプレ・インスタンスに属さない）
         return !t._habitTemplateId && t._type !== 'repeat' && (t.name || '(無題)').trim() === pseudoGroupName;
       });
-      related.forEach(t => { if (t._notionId) notionArchiveIds.push(t._notionId); });
+      related.forEach(t => { if (t._notionId) { notionArchiveIds.push(t._notionId); _repTombAdd(t._notionId); } });
       const removeIds = new Set(related.map(t => t.id));
       tasks = tasks.filter(t => !removeIds.has(t.id));
 
@@ -11110,10 +11122,19 @@
     const t = tasks.find(x => x.id === id);
     if (t && typeof openModal === 'function') openModal(t.id);   // openModal は id を取る
   }
-  function openRepeatDeletePop(id) {
+  let _repDelOneDate = null;   // 「この日だけ削除」の対象日（スケジュールから開いたときだけ）
+  function openRepeatDeletePop(id, oneDate) {
     const t = tasks.find(x => x.id === id);
     if (!t) return;
     _repDelId = id;
+    _repDelOneDate = oneDate || null;
+    try {
+      const ob = document.getElementById('repDelOne');
+      if (ob) {
+        ob.style.display = _repDelOneDate ? '' : 'none';
+        if (_repDelOneDate) { const od = new Date(_repDelOneDate + 'T00:00:00'); ob.textContent = 'この日だけ削除（' + (od.getMonth()+1) + '/' + od.getDate() + '）'; }
+      }
+    } catch (e) {}
     const fmt = d => (d.getMonth()+1) + '/' + d.getDate();
     document.getElementById('repDelName').textContent = t.name || '(無題)';
     document.getElementById('repDelDay').textContent   = '今日以降を削除（' + fmt(repeatCutoffDate('day')) + '〜）';
@@ -11127,12 +11148,34 @@
   }
   function closeRepeatDeletePop() {
     document.getElementById('repDelPop').style.display = 'none';
-    _repDelId = null;
+    _repDelId = null; _repDelOneDate = null;
   }
   function runRepeatDelete(scope) {
     if (!_repDelId) return;
     const t = tasks.find(x => x.id === _repDelId);
     const nm = t ? (t.name || '(無題)') : '';
+    if (scope === 'one') {
+      // この日だけ：その日の実体を消し、同じ日にまた作られないよう「スキップ」の印を付ける（2026-12-04）
+      const ds = _repDelOneDate, tplId = _repDelId;
+      const nmT = String(nm).trim();
+      const gone = tasks.filter(x => x !== t && x._type !== 'repeat' && x._type !== 'repeat_ended' &&
+        (x._habitTemplateId === tplId || (!x._habitTemplateId && String(x.name || '').trim() === nmT)) &&
+        (x._habitDate === ds || (x['(A)実行日'] && x['(A)実行日'].start && String(x['(A)実行日'].start).substring(0, 10) === ds)));
+      try { addHabitSkip(tplId, ds); } catch (e) {}
+      const ids = gone.map(x => x._notionId).filter(Boolean);
+      ids.forEach(_repTombAdd);
+      try { enqueueNotionArchive(ids); flushNotionArchiveQueue(); } catch (e) {}
+      const rm = new Set(gone.map(x => x.id));
+      tasks = tasks.filter(x => !rm.has(x.id));
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+      closeRepeatDeletePop();
+      try { showRewardToast('「' + nm + '」のこの日の予定を削除しました'); } catch (e) {}
+      try { notifyTasksChanged(); } catch (e) {}
+      try { renderRoutineScreen(); } catch (e) {}
+      try { renderTimeline(); } catch (e) {}
+      try { renderLater(); } catch (e) {}
+      return;
+    }
     if (scope === 'all' && !confirm('「' + nm + '」の繰り返し設定と、過去分も含むすべての予定を削除します。よろしいですか？')) return;
     const r = deleteRepeatTaskFrom(_repDelId, scope);
     closeRepeatDeletePop();
