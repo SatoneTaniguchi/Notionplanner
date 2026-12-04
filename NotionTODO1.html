@@ -2421,6 +2421,12 @@
 #attCalcBox .att-calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
 /* iPhone は見た目を消した時刻入力（appearance:none）の文字を上に寄せて描くので、上下の余白と行の高さで真ん中に置く */
 #attCalcBox .att-calc-grid input[type=time]::-webkit-date-and-time-value{line-height:24px;margin:0;padding:0;text-align:center}
+/* 時刻欄：iPhone の時刻入力は中の文字の位置を CSS で動かせない（上に寄る）ため、
+   文字は自前の span で真ん中に描き、本物の入力は透明にして上に重ねる（タップすると iPhone の時刻ピッカーが開く）2026-12-04 */
+#attCalcBox .att-tbox{position:relative;display:block;height:48px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;box-sizing:border-box}
+#attCalcBox .att-tval{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#2a2730;pointer-events:none}
+#attCalcBox .att-tval.empty{color:#cfc9d3;font-weight:600}
+#attCalcBox .att-calc-grid .att-tbox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:none;padding:0;margin:0;background:transparent}
 #attCalcBox .att-calc-grid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:#716b78;white-space:nowrap}
 #attCalcBox .att-calc-grid input{display:block;width:100%;height:48px;min-height:48px;min-width:0;box-sizing:border-box;font-size:18px;font-weight:700;padding:11px 8px;line-height:24px;border:1px solid #ebe6ff;border-radius:10px;background:#fff;text-align:center;font-family:inherit;color:#2a2730}
 .att-leaverow{gap:6px}
@@ -25825,10 +25831,10 @@
       <div style="margin-top:6px"><button class="att-sbtn" id="attCalcBtn" style="width:100%" onclick="attCalcToggle()">🧮 退勤時刻を計算（記録はしません）</button></div>
       <div id="attCalcBox" style="display:none;margin-top:8px;padding:12px;border-radius:14px;background:#f8f6f5;">
         <div class="att-calc-grid">
-          <label>開始時刻<input id="attCalcStart" type="time" oninput="attCalcRun()"></label>
+          <label>開始時刻<span class="att-tbox"><span class="att-tval" data-for="attCalcStart">--:--</span><input id="attCalcStart" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
           <label>働く時間（例 8:45）<input id="attCalcDur" type="text" inputmode="numeric" placeholder="8:45" oninput="attCalcRun()"></label>
-          <label>中断する時刻（任意）<input id="attCalcPause" type="time" oninput="attCalcRun()"></label>
-          <label>終わりたい時刻（任意）<input id="attCalcWant" type="time" oninput="attCalcRun()"></label>
+          <label>中断する時刻（任意）<span class="att-tbox"><span class="att-tval" data-for="attCalcPause">--:--</span><input id="attCalcPause" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
+          <label>終わりたい時刻（任意）<span class="att-tbox"><span class="att-tval" data-for="attCalcWant">--:--</span><input id="attCalcWant" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
         </div>
         <div style="font-size:11px;color:#bdb7c0;margin-top:4px;">中断と終わりたい時刻を入れると「何時に再開すれば足りるか」を出します</div>
         <div id="attCalcRes" style="margin-top:10px;font-size:14px;color:#2a2730;line-height:1.6;">開始時刻と働く時間を入れてください</div>
@@ -26320,6 +26326,8 @@
     }
   };
   window.attCalcRun=function(){
+    // 時刻欄の見た目の文字を、本物の入力の値に合わせる
+    try{ document.querySelectorAll('#attCalcBox .att-tval').forEach(function(sp){ var inp=$(sp.getAttribute('data-for')); var v=inp&&inp.value; sp.textContent=v?v.replace(/^0(\d):/,'$1:'):'--:--'; sp.classList.toggle('empty',!v); }); }catch(e){}
     var res=$('attCalcRes'); if(!res) return;
     var sv=($('attCalcStart')||{}).value, dv=(($('attCalcDur')||{}).value||'').trim();
     if(!sv || !dv){ res.textContent='開始時刻と働く時間を入れてください'; return; }
