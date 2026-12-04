@@ -25806,7 +25806,7 @@
       </div>
       <div id="attSessions" style="margin-bottom:6px"></div>
       <div class="att-leaverow" id="attLeaveRow"></div>
-      <div style="margin-top:6px"><button class="att-sbtn" id="attRangeBtn" style="width:100%">📅 期間でまとめて有給を入力</button></div>
+      <div style="margin-top:6px"><button class="att-sbtn" id="attRangeBtn" style="width:100%">📅 期間でまとめて有給・会社の休みを入力</button></div>
       <div style="margin-top:6px"><button class="att-sbtn" id="attCalcBtn" style="width:100%" onclick="attCalcToggle()">🧮 退勤時刻を計算（記録はしません）</button></div>
       <div id="attCalcBox" style="display:none;margin-top:8px;padding:12px;border-radius:14px;background:#f8f6f5;">
         <div style="display:flex;gap:10px;align-items:flex-end;">
@@ -25968,7 +25968,7 @@
         <option value="none">なし</option><option value="full">全休</option><option value="am">午前</option><option value="pm">午後</option>
       </select>
     </div>
-    <div class="att-set-row"><label>この日は休日（所定労働日から除外）</label><span class="att-switch"><input type="checkbox" id="edHoli"><span class="tk"></span></span></div>
+    <div class="att-set-row"><label>会社の休み（所定労働日から除外）</label><span class="att-switch"><input type="checkbox" id="edHoli"><span class="tk"></span></span></div>
     <div class="att-today-total" id="edTotal" style="margin:6px 0 12px"></div>
     <div class="att-btnline">
       <button class="att-sbtn pri" id="edSave" style="flex:1">保存</button>
@@ -25981,14 +25981,19 @@
 <!-- 期間有給モーダル -->
 <div id="attRange">
   <div class="att-range-card">
-    <h4>期間でまとめて有給（全休）<button class="x" id="attRangeClose">×</button></h4>
+    <h4>期間でまとめて入力<button class="x" id="attRangeClose">×</button></h4>
+    <div class="att-set-row"><label>種類</label>
+      <select id="rgType" style="border:1px solid #eee9ec;border-radius:9px;padding:7px 8px;font-size:14px;font-family:inherit">
+        <option value="full">有給（全休）</option><option value="holi">会社の休み（所定から除外）</option>
+      </select>
+    </div>
     <div class="att-set-row"><label>開始日</label><input type="date" id="rgStart" style="border:1px solid #eee9ec;border-radius:9px;padding:7px 8px;font-size:14px;font-family:inherit"></div>
     <div class="att-set-row"><label>終了日</label><input type="date" id="rgEnd" style="border:1px solid #eee9ec;border-radius:9px;padding:7px 8px;font-size:14px;font-family:inherit"></div>
     <div class="att-set-row"><label>土日祝は除く</label><span class="att-switch"><input type="checkbox" id="rgSkip" checked><span class="tk"></span></span></div>
     <div class="att-today-total" id="rgPreview" style="margin:6px 0 12px"></div>
     <div class="att-btnline">
       <button class="att-sbtn pri" id="rgApply" style="flex:1">適用</button>
-      <button class="att-sbtn" id="rgClear" style="color:#f0647a;background:#ffecef">この期間の有給を取消</button>
+      <button class="att-sbtn" id="rgClear" style="color:#f0647a;background:#ffecef">この期間を取消</button>
     </div>
   </div>
 </div>
@@ -26410,11 +26415,17 @@
     // 有給
     var lr=$('attLeaveRow'); lr.innerHTML='';
     var opts=[['none','なし',''],['full','全休','+'+fmtDur(leaveCredit('full'))],['am','午前','+'+fmtDur(leaveCredit('am'))],['pm','午後','+'+fmtDur(leaveCredit('pm'))]];
-    var cl=rec.leave||'none';
+    var cl=rec.holiday?'holi':(rec.leave||'none');
+    opts.push(['holi','会社休み','所定から除外']);   // 会社の休み（年末年始・夏季休暇など。有給は使わない）2026-12-04
     opts.forEach(function(o){
       var b=document.createElement('button'); b.className='att-lchip'+(cl===o[0]?' on':'');
       b.innerHTML=o[1]+(o[2]?'<span class="sm">'+o[2]+'</span>':'<span class="sm">&nbsp;</span>');
-      b.onclick=function(){ setToday('leave', o[0]); };
+      b.onclick=function(){
+        var rc=ensureToday();
+        if(o[0]==='holi'){ rc.holiday=!rc.holiday; if(rc.holiday) rc.leave='none'; }
+        else { rc.leave=o[0]; rc.holiday=false; }
+        saveRec(R); render();
+      };
       lr.appendChild(b);
     });
     // 休憩表示
@@ -26565,7 +26576,7 @@
       if(rec && rec.manualWork!=null && rec.manualWork!==''){ how='直接'; }
       else if(rec && getSessions(rec).length){ how='打刻'; nPunch++; var b=0; try{ b=effBrk(rec)||0; }catch(e){} brkSum+=b; how+=(b?'<br><span style="font-size:10px">休憩-'+fmtDur(b)+'</span>':''); col='#f29a5b'; }
       else if(sched && !lc){ how='未入力'; col='#f0647a'; warn++; }
-      var lv = rec&&rec.leave&&rec.leave!=='none' ? (rec.leave==='full'?'有給':(rec.leave==='am'?'午前休':'午後休')+'<br><span style="font-size:10px">'+fmtDur(lc)+'</span>') : '';
+      var lv = rec&&rec.leave&&rec.leave!=='none' ? (rec.leave==='full'?'有給':(rec.leave==='am'?'午前休':'午後休')+'<br><span style="font-size:10px">'+fmtDur(lc)+'</span>') : (rec&&rec.holiday?'会社休み':'');
       if(!sched && !w){ d.setDate(d.getDate()+1); continue; }
       var diff=w-req; cum+=diff;
       rows+='<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+'<span style="color:#bdb7c0">('+W[d.getDay()]+')</span>'+(lv?'<br><span style="color:#3e8c76;font-size:10px">'+lv+'</span>':'')+'</td>'
@@ -26814,7 +26825,7 @@
       })();
       if(rec.manualWork!=null && rec.manualWork!=='' && !ss.length) info.push('<span class="att-badge loc">実働 '+fmtDur(num(rec.manualWork))+'</span>');
       if(rec.leave&&rec.leave!=='none'){ var lm={full:'全休',am:'午前',pm:'午後'}; info.push('<span class="att-badge leave">'+lm[rec.leave]+'</span>'); }
-      if(rec.holiday) info.push('休日');
+      if(rec.holiday) info.push('会社休み');
       if(hn) info.push('<span style="color:#c98">'+esc(hn)+'</span>');
       var mins=(k===todayKey)?liveTodayMinutes(rec):dayMinutes(rec);
       var wcls=(d.getDay()===0?'color:#e5857f':(d.getDay()===6?'color:#7f9fe5':''));
@@ -27359,7 +27370,7 @@
     var w=direct?num(t.manualWork):actualWork({sessions:t.sessions});
     var c=leaveCredit(t.leave);
     var appl=effBrk({sessions:t.sessions});
-    $('edTotal').innerHTML='実働 '+fmtDur(w)+' ＋ 有給 '+fmtDur(c)+' ＝ <b>'+fmtDur(w+c)+'</b>'+(t.holiday?'（休日：所定から除外）':'')
+    $('edTotal').innerHTML='実働 '+fmtDur(w)+' ＋ 有給 '+fmtDur(c)+' ＝ <b>'+fmtDur(w+c)+'</b>'+(t.holiday?'（会社の休み：所定から除外）':'')
       + (direct?' <span style="color:#8b7cf6;font-size:11px">(実働=直接入力・休憩は引きません'+(/^\s*\d{1,2}[:：]([6-9]\d)\s*$/.test($('edWork').value)?'／「'+$('edWork').value.trim()+'」は '+$('edWork').value.trim().replace(/[:：]/,'.')+'時間として計算':'')+')</span>':(appl>0?' <span style="color:#bdb7c0;font-size:11px">(休憩 '+fmtDur(appl)+' 自動)</span>':''));
   }
   function bindEdit(){
@@ -27463,12 +27474,14 @@
     var s=$('rgStart').value, e=$('rgEnd').value; if(!s||!e) return [];
     var ds=fromYmd(s), de=fromYmd(e); if(de<ds){ var t=ds; ds=de; de=t; }
     var skip=$('rgSkip').checked, arr=[], d=new Date(ds);
-    while(d<=de){ if(!(skip && !isScheduled(d))) arr.push(ymd(d)); d.setDate(d.getDate()+1); }
+    // 「会社の休み」を付けた日自体は所定外になるので、土日祝の判定はその印を外して行う（取消で拾えるように）
+    var _sch=function(x){ var rc=R[ymd(x)]; if(!(rc&&rc.holiday)) return isScheduled(x); rc.holiday=false; var v=isScheduled(x); rc.holiday=true; return v; };
+    while(d<=de){ if(!(skip && !_sch(d))) arr.push(ymd(d)); d.setDate(d.getDate()+1); }
     return arr;
   }
   function updateRangePreview(){
     var days=rangeDays();
-    $('rgPreview').innerHTML = days.length ? ('全休 <b>'+days.length+'日</b>　'+days[0].slice(5)+' 〜 '+days[days.length-1].slice(5)+'<span style="color:#bdb7c0">（土日祝は自動で除外）</span>') : '開始日・終了日を選んでください。';
+    $('rgPreview').innerHTML = days.length ? ((($('rgType')||{}).value==='holi'?'会社の休み':'全休')+' <b>'+days.length+'日</b>　'+days[0].slice(5)+' 〜 '+days[days.length-1].slice(5)+'<span style="color:#bdb7c0">（土日祝は自動で除外）</span>') : '開始日・終了日を選んでください。';
   }
   function bindRange(){
     $('attRangeBtn').onclick=function(){
@@ -27477,19 +27490,26 @@
     };
     $('attRangeClose').onclick=function(){ $('attRange').classList.remove('open'); };
     $('attRange').addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
-    ['rgStart','rgEnd','rgSkip'].forEach(function(id){ $(id).addEventListener('change', updateRangePreview); });
+    ['rgStart','rgEnd','rgSkip','rgType'].forEach(function(id){ $(id).addEventListener('change', updateRangePreview); });
     $('rgApply').onclick=function(){
       var days=rangeDays(), t='full';
       if(!days.length){ toast('期間を選んでください'); return; }
-      days.forEach(function(k){ var rec=R[k]||{}; rec.leave=t; if(t==='full'){ delete rec.in; delete rec.out; delete rec.brk; delete rec.manualWork; delete rec.sessions; delete rec.loc; delete rec.locType; } R[k]=rec; });
+      if($('rgType').value==='holi'){   // 会社の休み：所定労働日から外すだけ（有給・打刻はそのまま）
+        days.forEach(function(k){ var rec=R[k]||{}; rec.holiday=true; if(rec.leave==='full') rec.leave='none'; R[k]=rec; });
+        saveRec(R); $('attRange').classList.remove('open');
+        if(days[0]){ calMonth=new Date(fromYmd(days[0]).getFullYear(), fromYmd(days[0]).getMonth(), 1); }
+        render(); toast(days.length+'日を会社の休みにしました'); return;
+      }
+      days.forEach(function(k){ var rec=R[k]||{}; rec.leave=t; rec.holiday=false; if(t==='full'){ delete rec.in; delete rec.out; delete rec.brk; delete rec.manualWork; delete rec.sessions; delete rec.loc; delete rec.locType; } R[k]=rec; });
       saveRec(R); $('attRange').classList.remove('open');
       if(days[0]){ calMonth=new Date(fromYmd(days[0]).getFullYear(), fromYmd(days[0]).getMonth(), 1); }
       render(); toast(days.length+'日に全休を入力しました');
     };
     $('rgClear').onclick=function(){
       var days=rangeDays(); if(!days.length){ toast('期間を選んでください'); return; }
-      if(!confirm(days.length+'日分の有給を取り消しますか？（打刻・場所は残ります）')) return;
-      days.forEach(function(k){ var rec=R[k]; if(rec){ rec.leave='none'; if(!getSessions(rec).length&&(rec.manualWork==null||rec.manualWork==='')&&!rec.holiday) delete R[k]; } });
+      var _hol=$('rgType').value==='holi';
+      if(!confirm(days.length+'日分の'+(_hol?'会社の休み':'有給')+'を取り消しますか？（打刻・場所は残ります）')) return;
+      days.forEach(function(k){ var rec=R[k]; if(rec){ if(_hol) rec.holiday=false; else rec.leave='none'; if(!getSessions(rec).length&&(rec.manualWork==null||rec.manualWork==='')&&!rec.holiday) delete R[k]; } });
       saveRec(R); $('attRange').classList.remove('open'); render(); toast('取り消しました');
     };
   }
