@@ -2802,6 +2802,9 @@
 #gcalEditPanel .ge-field::placeholder{color:#cdc7cf}
 #gcalEditPanel .ge-chip{display:inline-flex;align-items:center;gap:8px;background:#f4f1f1;border-radius:999px;padding:12px 18px;font-size:17px;color:#2a2730;cursor:pointer;margin:4px 8px 4px 0}
 #gcalEditPanel .ge-chip input{display:none}
+#gcalEditPanel .ge-chip-pick{border:none;font-family:inherit}
+#gcalEditPanel .ge-chev{width:7px;height:7px;border-right:2px solid #9a94a0;border-bottom:2px solid #9a94a0;transform:rotate(45deg) translate(-2px,-2px);margin-left:4px}
+#gcalEditPanel .ge-move-note{width:100%;font-size:12px;color:#c46a2e;margin:2px 4px 0}
 #gcalEditPanel .ge-chip .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 #gcalEditPanel .ge-chip.off{opacity:.45}
 #gcalEditFab{position:absolute;right:24px;width:64px;height:64px;border-radius:50%;background:#252527;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer;z-index:5}
@@ -21875,7 +21878,7 @@
   function gcalEditBarColor(){
     const bar=gcalEditEl('gcalEditBar'); if(!bar) return;
     let col='#8aa4c4';
-    if (gcalEditState.mode==='edit' && gcalEditState.ev){ const ev=gcalEditState.ev; const cal=gcalGetCalendarById(ev.calendarId); col=(typeof gcalNameColor==='function' && gcalNameColor((cal&&cal.name)||ev.calendarName))||(cal&&cal.color)||ev.color||col; }
+    if (gcalEditState.mode==='edit' && gcalEditState.ev){ const ev=gcalEditState.ev; const cal=gcalGetCalendarById(gcalEditState.moveTo||ev.calendarId); col=(typeof gcalNameColor==='function' && gcalNameColor((cal&&cal.name)||ev.calendarName))||(cal&&cal.color)||ev.color||col; }
     else { const c=document.querySelector('[data-gcal-edit-cal]:checked'); if(c){ const cal=gcalGetCalendarById(c.dataset.gcalEditCal); if(cal) col=(typeof gcalNameColor==='function' && gcalNameColor(cal.name))||cal.color||col; } }
     bar.style.background=col;
   }
@@ -21887,10 +21890,16 @@
     const area = gcalEditEl('gcalEditCalArea');
     if (!area) return;
     if (gcalEditState.mode === 'edit' && gcalEditState.ev) {
-      const cal = gcalGetCalendarById(gcalEditState.ev.calendarId);
-      const nm = (cal && cal.name) || gcalEditState.ev.calendarName || gcalEditState.ev.calendarId;
-      const col = (cal && cal.color) || gcalEditState.ev.color || '#4285f4';
-      area.innerHTML = `<span class="ge-chip"><span class="dot" style="background:${col}"></span>${nm}</span>`;
+      // 2026-12-05：編集でもカレンダー（カテゴリ）を変えられるように。押すと書き込めるカレンダーの一覧 → 保存時に Google の「移動」で移す
+      const curId = gcalEditState.moveTo || gcalEditState.ev.calendarId;
+      const cal = gcalGetCalendarById(curId);
+      const nm = (cal && cal.name) || gcalEditState.ev.calendarName || curId;
+      const col = (cal && ((typeof gcalNameColor==='function' && gcalNameColor(cal.name)) || cal.color)) || gcalEditState.ev.color || '#4285f4';
+      const canMove = !gcalEditState.locked && gcalGetWritableCalendars().length > 1;
+      area.innerHTML = canMove
+        ? `<button type="button" class="ge-chip ge-chip-pick" onclick="gcalEditPickCal()"><span class="dot" style="background:${col}"></span>${_escapeHtml(nm)}<span class="ge-chev"></span></button>`
+          + (gcalEditState.moveTo && gcalEditState.moveTo !== gcalEditState.ev.calendarId ? '<div class="ge-move-note">保存するとこのカレンダーに移します</div>' : '')
+        : `<span class="ge-chip"><span class="dot" style="background:${col}"></span>${_escapeHtml(nm)}</span>`;
       gcalEditBarColor();
       return;
     }
@@ -21964,6 +21973,22 @@
     if (area) area.querySelectorAll('input').forEach(i => i.disabled = locked);
   }
 
+  function gcalEditPickCal() {
+    const cur = gcalEditState.moveTo || (gcalEditState.ev && gcalEditState.ev.calendarId);
+    const items = gcalGetWritableCalendars().map(c => ({ label: c.name, value: c.id, on: c.id === cur }));
+    window.uiPickList({ title: 'カレンダー', items, onPick: (v) => { gcalEditState.moveTo = v; gcalEditRenderCalChoices(); } });
+  }
+  // Google の予定を別のカレンダーへ移す（events.move）
+  async function gcalApiMove(calId, eventId, destId) {
+    const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(eventId)}/move?destination=${encodeURIComponent(destId)}`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + gcalAccessToken }
+    });
+    if (r.status === 401) { gcalHandleExpired(); throw new Error('認証の有効期限が切れています。再接続してください。'); }
+    if (r.status === 403) { throw new Error('移動する権限がありません。'); }
+    if (!r.ok) { let msg = 'カレンダーの移動に失敗 (' + r.status + ')'; try { const j = await r.json(); if (j && j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {} throw new Error(msg); }
+    return r.json();
+  }
+
   // 新規予定を作成（prefill: {start:Date, end:Date, allDay:bool} 任意）
   function gcalOpenEditNew(prefill) {
     if (!gcalHasWriteScope) { gcalRequestWriteScope(); return; }
@@ -22003,7 +22028,7 @@
     if (!ev) return;
     const locked = gcalIsTaskDerived(ev);
     if (!locked && !gcalHasWriteScope) { gcalRequestWriteScope(); return; }
-    gcalEditState = { mode: 'edit', ev, locked };
+    gcalEditState = { mode: 'edit', ev, locked, moveTo: null };
     gcalEditEl('gcalEditHeading').textContent = locked ? '予定（タスク由来・編集不可）' : '予定を編集';
     gcalEditEl('gcalEditTitleInput').value = ev.title || '';
     gcalEditEl('gcalEditLoc').value = ev._loc || '';
@@ -22625,6 +22650,15 @@
           body.end   = { dateTime: body.end.dateTime,   timeZone: body.end.timeZone,   date: null };
         }
         await gcalApiPatch(ev.calendarId, ev.id, body);
+        // カレンダー（カテゴリ）を変えたときは移動。繰り返しの1回分はシリーズごとでないと移せないので、確認してシリーズを移す
+        const dest = gcalEditState.moveTo;
+        if (dest && dest !== ev.calendarId) {
+          if (ev._recurringId) {
+            if (confirm('繰り返しの予定は、シリーズ全体（すべての回）のカレンダーが変わります。移しますか？')) await gcalApiMove(ev.calendarId, ev._recurringId, dest);
+          } else {
+            await gcalApiMove(ev.calendarId, ev.id, dest);
+          }
+        }
       }
       await gcalAfterWrite();
       try { if (typeof syncGcalEventAlarms === 'function') syncGcalEventAlarms(); } catch(e){}
@@ -28821,6 +28855,14 @@
     var on=box.querySelector('.on'); if(on) try{ on.scrollIntoView({block:'center'}); }catch(e){}
   }
   window.uiListPopClose=function(){ document.getElementById('listPopOverlay').style.display='none'; };
+  // 任意の一覧から選ぶ：uiPickList({ title, items:[{label, value, on, disabled}], onPick(value) })
+  window.uiPickList=function(o){
+    var box=document.getElementById('listPopItems'), h='';
+    (o.items||[]).forEach(function(it,i){ h+='<button type="button" data-i="'+i+'" class="'+(it.on?'on':'')+'"'+(it.disabled?' disabled':'')+'>'+String(it.label).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</button>'; });
+    box.innerHTML=h; document.getElementById('listPopTitle').textContent=o.title||'えらぶ';
+    [].forEach.call(box.querySelectorAll('button[data-i]'), function(b){ b.onclick=function(){ var it=o.items[+b.getAttribute('data-i')]; uiListPopClose(); if(o.onPick) o.onPick(it.value); }; });
+    document.getElementById('listPopOverlay').style.display='flex';
+  };
   function openFor(inp){
     if(inp.disabled) return;
     if(isSel(inp)) return openList(inp);
