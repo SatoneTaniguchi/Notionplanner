@@ -29050,16 +29050,51 @@
   function saveQ(q){ try{ localStorage.setItem('gameQuest', JSON.stringify(q)); }catch(e){} }
   function qTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return q.ids.map(function(id){ return m[id]; }).filter(Boolean); }
   function isDone(t){ return !!t['(A)done']; }
+  // ---- おまかせで3つ選ぶ（2026-12-05：選ぶのが疲れる、という声で自動に）----
+  //  今日の予定から最大2つ（時刻の早い順）＋ 長く残っているもの（💰の大きい順、短いもの優先）で計3つ。
+  function isTodayT(t){ var j=t['(A)実行日']; return !!(j && j.start && String(j.start).slice(0,10)===today()); }
+  function isShortT(t){ var h=parseFloat(t['(C)見込み/h']); return (!isNaN(h) && h<=1) || /短/.test(String(t['(B)実行期間']||'')); }
+  function candidates(exclude){
+    exclude=exclude||[];
+    var all=T().filter(function(t){ return isGameTask(t) && !isDone(t) && exclude.indexOf(t.id)<0; });
+    var tday=all.filter(isTodayT).sort(function(a,b){ return String(a['(A)実行日'].start).localeCompare(String(b['(A)実行日'].start)); });
+    var rest=all.filter(function(t){ return !isTodayT(t); }).sort(function(a,b){
+      var d=ageDays(b)-ageDays(a); if(Math.abs(d)>=7) return d;      // まず「ねかせ具合」
+      return (isShortT(b)?1:0)-(isShortT(a)?1:0) || d;               // 同じくらいなら短いもの
+    });
+    return { tday:tday, rest:rest };
+  }
+  function autoPick(){
+    var c=candidates(), ids=c.tday.slice(0,2).map(function(t){ return t.id; });
+    c.rest.forEach(function(t){ if(ids.length<3) ids.push(t.id); });
+    c.tday.slice(2).forEach(function(t){ if(ids.length<3) ids.push(t.id); });
+    return ids;
+  }
+  function ensureAuto(q){
+    if(q.ids.length || q.manual || q.autoDone) return q;
+    var ids=autoPick(); if(!ids.length) return q;   // タスクを読み込む前は選ばない（読み込み後にもう一度）
+    q.ids=ids; q.autoDone=true; saveQ(q); return q;
+  }
+  // 1つだけ入れ替える（次の候補へ）
+  window.gameQuestSwap=function(id){
+    var q=Q(), i=q.ids.indexOf(id); if(i<0) return;
+    var c=candidates(q.ids.concat(q.skipped||[])), next=(c.rest[0]||c.tday[0]);
+    q.skipped=(q.skipped||[]).concat([id]);
+    if(next) q.ids[i]=next.id; else q.ids.splice(i,1);
+    saveQ(q); render();
+  };
   function render(){
     var el=document.getElementById('gqQuest'); if(!el) return;
-    var q=Q(), list=qTasks(q), n=list.filter(isDone).length;
+    var q=ensureAuto(Q()), list=qTasks(q), n=list.filter(isDone).length;
     var h='<div class="gq-card'+(list.length&&n===list.length?' clear':'')+'"><div class="gq-head"><span class="gq-t">⚔️ 今日のクエスト</span>';
     if(list.length) h+='<span class="gq-n">'+n+' / '+list.length+'</span>';
-    h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">'+(list.length?'えらび直す':'3つえらぶ')+'</button></div>';
-    if(!list.length) h+='<div class="gq-empty">今日これだけは、を3つまで。全部終わるとボーナス🪙30</div>';
+    h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">自分で選ぶ</button></div>';
+    if(!list.length) h+='<div class="gq-empty">今日のクエストにできるタスクがありません</div>';
+    if(list.length && n<list.length) h+='<div class="gq-sub">おまかせで選びました。全部終わるとボーナス🪙30（合わないものは ⇄ で入れ替え）</div>';
+    if(!list.length) {}
     else {
       h+='<div class="gq-bar"><i style="width:'+Math.round(n/list.length*100)+'%"></i></div>';
-      list.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+window.gameAgeBadge(t)+'</div>'; });
+      list.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isTodayT(t)?'<span class="gq-tag">今日</span>':'')+window.gameAgeBadge(t)+(isDone(t)?'':'<button type="button" class="gq-swap" title="入れ替える" onclick="event.stopPropagation();gameQuestSwap(\''+esc(t.id)+'\')">⇄</button>')+'</div>'; });
       if(n===list.length) h+='<div class="gq-clear">クエストクリア！🎉'+(q.cleared?' ボーナス獲得済み':'')+'</div>';
     }
     el.innerHTML=h+'</div>';
@@ -29100,7 +29135,7 @@
       ov.innerHTML=h;
       ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
       [].forEach.call(ov.querySelectorAll('.gq-opt'), function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'), i=sel.indexOf(id); if(i>=0) sel.splice(i,1); else if(sel.length<3) sel.push(id); draw(); }; });
-      ov.querySelector('.gq-ok').onclick=function(){ q.ids=sel.slice(); q.cleared=false; saveQ(q); ov.remove(); render(); checkClear(); };
+      ov.querySelector('.gq-ok').onclick=function(){ q.ids=sel.slice(); q.cleared=false; q.manual=true; saveQ(q); ov.remove(); render(); checkClear(); };
     };
     draw(); document.body.appendChild(ov);
   };
@@ -29122,6 +29157,9 @@
 .gq-n{font-size:12px;font-weight:800;color:#6a5ae0;background:#f4f1ff;border-radius:8px;padding:1px 8px}
 .gq-pick{margin-left:auto;border:none;background:#f4f1ff;color:#6a5ae0;font-size:12px;font-weight:700;border-radius:10px;padding:6px 10px;font-family:inherit;cursor:pointer}
 .gq-empty{font-size:12px;color:#9a94a0;padding:6px 2px 2px}
+.gq-sub{font-size:11px;color:#9a94a0;padding:4px 2px 0}
+.gq-pick{background:none !important;color:#9a94a0 !important;font-weight:600 !important;padding:4px 2px !important}
+.gq-swap{flex:none;border:none;background:#f4f1f1;color:#716b78;width:28px;height:28px;border-radius:50%;font-size:14px;cursor:pointer;margin-left:2px}
 .gq-bar{height:6px;background:#f1eef6;border-radius:3px;margin:8px 0 4px;overflow:hidden}.gq-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b7cf6,#5fb39a);border-radius:3px;transition:width .4s}
 .gq-row{display:flex;align-items:center;gap:8px;padding:7px 2px;cursor:pointer}
 .gq-row .gq-nm{flex:1;min-width:0;font-size:14px;font-weight:600;color:#2a2730;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
