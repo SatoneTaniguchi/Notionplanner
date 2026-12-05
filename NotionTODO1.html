@@ -14187,6 +14187,25 @@
     }
     try { localStorage.setItem('gcalEventAlarms', JSON.stringify(m)); } catch(e){}
   }
+  // 2026-12-05：アプリのアラーム（オンタイム等）と Google 側の通知がバラバラで、オンタイムにしても予定の画面では「30分前」のままだった。
+  //  アラームを選んだら、その予定の Google の通知もそれに合わせて書き換える（二重通知もしない）：
+  //   なし → 通知なし ／ オンタイム → 1分前 ／ ゆるめ・しっかり → 1分前（事前の15分前・1時間前はアプリから）／ おでかけ → なし（全部アプリから）
+  function _gcalFindCachedEvent(id) {
+    try { for (const k in (gcalEvents || {})) { const arr = gcalEvents[k] || []; for (const e of arr) if (e && e.id === id) return e; } } catch (e) {}
+    return null;
+  }
+  async function gcalApplyPatternReminders(id, pattern) {
+    const ev = _gcalFindCachedEvent(id);
+    if (!ev || !ev.calendarId) return;
+    if (typeof gcalIsTaskDerived === 'function' && gcalIsTaskDerived(ev)) return;   // タスク由来はもともと Google 通知オフ
+    if (typeof gcalHasWriteScope !== 'undefined' && !gcalHasWriteScope) return;
+    const np = normAlarmPat(pattern);
+    const mins = (np === 'off' || np === 'outing') ? [] : [1];
+    const rem = { useDefault: false, overrides: mins.map(m => ({ method: 'popup', minutes: m })) };
+    try { await gcalApiPatch(ev.calendarId, id, { reminders: rem }); ev._rem = rem; }
+    catch (e) { try { showRewardToast('Googleの通知を合わせられませんでした：' + (e.message || e)); } catch (_) {} }
+  }
+  window.gcalApplyPatternReminders = gcalApplyPatternReminders;
   function gcalIsImportant(id) { if (id == null) return false; const a = getGcalAlarm(id); return a.pattern !== 'none' && alarmIsImportant(a.pattern, a.type); }
   window.getGcalAlarm = getGcalAlarm;
   window.gcalIsImportant = gcalIsImportant;
@@ -14197,7 +14216,7 @@
     renderGcalAlarmPicker();
   }
   function closeGcalAlarmPicker() { _gcalAlarmTarget = null; const el = document.getElementById('gcalAlarmPicker'); if (el) el.remove(); }
-  function _gcalPickPattern(p) { const t = _gcalAlarmTarget; if (!t) return; const cur = getGcalAlarm(t.id); setGcalAlarm(t.id, p, cur.type); renderGcalAlarmPicker(); _refreshGcalViews(); try { syncGcalEventAlarms(); } catch(e){} }
+  function _gcalPickPattern(p) { const t = _gcalAlarmTarget; if (!t) return; const cur = getGcalAlarm(t.id); setGcalAlarm(t.id, p, cur.type); try { gcalApplyPatternReminders(t.id, p); } catch(e){} renderGcalAlarmPicker(); _refreshGcalViews(); try { syncGcalEventAlarms(); } catch(e){} }
   function _gcalPickTravel(n) { const t = _gcalAlarmTarget; if (!t) return; setGcalAlarm(t.id, 'outing', 'outing', +n); renderGcalAlarmPicker(); try { syncGcalEventAlarms(); } catch(e){} }
   window.openGcalAlarmPicker = openGcalAlarmPicker;
   window.closeGcalAlarmPicker = closeGcalAlarmPicker;
@@ -21953,7 +21972,18 @@
     extra.forEach(m=>{ h+=chip(true,lbl(m),m); });
     box.innerHTML=h;
     const note=document.getElementById('gcalEditRemNote');
-    if(note) note.textContent = gcalEditRem.useDefault ? 'Googleカレンダーの標準の通知設定を使います' : (gcalEditRem.mins.length ? 'Googleカレンダーから通知が届きます' : '通知しません');
+    if(note){
+      let tx = gcalEditRem.useDefault ? 'Googleカレンダーの標準の通知設定を使います' : (gcalEditRem.mins.length ? 'Googleカレンダーから通知が届きます' : '通知しません');
+      // アプリ側のアラーム（ゆるめ・しっかり・おでかけ）を付けていれば、それも書いておく（二つの設定がバラバラに見えないように）
+      try {
+        const ev = gcalEditState && gcalEditState.ev;
+        const a = ev && typeof getGcalAlarm === 'function' ? getGcalAlarm(ev.id) : null;
+        const np = a && a.pattern !== 'none' ? normAlarmPat(a.pattern, a.type) : null;
+        const L = { loose:'ゆるめ（15分前はアプリから）', firm:'しっかり（1時間前・15分前はアプリから）', outing:'🏃おでかけ（出発から逆算してアプリから）' };
+        if (np && L[np]) tx += '／アプリのアラーム：' + L[np];
+      } catch(e){}
+      note.textContent = tx;
+    }
   }
   window.gcalEditRenderAlarm = gcalEditRenderAlarm; window.gcalEditRemToggle = gcalEditRemToggle;
   window.gcalEditBarColor = gcalEditBarColor; window.gcalEditPillToggle = gcalEditPillToggle; window.gcalEditToggleMenu = gcalEditToggleMenu;
