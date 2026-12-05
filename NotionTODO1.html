@@ -33,6 +33,10 @@
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
   button { touch-action: manipulation; }
+  /* 2026-12-05：カードを長押しして動かすとき、iPhoneが文字を選択して「コピー」の青い選択が出ていた。
+     アプリとして画面の文字は選択できないようにし、入力欄だけ選択・コピーできるようにする */
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [contenteditable="true"], [contenteditable=""], .selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   
   html { background: #eee9ec; }
   body {
@@ -18531,6 +18535,7 @@
       touchStartY = clientY;
       touchMoved = false;
       longPressTimer = setTimeout(() => {
+        try { const _sel = window.getSelection && window.getSelection(); if (_sel) _sel.removeAllRanges(); } catch (e) {}   // 長押しで選ばれた文字を外す
         if (touchMoved) return; // 指が動いていたらドラッグ開始しない
         isDragging = true;
         lastClientY = touchStartY; // 指の現在位置で初期化（0のまま誤って上端スクロールするのを防ぐ）
@@ -18764,6 +18769,7 @@
       touchStartY = clientY;
       touchMoved = false;
       longPressTimer = setTimeout(() => {
+        try { const _sel = window.getSelection && window.getSelection(); if (_sel) _sel.removeAllRanges(); } catch (e) {}   // 長押しで選ばれた文字を外す
         if (touchMoved) return;
         isDragging = true;
         lastClientY = touchStartY;
