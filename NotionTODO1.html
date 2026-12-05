@@ -863,8 +863,9 @@
     inset: 0;
     background: rgba(0,0,0,0.45);
     /* タスク編集モーダル(--z-modal:9650)や下部ナビ(9700)より前面に出す。
-       モーダルから開く時刻ピッカー/今すぐが後ろに隠れてタップできない問題の対策。 */
-    z-index: 9750;
+       モーダルから開く時刻ピッカー/今すぐが後ろに隠れてタップできない問題の対策。
+       2026-12-04：アプリ全体の時刻入力をこのピッカーにそろえたので、どのシートより前に出す */
+    z-index: 100000;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -909,6 +910,40 @@
     cursor: pointer;
   }
   .time-pop-done:active { opacity: 0.7; }
+  /* 日付ピッカー（時刻ピッカーと同じカード） */
+  .date-pop-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100000; display:flex; align-items:center; justify-content:center; padding:0 18px; }
+  .date-pop-card { padding-bottom:14px; }
+  .dp-today { background:#f4f1ff; color:#6a5ae0; border:none; border-radius:14px; padding:8px 14px; font-size:14px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .dp-nav { display:flex; align-items:center; justify-content:space-between; padding:6px 14px 4px; }
+  .dp-nav div { font-size:16px; font-weight:800; color:#2a2730; }
+  .dp-nav button { width:44px; height:40px; border:none; background:#f4f1f1; border-radius:12px; font-size:22px; color:#6a5ae0; cursor:pointer; font-family:inherit; }
+  .dp-wk, .dp-days { display:grid; grid-template-columns:repeat(7,1fr); padding:0 12px; text-align:center; }
+  .dp-wk span { font-size:11.5px; font-weight:700; color:#9a94a0; padding:6px 0; }
+  .dp-wk .sat, .dp-days .sat { color:#2f84b8; } .dp-wk .sun, .dp-days .sun { color:#d2445c; }
+  .dp-days button { height:40px; margin:1px; border:none; background:none; border-radius:12px; font-size:15px; font-weight:600; color:#2a2730; font-family:inherit; cursor:pointer; font-variant-numeric:tabular-nums; }
+  .dp-days button.today { background:#f4f1ff; color:#6a5ae0; font-weight:800; }
+  .dp-days button.sel { background:#2a2730; color:#fff; font-weight:800; }
+  .dp-days button:disabled { color:#d9d4dc; cursor:default; }
+  .dp-days button:active:not(:disabled) { transform:scale(.92); }
+  /* iPhone標準の時刻・日付入力の代わりに出す表示ボタン */
+  .uipick { display:inline-flex; align-items:center; box-sizing:border-box; min-height:36px; cursor:pointer; font-family:inherit; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-tap-highlight-color:transparent; -webkit-appearance:none; appearance:none; }
+  .uipick.empty { color:#bdb7c0 !important; font-weight:600 !important; }
+  .uipick:active { transform:scale(.97); }
+  input.uipick-src, select.uipick-src { display:none !important; }
+  .uipick.is-sel { justify-content:space-between !important; gap:6px; }
+  .uipick.is-sel::after { content:''; flex:none; width:7px; height:7px; border-right:2px solid #9a94a0; border-bottom:2px solid #9a94a0; transform:rotate(45deg) translate(-2px,-2px); margin-left:4px; }
+  .uipick .uip-t { overflow:hidden; text-overflow:ellipsis; }
+  .lp-list { max-height:56vh; overflow:auto; -webkit-overflow-scrolling:touch; padding:4px 12px 2px; }
+  .lp-list button { display:flex; align-items:center; width:100%; min-height:48px; border:none; background:none; border-bottom:1px solid #f4f1f1; font-size:16px; font-weight:600; color:#2a2730; font-family:inherit; text-align:left; padding:0 8px; cursor:pointer; }
+  .lp-list button:last-child { border-bottom:none; }
+  .lp-list button.on { color:#6a5ae0; font-weight:800; }
+  .lp-list button.on::after { content:'✓'; margin-left:auto; font-weight:900; }
+  .lp-list button:disabled { color:#d9d4dc; }
+  .lp-list button:active:not(:disabled) { background:#f4f1ff; }
+  #attRange .att-set-row label, #attEdit .att-set-row label { flex:none; white-space:nowrap; }
+  #attRange .att-set-row .uipick { width:170px; flex:none; justify-content:center; }
+  #attCalcBox .att-calc-grid .uipick { display:flex; width:100%; height:48px; justify-content:center; font-size:18px; font-weight:700; }
+  .time-pop-clear { margin-left:auto; margin-right:8px; background:none; border:none; color:#9a94a0; font-size:13px; font-weight:600; font-family:inherit; cursor:pointer; padding:8px 6px; }
   .time-pop-body {
     display: flex;
     align-items: center;
@@ -4390,11 +4425,34 @@
   </div>
 </div>
 
+<!-- 中央ポップアップ式 日付ピッカー（2026-12-04：iPhone標準の日付入力をアプリ全体でこれにそろえた。月曜始まり） -->
+<div class="date-pop-overlay" id="datePopOverlay" style="display:none;" onclick="if(event.target===this)uiDatePopClose()">
+  <div class="time-pop-card date-pop-card">
+    <div class="time-pop-header">
+      <div class="time-pop-title" id="datePopTitle">日付</div>
+      <button class="time-pop-clear" id="datePopClear" type="button" style="display:none" onclick="uiDatePopClear()">なしにする</button>
+      <button class="dp-today" type="button" onclick="uiDatePopToday()">今日</button>
+    </div>
+    <div class="dp-nav"><button type="button" onclick="uiDatePopMove(-1)" aria-label="前の月">‹</button><div id="datePopMonth"></div><button type="button" onclick="uiDatePopMove(1)" aria-label="次の月">›</button></div>
+    <div class="dp-wk"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span><span class="sun">日</span></div>
+    <div class="dp-days" id="datePopDays"></div>
+  </div>
+</div>
+
+<!-- 選択肢の一覧（iPhone標準のセレクトの代わり）2026-12-04 -->
+<div class="date-pop-overlay" id="listPopOverlay" style="display:none;" onclick="if(event.target===this)uiListPopClose()">
+  <div class="time-pop-card date-pop-card">
+    <div class="time-pop-header"><div class="time-pop-title" id="listPopTitle">えらぶ</div><button class="dp-today" type="button" onclick="uiListPopClose()">閉じる</button></div>
+    <div class="lp-list" id="listPopItems"></div>
+  </div>
+</div>
+
 <!-- 中央ポップアップ式 開始時刻ピッカー -->
 <div class="time-pop-overlay" id="timePopOverlay" style="display:none;">
   <div class="time-pop-card">
     <div class="time-pop-header">
       <div class="time-pop-title" id="timePopTitle">開始時刻</div>
+      <button class="time-pop-clear" id="timePopClear" type="button" style="display:none">なしにする</button>
       <button class="time-pop-done" id="timePopDone">完了</button>
     </div>
     <div class="time-pop-body">
@@ -5244,6 +5302,18 @@
   }
 
   // --- ヘルパー: (A)実行日 から表示用文字列を取得 ---
+  // 繰り返しのひな型について、その日の実体（スケジュールで時刻を動かしたもの）があればその時刻を、無ければひな型の時刻を返す。
+  // 日課画面の「今日」・今日のTODO・タイムラインで時刻が食い違わないように（2026-12-05）
+  function repTimeOn(tpl, ds) {
+    try {
+      const inst = (tasks || []).find(x => x && x._habitTemplateId === tpl.id &&
+        (x._habitDate === ds || (x['(A)実行日'] && String(x['(A)実行日'].start || '').substring(0, 10) === ds)));
+      const st = inst ? getStartTime(inst) : null;
+      if (st) return st;
+    } catch (e) {}
+    return (tpl._repeatConfig || {}).time || '';
+  }
+  window.repTimeOn = repTimeOn;
   function getStartTime(task) {
     const d = task['(A)実行日'];
     if (!d || !d.start) return null;
@@ -5558,6 +5628,7 @@
 
     // 中央ポップアップ式 時刻ピッカー
     document.getElementById('timePopDone').addEventListener('click', () => closeTimePopup(true));
+    document.getElementById('timePopClear').addEventListener('click', (e) => { e.stopPropagation(); clearTimePopup(); });
     document.getElementById('timePopOverlay').addEventListener('click', function(e) {
       if (e.target === this) closeTimePopup(true); // 背景タップでも現在位置で確定
     });
@@ -6404,6 +6475,8 @@
         st = _tlHM(origStart);
         et = _tlHM(mikomi > 0 ? fmtMin(origEndAbs) : (getEndTime(t) || origStart));
       }
+      // 所要時間なし（終わりが開始と同じ）のときは「15:00〜15:00」とせず開始時刻だけ出す（2026-12-05）
+      const stEt = (et && et !== st) ? (st + '〜' + et) : st;
       const y = toY(startMin);
       const durTotalMin = endMin - startMin;
       // カードは開始時刻ちょうどから、終了時刻まで描く（時間軸と一致させる）。
@@ -6474,13 +6547,13 @@
       info.className = 'tl-task-info';
       if (item._compact && !isNarrow) {
         // 15分未満：1行のコンパクト行（タイトル＋時刻を横並び）
-        info.innerHTML = `<div class="tl-row1"><span class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}</span><span class="tl-task-time">${st}〜${et}</span></div>`;
+        info.innerHTML = `<div class="tl-row1"><span class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}</span><span class="tl-task-time">${stEt}</span></div>`;
       } else if (isNarrow) {
-        info.innerHTML = `<div class="tl-task-time">${st}〜${et} ${badgeHTML}</div>`
+        info.innerHTML = `<div class="tl-task-time">${stEt} ${badgeHTML}</div>`
           + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
           + childLine;
       } else {
-        info.innerHTML = `<div class="tl-task-time">${st}〜${et} ${badgeHTML}</div>`
+        info.innerHTML = `<div class="tl-task-time">${stEt} ${badgeHTML}</div>`
           + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
           + childLine;
       }
@@ -7500,6 +7573,9 @@
     autoGuessLock.shurui   = !!currentShurui;
     autoGuessLock.kikan    = !!currentKikan;
     autoGuessLock.duration = !!(_editT && _editT['(C)見込み/h']);
+    // 2026-12-05：既存タスクを開いて名前を直しただけで、空だった所要時間が推測で入ってしまう（「所要時間なしなのに見込みが出る」）のを防ぐ。
+    // 推測は新しく作るときだけにする
+    if (_editT) { autoGuessLock.shurui = true; autoGuessLock.kikan = true; autoGuessLock.duration = true; }
     ['later','time','repeat'].forEach(s => updateSelectorDisplay(s));
     closeSelectorPanels();   // 前回開いたままのパネルを畳んでおく
     const overlay = document.getElementById('modalOverlay');
@@ -8851,21 +8927,26 @@
   let _timePopOnDone = null;      // 完了時コールバック onDone(timeStr)
   let _timePopBuilt = false;
 
+  let _timePopStep = 5;           // 分の刻み（勤怠などは1分）
+  let _timePopOnClear = null;
   function buildTimePopCols() {
     const hourCol = document.getElementById('timePopHour');
     const minCol  = document.getElementById('timePopMin');
     if (!hourCol || !minCol) return;
+    const step = _timePopStep;
     const spacer = '<div class="time-pop-item spacer"></div>';
     // 時：0〜23
     let hHtml = spacer;
     for (let h = 0; h < 24; h++) hHtml += `<div class="time-pop-item" data-v="${h}">${h}</div>`;
     hHtml += spacer;
     hourCol.innerHTML = hHtml;
-    // 分：0,5,…,55（5分刻み）
+    // 分：0,5,…,55（5分刻み）／1分刻み
     let mHtml = spacer;
-    for (let m = 0; m < 60; m += 5) mHtml += `<div class="time-pop-item" data-v="${m}">${m.toString().padStart(2,'0')}</div>`;
+    for (let m = 0; m < 60; m += step) mHtml += `<div class="time-pop-item" data-v="${m}">${m.toString().padStart(2,'0')}</div>`;
     mHtml += spacer;
     minCol.innerHTML = mHtml;
+    _timePopBuiltStep = step;
+    if (_timePopBuilt) return;   // スクロールの見張りは1回だけ付ける
 
     // スクロールに応じて中央の項目を強調
     [hourCol, minCol].forEach(col => {
@@ -8884,9 +8965,13 @@
     items.forEach((el, i) => el.classList.toggle('is-selected', i === idx));
   }
 
-  // opts: { title, time:'HH:MM', onDone:(timeStr)=>{} }
+  // opts: { title, time:'HH:MM', onDone:(timeStr)=>{}, step:1|5（既定5）, onClear:()=>{}（あれば「なしにする」を出す） }
+  let _timePopBuiltStep = 5;
   function openTimePopup(opts) {
-    if (!_timePopBuilt) buildTimePopCols();
+    _timePopStep = (opts && opts.step === 1) ? 1 : 5;
+    if (!_timePopBuilt || _timePopBuiltStep !== _timePopStep) buildTimePopCols();
+    _timePopOnClear = (opts && opts.onClear) || null;
+    try { const cb = document.getElementById('timePopClear'); if (cb) cb.style.display = _timePopOnClear ? '' : 'none'; } catch (e) {}
     const overlay = document.getElementById('timePopOverlay');
     const hourCol = document.getElementById('timePopHour');
     const minCol  = document.getElementById('timePopMin');
@@ -8895,14 +8980,15 @@
 
     let [h, m] = (opts.time || '07:00').split(':').map(Number);
     h = isNaN(h) ? 7 : Math.max(0, Math.min(23, h));
-    m = isNaN(m) ? 0 : Math.round(m / 5) * 5;
+    const st = _timePopStep;
+    m = isNaN(m) ? 0 : Math.round(m / st) * st;
     if (m >= 60) { m = 0; h = Math.min(23, h + 1); }
 
     overlay.style.display = 'flex';
     // display確定後にスクロール位置を設定（同期＋rAFの二段構えでスナップずれを防ぐ）
     const place = () => {
       hourCol.scrollTop = h * TIMEPOP_ITEM_H;
-      minCol.scrollTop  = (m / 5) * TIMEPOP_ITEM_H;
+      minCol.scrollTop  = (m / st) * TIMEPOP_ITEM_H;
       markTimePopSelected(hourCol);
       markTimePopSelected(minCol);
     };
@@ -8914,11 +9000,18 @@
     const hourCol = document.getElementById('timePopHour');
     const minCol  = document.getElementById('timePopMin');
     const h = Math.max(0, Math.min(23, Math.round(hourCol.scrollTop / TIMEPOP_ITEM_H)));
-    const mIdx = Math.max(0, Math.min(11, Math.round(minCol.scrollTop / TIMEPOP_ITEM_H)));
-    const m = mIdx * 5;
+    const st = _timePopStep;
+    const mIdx = Math.max(0, Math.min(60 / st - 1, Math.round(minCol.scrollTop / TIMEPOP_ITEM_H)));
+    const m = mIdx * st;
     return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}`;
   }
 
+  function clearTimePopup() {
+    const overlay = document.getElementById('timePopOverlay');
+    const fn = _timePopOnClear;
+    overlay.style.display = 'none'; _timePopOnDone = null; _timePopOnClear = null;
+    if (fn) fn();
+  }
   function closeTimePopup(commit) {
     const overlay = document.getElementById('timePopOverlay');
     if (commit && _timePopOnDone) {
@@ -14861,7 +14954,7 @@
     try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
     const items = [];
     habits.forEach(h => { try { if (habitOccursOn(h, today)) items.push({ h:1, t:h, done: isHabitDoneOn(h.id, ds), time:'' }); } catch(e){} });
-    reps.forEach(t => { if (repeatTemplateOccursOn(t, today)) items.push({ h:0, t:t, done: _repDoneOn(t, ds), time: ((t._repeatConfig||{}).time || '') }); });
+    reps.forEach(t => { if (repeatTemplateOccursOn(t, today)) items.push({ h:0, t:t, done: _repDoneOn(t, ds), time: repTimeOn(t, ds) }); });
     const tk = i => (i.time && i.time !== '00:00') ? i.time : '99';
     items.sort((a,b) => (a.done - b.done) || (tk(a) < tk(b) ? -1 : tk(a) > tk(b) ? 1 : 0));
     const nDone = items.filter(i => i.done).length;
@@ -24356,7 +24449,11 @@
   function dateStrOf(t){ try{ if(typeof getDateString==='function') return getDateString(t); }catch(e){} var d=t['(A)実行日']; return (d&&d.start)? new Date(d.start).toDateString() : null; }
   function startHHMM(t){
     try{ if(typeof getStartTime==='function'){ var s=getStartTime(t); if(s) return s; } }catch(e){}
-    if(t._repeatConfig&&t._repeatConfig.time) return t._repeatConfig.time;
+    if(t._repeatConfig&&t._repeatConfig.time){
+      // ひな型なら、今日の実体の時刻（動かしていればそちら）を優先
+      if(t._type==='repeat' && typeof window.repTimeOn==='function'){ try{ var _d=new Date(); var k=_d.getFullYear()+'-'+('0'+(_d.getMonth()+1)).slice(-2)+'-'+('0'+_d.getDate()).slice(-2); var rt=window.repTimeOn(t,k); if(rt) return rt; }catch(e){} }
+      return t._repeatConfig.time;
+    }
     var d=t['(A)実行日']; if(d&&d.start&&d.start.length>10) return d.start.substring(11,16);
     return null;
   }
@@ -25897,10 +25994,10 @@
       <div style="margin-top:6px"><button class="att-sbtn" id="attCalcBtn" style="width:100%" onclick="attCalcToggle()">🧮 退勤時刻を計算（記録はしません）</button></div>
       <div id="attCalcBox" style="display:none;margin-top:8px;padding:12px;border-radius:14px;background:#f8f6f5;">
         <div class="att-calc-grid">
-          <label>開始時刻<span class="att-tbox"><span class="att-tval" data-for="attCalcStart">--:--</span><input id="attCalcStart" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
+          <label>開始時刻<input id="attCalcStart" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></label>
           <label>働く時間（例 8:45）<input id="attCalcDur" type="text" inputmode="numeric" placeholder="8:45" oninput="attCalcRun()"></label>
-          <label>中断する時刻（任意）<span class="att-tbox"><span class="att-tval" data-for="attCalcPause">--:--</span><input id="attCalcPause" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
-          <label>終わりたい時刻（任意）<span class="att-tbox"><span class="att-tval" data-for="attCalcWant">--:--</span><input id="attCalcWant" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></span></label>
+          <label>中断する時刻（任意）<input id="attCalcPause" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></label>
+          <label>終わりたい時刻（任意）<input id="attCalcWant" type="time" oninput="attCalcRun()" onchange="attCalcRun()"></label>
         </div>
         <div style="font-size:11px;color:#bdb7c0;margin-top:4px;">中断と終わりたい時刻を入れると「何時に再開すれば足りるか」を出します</div>
         <div id="attCalcRes" style="margin-top:10px;font-size:14px;color:#2a2730;line-height:1.6;">開始時刻と働く時間を入れてください</div>
@@ -28643,6 +28740,187 @@
       if(el.classList.contains('open')) el.classList.remove('open'); else el.style.display='none';
     }, 30);
   });
+})();
+</script>
+<script>
+// ===== 時刻・日付の入力をアプリ全体でそろえる（2026-12-04） =====
+//  iPhone標準の時刻・日付入力（input type=time/date/datetime-local）は、見た目が画面ごとにばらばらで、
+//  文字の位置を CSS で直せない（上に寄る・はみ出す）。そこで全部の入力に対して：
+//   ・ふつうの入力 → 本物の入力は隠し、同じ見た目の「表示ボタン」（.uipick）を代わりに置く。
+//   ・見た目を自前で描いている入力（透明で上に重ねてある ge-ov など）→ そのまま、タップだけ横取り。
+//  タップするとアプリの時刻ピッカー（openTimePopup。勤怠は1分刻み、ほかは5分刻み）／日付ピッカー（月曜始まり）を開き、
+//  選んだ値を本物の入力に入れて input・change イベントを送る（既存の処理はそのまま動く）。
+//  プログラムから value を入れたときも表示が追従するよう、入力ごとに value の setter を包む。
+(function(){
+  'use strict';
+  var VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  var SVAL=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  var SIDX=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'selectedIndex');
+  var W='日月火水木金土';
+  function pad(n){ return (n<10?'0':'')+n; }
+  function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function pd(s){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||''); return m?new Date(+m[1],+m[2]-1,+m[3]):null; }
+  function fmtT(v){ var m=/^(\d{1,2}):(\d{2})/.exec(v||''); return m ? (+m[1])+':'+m[2] : ''; }
+  function fmtD(v){ var d=pd(v); if(!d) return ''; var y=d.getFullYear()!==new Date().getFullYear(); return (y?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate()+'（'+W[d.getDay()]+'）'; }
+  function fmt(inp, v){
+    if(inp.type==='time') return fmtT(v);
+    if(inp.type==='date') return fmtD(v);
+    var p=String(v||'').split('T'); return p[0] ? fmtD(p[0])+(p[1]?' '+fmtT(p[1]):'') : '';
+  }
+  function isOverlay(inp){ return /\bge-ov\b/.test(inp.className) || getComputedStyle(inp).opacity==='0'; }
+  function isSel(el){ return el.tagName==='SELECT'; }
+  function stepOf(inp){ return inp.closest('#attOverlay,#attEdit,#attRange,#attCalcBox') ? 1 : 5; }
+  function clearable(inp){
+    if(inp.required) return false;
+    if(inp.placeholder || inp.dataset.clearable) return true;
+    var lb=inp.closest('label'); return !!(lb && /任意/.test(lb.textContent));
+  }
+  function titleOf(inp){
+    var lb=inp.closest('label'); var t=lb ? (lb.childNodes[0] && lb.childNodes[0].textContent || '') : '';
+    if(!t && inp.title) t=inp.title;
+    if(!t){ var pv=inp.previousElementSibling; if(pv && pv.tagName!=='SELECT' && pv.textContent.trim().length<16) t=pv.textContent; }
+    if(!t){ var row=inp.closest('.att-set-row,.sb-f,.ns-row'); var l=row && row.querySelector('label'); if(l) t=l.textContent; }
+    t=String(t||'').replace(/（.*?）|\(.*?\)/g,'').trim();
+    return t || (inp.type==='time'?'時刻':'日付');
+  }
+  function commit(inp, v){
+    (isSel(inp)?SVAL:VAL).set.call(inp, v); refresh(inp);
+    try{ inp.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+    try{ inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+  }
+  function refresh(inp){
+    var b=inp._uipick; if(!b) return;
+    if(isSel(inp)){
+      var o=inp.options[SIDX.get.call(inp)];
+      var tx=o ? o.textContent : '';
+      if(!b._t){ b._t=document.createElement('span'); b._t.className='uip-t'; b.textContent=''; b.appendChild(b._t); }
+      b._t.textContent = tx || 'えらぶ'; b.classList.toggle('empty', !tx);
+      b.disabled = inp.disabled;
+      return;
+    }
+    var t=fmt(inp, VAL.get.call(inp));
+    b.textContent = t || (inp.placeholder || (inp.type==='time'?'--:--':'日付を選ぶ'));
+    b.classList.toggle('empty', !t);
+  }
+  function openList(sel){
+    var box=document.getElementById('listPopItems'); var h='', cur=SIDX.get.call(sel);
+    [].forEach.call(sel.options, function(o,i){
+      if(o.hidden) return;
+      h+='<button type="button" data-i="'+i+'" class="'+(i===cur?'on':'')+'"'+(o.disabled?' disabled':'')+'>'+String(o.textContent).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+'</button>';
+    });
+    box.innerHTML=h;
+    document.getElementById('listPopTitle').textContent=titleOf(sel);
+    [].forEach.call(box.querySelectorAll('button[data-i]'), function(b){ b.onclick=function(){ var i=+b.getAttribute('data-i'); uiListPopClose(); commit(sel, sel.options[i].value); }; });
+    document.getElementById('listPopOverlay').style.display='flex';
+    var on=box.querySelector('.on'); if(on) try{ on.scrollIntoView({block:'center'}); }catch(e){}
+  }
+  window.uiListPopClose=function(){ document.getElementById('listPopOverlay').style.display='none'; };
+  function openFor(inp){
+    if(inp.disabled) return;
+    if(isSel(inp)) return openList(inp);
+    var v=VAL.get.call(inp), clr=clearable(inp)?function(){ commit(inp,''); }:null;
+    if(inp.type==='time'){
+      openTimePopup({ title:titleOf(inp), time:v||'', step:stepOf(inp), onDone:function(t){ commit(inp,t); }, onClear:clr });
+    } else if(inp.type==='date'){
+      uiDatePop({ title:titleOf(inp), value:v, min:inp.min, max:inp.max, onDone:function(d){ commit(inp,d); }, onClear:clr });
+    } else {   // datetime-local：日付 → 時刻 の順に
+      var p=String(v||'').split('T');
+      uiDatePop({ title:titleOf(inp), value:p[0], min:(inp.min||'').slice(0,10), onDone:function(d){
+        setTimeout(function(){ openTimePopup({ title:'時刻', time:p[1]||'', step:stepOf(inp), onDone:function(t){ commit(inp, d+'T'+t); } }); }, 60);
+      }, onClear:clr });
+    }
+  }
+  function mirrorDisplay(inp){
+    var b=inp._uipick; if(!b) return;
+    b.style.display = (inp.style.display==='none' || inp.hidden) ? 'none' : (inp._uipickDisp||'');
+  }
+  function enhance(inp){
+    if(inp._uipickDone) return; inp._uipickDone=true;
+    try{
+      if(isSel(inp)){
+        Object.defineProperty(inp,'value',{ configurable:true, get:function(){ return SVAL.get.call(this); }, set:function(v){ SVAL.set.call(this,v); refresh(this); } });
+        Object.defineProperty(inp,'selectedIndex',{ configurable:true, get:function(){ return SIDX.get.call(this); }, set:function(v){ SIDX.set.call(this,v); refresh(this); } });
+      } else {
+        Object.defineProperty(inp,'value',{ configurable:true, get:function(){ return VAL.get.call(this); }, set:function(v){ VAL.set.call(this,v); refresh(this); } });
+      }
+    }catch(e){}
+    if(isOverlay(inp)){
+      // 見た目は既存の表示に任せ、タップだけ横取り（iPhoneの標準ピッカーは出さない）
+      if(isSel(inp)){
+        var go=function(e){ e.preventDefault(); e.stopPropagation(); openFor(inp); };
+        inp.addEventListener('touchend', go, {passive:false}); inp.addEventListener('mousedown', go);
+        inp.addEventListener('focus', function(){ try{ inp.blur(); }catch(e){} });
+      } else {
+        inp.readOnly=true;
+        inp.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openFor(inp); }, true);
+      }
+      return;
+    }
+    var cs=getComputedStyle(inp);
+    var b=document.createElement('button'); b.type='button'; b.className='uipick'+(isSel(inp)?' is-sel':'');
+    // もとの入力の見た目（枠・角丸・背景・余白・文字）と並び方をそのまま写す
+    ['fontSize','fontWeight','color','backgroundColor','borderTopWidth','borderTopStyle','borderTopColor','borderRightWidth','borderRightStyle','borderRightColor','borderBottomWidth','borderBottomStyle','borderBottomColor','borderLeftWidth','borderLeftStyle','borderLeftColor','borderRadius','paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginRight','marginBottom','marginLeft','flexGrow','flexShrink','flexBasis','minWidth','maxWidth'].forEach(function(k){ try{ b.style[k]=cs[k]; }catch(e){} });
+    var st=inp.style;
+    if(st.width) b.style.width=st.width; else if(cs.width && /px$/.test(cs.width) && inp.offsetParent) b.style.width=cs.width;
+    if(st.height) b.style.height=st.height; else if(inp.offsetParent && inp.offsetHeight>36) b.style.height=inp.offsetHeight+'px';
+    if(st.flex) b.style.flex=st.flex;
+    if(cs.display==='block' || st.width==='100%') { b.style.display='flex'; b.style.width=b.style.width||'100%'; }
+    inp._uipickDisp=b.style.display||'';
+    var ta=cs.textAlign; b.style.justifyContent = (ta==='center')?'center':((ta==='right'||ta==='end')?'flex-end':'flex-start');
+    if(cs.backgroundColor==='rgba(0, 0, 0, 0)') b.style.backgroundColor='transparent';
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openFor(inp); });
+    inp.parentNode.insertBefore(b, inp.nextSibling);
+    inp._uipick=b; inp.classList.add('uipick-src');
+    refresh(inp); mirrorDisplay(inp);
+    try{ new MutationObserver(function(){ mirrorDisplay(inp); refresh(inp); }).observe(inp,{attributes:true,attributeFilter:['style','hidden','disabled']}); }catch(e){}
+    if(isSel(inp)){
+      // 選択肢を作り直したとき（innerHTML の入れ替えなど）も表示を合わせる
+      try{ new MutationObserver(function(){ refresh(inp); }).observe(inp,{childList:true,subtree:true,attributes:true,attributeFilter:['selected']}); }catch(e){}
+      inp.addEventListener('change', function(){ refresh(inp); });
+    } else inp.addEventListener('change', function(){ refresh(inp); });
+  }
+  function scan(root){
+    var Q='input[type=time],input[type=date],input[type=datetime-local],select:not([multiple])';
+    var list=(root.querySelectorAll ? root.querySelectorAll(Q) : []);
+    for(var i=0;i<list.length;i++) enhance(list[i]);
+    if(root.matches && root.matches(Q)) enhance(root);
+  }
+  // ---- 日付ピッカー ----
+  var dp={ opts:null, month:null };
+  function drawDP(){
+    var o=dp.opts, y=dp.month.getFullYear(), m=dp.month.getMonth();
+    document.getElementById('datePopMonth').textContent=y+'年'+(m+1)+'月';
+    var first=new Date(y,m,1), lead=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate(), today=ymd(new Date());
+    var h='';
+    for(var i=0;i<lead;i++) h+='<span></span>';
+    for(var d=1; d<=days; d++){
+      var dt=new Date(y,m,d), k=ymd(dt), wd=dt.getDay();
+      var cls=(k===o.value?'sel':(k===today?'today':''))+(wd===6?' sat':(wd===0?' sun':''));
+      var dis=(o.min && k<o.min)||(o.max && k>o.max);
+      h+='<button type="button" class="'+cls+'" data-k="'+k+'"'+(dis?' disabled':'')+'>'+d+'</button>';
+    }
+    var el=document.getElementById('datePopDays'); el.innerHTML=h;
+    [].forEach.call(el.querySelectorAll('button[data-k]'), function(b){ b.onclick=function(){ var k=b.getAttribute('data-k'), fn=o.onDone; uiDatePopClose(); if(fn) fn(k); }; });
+  }
+  window.uiDatePop=function(opts){
+    dp.opts=opts||{}; var d=pd(dp.opts.value)||new Date(); dp.month=new Date(d.getFullYear(), d.getMonth(), 1);
+    document.getElementById('datePopTitle').textContent=dp.opts.title||'日付';
+    document.getElementById('datePopClear').style.display=dp.opts.onClear?'':'none';
+    drawDP(); document.getElementById('datePopOverlay').style.display='flex';
+  };
+  window.uiDatePopClose=function(){ document.getElementById('datePopOverlay').style.display='none'; };
+  window.uiDatePopMove=function(n){ dp.month=new Date(dp.month.getFullYear(), dp.month.getMonth()+n, 1); drawDP(); };
+  window.uiDatePopToday=function(){ var k=ymd(new Date()), o=dp.opts; if((o.min&&k<o.min)||(o.max&&k>o.max)) return; uiDatePopClose(); if(o.onDone) o.onDone(k); };
+  window.uiDatePopClear=function(){ var fn=dp.opts&&dp.opts.onClear; uiDatePopClose(); if(fn) fn(); };
+  window.uiPickRefresh=function(){ scan(document); };
+
+  function init(){
+    scan(document);
+    new MutationObserver(function(muts){
+      muts.forEach(function(m){ [].forEach.call(m.addedNodes, function(n){ if(n.nodeType===1) scan(n); }); });
+    }).observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
