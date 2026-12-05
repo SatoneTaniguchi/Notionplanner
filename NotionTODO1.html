@@ -7312,7 +7312,7 @@
         ? `<div class="habit-star ${_done?'done':''}" onclick="event.stopPropagation();if(!${_done})spawnSparkles(this);toggleTaskDone('${t.id}',this)"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></div>`
         : `<div class="task-check ${_done?'checked':''}" onclick="event.stopPropagation();toggleTaskDone('${t.id}',this)">${_done?'✓':''}</div>`;
       const dh = laterReorderMode ? `<div class="drag-handle" data-drag="${t.id}">≡</div>` : '';
-      const _row = `<div class="later-item${laterReorderMode?' reorder-mode':''}" data-id="${t.id}">${dh}<div class="later-item-icon">${isOverdue?'🕐':'✨'}</div><div class="later-item-info"><div class="later-item-name">${t.name}${_repeatBadgeL}${_lsBadge}${_lkBadge}${_projBadge}${_notionBadge}</div>${tl}</div>${_checkL}</div>`;
+      const _row = `<div class="later-item${laterReorderMode?' reorder-mode':''}" data-id="${t.id}">${dh}<div class="later-item-icon">${isOverdue?'🕐':'✨'}</div><div class="later-item-info"><div class="later-item-name">${t.name}${_repeatBadgeL}${_lsBadge}${_lkBadge}${_projBadge}${_notionBadge}${(typeof window.gameAgeBadge==='function')?window.gameAgeBadge(t):''}</div>${tl}</div>${_checkL}</div>`;
       // 並び替えモード中はドラッグ操作と競合するのでスワイプ削除を無効にする
       if (laterReorderMode) return _row;
       return `<div class="later-swipe" data-swipe-id="${t.id}"><div class="later-swipe-bg"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7M10 11v6M14 11v6"/></svg><span>削除</span></div>${_row}</div>`;
@@ -9636,6 +9636,8 @@
     }
     return Math.max(5, Math.min(150, Math.round(coins)));
   }
+  // ゲーム（2026-12-05）：長く残っていたタスクほどコイン倍率（討伐ボーナス）。罰はなし
+  { const _tc0 = taskCoins; taskCoins = function(task){ const c = _tc0(task); try { const m = (typeof window.gameAgeMult === 'function') ? window.gameAgeMult(task) : 1; return Math.round(c * m); } catch(e){ return c; } }; }
   // 完了の記録。key+dateStr で一意（同じタスク・同じ日は二重加算しない）。
   function awardCompletion(key, name, dateStr, coins) {
     if (!key) return;
@@ -24469,6 +24471,7 @@
 <div id="tdyOverlay">
   <div class="tdy-wrap">
     <div class="tdy-head"><button class="tdy-close" id="tdyClose">×</button></div>
+    <div id="gqQuest"></div>
     <div class="tdy-week">
       <button class="tdy-warrow" id="tdyPrev">‹</button>
       <div class="tdy-days" id="tdyDays"></div>
@@ -29008,5 +29011,140 @@
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<script>
+// ===== ゲーム（2026-12-05）：今日のクエスト ＋ 討伐ボーナス =====
+//  ・今日のクエスト：今日やるタスクを3つまで選ぶ（今日のTODOのポップアップの先頭）。全部終わったらお祝い＋ボーナス30コイン。
+//    localStorage gameQuest = { date, ids:[], cleared:true }。日が変わったら空に戻る。
+//  ・討伐ボーナス：長く残っていたタスクほど完了したときのコインが増える（7日〜×1.5、14日〜×2、30日〜×3）。
+//    年齢は「予定日を過ぎた日数」と「アプリで最初に見かけた日（gameSeen）からの日数」の大きい方。あとでやるの行に「💰×2」。
+//  通知は増やさない・できなくても減点しない（ユーザーの希望）。
+(function(){
+  'use strict';
+  function pad(n){ return (n<10?'0':'')+n; }
+  function ymdL(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function today(){ return ymdL(new Date()); }
+  function T(){ try{ return tasks || []; }catch(e){ return []; } }
+  function isGameTask(t){ return t && !t._habitTemplateId && t._type!=='repeat' && t._type!=='repeat_ended' && !(typeof isRoutineKind==='function' && isRoutineKind(t)); }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  // ---- 年齢（討伐ボーナス）----
+  function seenMap(){ try{ return JSON.parse(localStorage.getItem('gameSeen')||'{}')||{}; }catch(e){ return {}; } }
+  function markSeen(){
+    var m=seenMap(), d=today(), ids={}, ch=false;
+    T().forEach(function(t){ if(!isGameTask(t)) return; ids[t.id]=1; if(!m[t.id]){ var g=/^\d{13}$/.test(String(t.id)) ? ymdL(new Date(+t.id)) : d; m[t.id]=g; ch=true; } });
+    Object.keys(m).forEach(function(k){ if(!ids[k]){ delete m[k]; ch=true; } });
+    if(ch) try{ localStorage.setItem('gameSeen', JSON.stringify(m)); }catch(e){}
+  }
+  function ageDays(t){
+    var now=new Date(new Date().toDateString()), best=0;
+    var j=t['(A)実行日']; if(j && j.start){ var d=new Date(String(j.start).slice(0,10)+'T00:00'); var a=Math.floor((now-d)/86400000); if(a>best) best=a; }
+    var s=seenMap()[t.id]; if(s){ var a2=Math.floor((now-new Date(s+'T00:00'))/86400000); if(a2>best) best=a2; }
+    // 仕事のやることリストが以前つけていた日付（着手日・旧の自動期限）も手がかりにする（日付が消えた古い仕事でも年齢がわかる）
+    try{ var wm=JSON.parse(localStorage.getItem('workTaskMeta')||'{}')[t.id]; var ws=wm && (wm.deadline||wm.start); if(ws){ var a3=Math.floor((now-new Date(String(ws).slice(0,10)+'T00:00'))/86400000); if(a3>best) best=a3; } }catch(e){}
+    return best;
+  }
+  window.gameAgeMult=function(t){ if(!isGameTask(t)) return 1; var a=ageDays(t); return a>=30?3:a>=14?2:a>=7?1.5:1; };
+  window.gameAgeBadge=function(t){ var m=window.gameAgeMult(t); if(m<=1) return ''; return '<span class="g-age" title="'+ageDays(t)+'日ねかせたタスク。片づけるとコイン×'+m+'">💰×'+m+'</span>'; };
+
+  // ---- 今日のクエスト ----
+  function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today()) q={ date:today(), ids:[] }; return q; }catch(e){ return { date:today(), ids:[] }; } }
+  function saveQ(q){ try{ localStorage.setItem('gameQuest', JSON.stringify(q)); }catch(e){} }
+  function qTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return q.ids.map(function(id){ return m[id]; }).filter(Boolean); }
+  function isDone(t){ return !!t['(A)done']; }
+  function render(){
+    var el=document.getElementById('gqQuest'); if(!el) return;
+    var q=Q(), list=qTasks(q), n=list.filter(isDone).length;
+    var h='<div class="gq-card'+(list.length&&n===list.length?' clear':'')+'"><div class="gq-head"><span class="gq-t">⚔️ 今日のクエスト</span>';
+    if(list.length) h+='<span class="gq-n">'+n+' / '+list.length+'</span>';
+    h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">'+(list.length?'えらび直す':'3つえらぶ')+'</button></div>';
+    if(!list.length) h+='<div class="gq-empty">今日これだけは、を3つまで。全部終わるとボーナス🪙30</div>';
+    else {
+      h+='<div class="gq-bar"><i style="width:'+Math.round(n/list.length*100)+'%"></i></div>';
+      list.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+window.gameAgeBadge(t)+'</div>'; });
+      if(n===list.length) h+='<div class="gq-clear">クエストクリア！🎉'+(q.cleared?' ボーナス獲得済み':'')+'</div>';
+    }
+    el.innerHTML=h+'</div>';
+  }
+  function checkClear(){
+    var q=Q(), list=qTasks(q); if(!list.length || q.cleared) return;
+    if(list.every(isDone)){
+      q.cleared=true; saveQ(q);
+      try{ awardCompletion('quest_'+q.date, '今日のクエスト達成', q.date, 30); updateCoinDisplays(); }catch(e){}
+      celebrate();
+    }
+  }
+  function celebrate(){
+    var box=document.createElement('div'); box.className='gq-confetti';
+    var em=['🎉','✨','⭐','🪙','💜','🌟'];
+    for(var i=0;i<26;i++){ var s=document.createElement('span'); s.textContent=em[i%em.length]; s.style.left=(Math.random()*100)+'%'; s.style.animationDelay=(Math.random()*.4)+'s'; s.style.fontSize=(16+Math.random()*16)+'px'; box.appendChild(s); }
+    var msg=document.createElement('div'); msg.className='gq-msg'; msg.innerHTML='⚔️ クエストクリア！<small>ボーナス 🪙30</small>'; box.appendChild(msg);
+    box.setAttribute('data-keep-emoji','1');
+    document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 2600);
+  }
+  window.gameQuestToggle=function(id){
+    try{ toggleTaskDone(id); }catch(e){}
+    setTimeout(function(){ render(); checkClear(); try{ if(typeof updateTdyChip==='function') updateTdyChip(); }catch(e){} }, 60);
+  };
+  // 選ぶシート：今日の予定のタスク → 締切すぎ・あとでやる（ねかせた順）
+  window.gameQuestPick=function(){
+    var q=Q(), sel=q.ids.slice(), d=today();
+    var cands=T().filter(function(t){ return isGameTask(t) && !isDone(t); });
+    var isToday=function(t){ var j=t['(A)実行日']; return j && j.start && String(j.start).slice(0,10)===d; };
+    cands.sort(function(a,b){ var ta=isToday(a)?0:1, tb=isToday(b)?0:1; if(ta!==tb) return ta-tb; return ageDays(b)-ageDays(a); });
+    cands=cands.slice(0,40);
+    var ov=document.createElement('div'); ov.className='gq-ov'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+    var draw=function(){
+      var h='<div class="gq-sheet"><div class="gq-sh"><b>今日のクエストを選ぶ</b><span>'+sel.length+' / 3</span><button class="gq-x" type="button">×</button></div><div class="gq-list">';
+      if(!cands.length) h+='<div class="gq-empty">選べるタスクがありません</div>';
+      cands.forEach(function(t){ var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)?'<span class="gq-tag">今日</span>':'')+window.gameAgeBadge(t)+'</button>'; });
+      h+='</div><button type="button" class="gq-ok"'+(sel.length?'':' disabled')+'>このクエストで行く</button></div>';
+      ov.innerHTML=h;
+      ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
+      [].forEach.call(ov.querySelectorAll('.gq-opt'), function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'), i=sel.indexOf(id); if(i>=0) sel.splice(i,1); else if(sel.length<3) sel.push(id); draw(); }; });
+      ov.querySelector('.gq-ok').onclick=function(){ q.ids=sel.slice(); q.cleared=false; saveQ(q); ov.remove(); render(); checkClear(); };
+    };
+    draw(); document.body.appendChild(ov);
+  };
+  function init(){
+    markSeen(); render();
+    window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); checkClear(); }, 80); });
+    var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<style>
+/* ゲーム（今日のクエスト・討伐ボーナス）2026-12-05 */
+.g-age{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:800;color:#a77b00;background:#fff3cf;border-radius:8px;padding:1px 6px;white-space:nowrap;vertical-align:1px}
+.gq-card{background:#fff;border:1.5px solid #ebe6ff;border-radius:14px;padding:10px 12px;margin:4px 0 10px}
+.gq-card.clear{border-color:#c4e6d8;background:#f6fbf9}
+.gq-head{display:flex;align-items:center;gap:8px}
+.gq-t{font-size:14px;font-weight:800;color:#2a2730}
+.gq-n{font-size:12px;font-weight:800;color:#6a5ae0;background:#f4f1ff;border-radius:8px;padding:1px 8px}
+.gq-pick{margin-left:auto;border:none;background:#f4f1ff;color:#6a5ae0;font-size:12px;font-weight:700;border-radius:10px;padding:6px 10px;font-family:inherit;cursor:pointer}
+.gq-empty{font-size:12px;color:#9a94a0;padding:6px 2px 2px}
+.gq-bar{height:6px;background:#f1eef6;border-radius:3px;margin:8px 0 4px;overflow:hidden}.gq-bar i{display:block;height:100%;background:linear-gradient(90deg,#8b7cf6,#5fb39a);border-radius:3px;transition:width .4s}
+.gq-row{display:flex;align-items:center;gap:8px;padding:7px 2px;cursor:pointer}
+.gq-row .gq-nm{flex:1;min-width:0;font-size:14px;font-weight:600;color:#2a2730;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gq-row.done .gq-nm{color:#9a94a0;text-decoration:line-through}
+.gq-ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #8b7cf6;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff}
+.gq-row.done .gq-ck,.gq-opt.on .gq-ck{background:#8b7cf6}
+.gq-clear{font-size:13px;font-weight:800;color:#3e8c76;padding:4px 2px 0}
+.gq-ov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.gq-sheet{background:#fbfaf8;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px));max-height:80vh;display:flex;flex-direction:column}
+.gq-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.gq-sh b{font-size:16px;color:#2a2730}.gq-sh span{font-size:12px;font-weight:800;color:#6a5ae0}
+.gq-x{margin-left:auto;border:none;background:#f4f1f1;width:32px;height:32px;border-radius:50%;font-size:18px;color:#716b78;cursor:pointer}
+.gq-list{overflow:auto;-webkit-overflow-scrolling:touch;flex:1}
+.gq-opt{display:flex;align-items:center;gap:8px;width:100%;border:1px solid #eee9ec;background:#fff;border-radius:12px;padding:10px;margin-bottom:6px;font-family:inherit;text-align:left;cursor:pointer}
+.gq-opt .gq-nm{flex:1;min-width:0;font-size:14px;font-weight:600;color:#2a2730;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gq-opt.on{border-color:#c9bffb;background:#f4f1ff}
+.gq-tag{font-size:10.5px;font-weight:800;color:#c46a2e;background:#fff0e5;border-radius:8px;padding:1px 6px}
+.gq-ok{margin-top:8px;border:none;background:#8b7cf6;color:#fff;font-size:15px;font-weight:800;border-radius:14px;padding:13px;font-family:inherit;cursor:pointer}
+.gq-ok:disabled{opacity:.4}
+.gq-confetti{position:fixed;inset:0;z-index:100001;pointer-events:none;overflow:hidden}
+.gq-confetti span{position:absolute;top:-40px;animation:gqFall 2.2s ease-in forwards}
+@keyframes gqFall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+.gq-msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:#fff;border-radius:18px;padding:16px 22px;font-size:18px;font-weight:900;color:#6a5ae0;box-shadow:0 14px 40px rgba(40,30,90,.25);text-align:center;animation:wxPopIn .5s cubic-bezier(.34,1.56,.64,1) both}
+.gq-msg small{display:block;font-size:13px;color:#a77b00;margin-top:4px}
+</style>
 </body>
 </html>
