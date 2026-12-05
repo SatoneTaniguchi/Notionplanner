@@ -21914,7 +21914,7 @@
       const cal = gcalGetCalendarById(curId);
       const nm = (cal && cal.name) || gcalEditState.ev.calendarName || curId;
       const col = (cal && ((typeof gcalNameColor==='function' && gcalNameColor(cal.name)) || cal.color)) || gcalEditState.ev.color || '#4285f4';
-      const canMove = !gcalEditState.locked && gcalGetWritableCalendars().length > 1;
+      const canMove = !gcalEditState.locked && _gcalEditCalList(curId).length > 1;
       area.innerHTML = canMove
         ? `<button type="button" class="ge-chip ge-chip-pick" onclick="gcalEditPickCal()"><span class="dot" style="background:${col}"></span>${_escapeHtml(nm)}<span class="ge-chev"></span></button>`
           + (gcalEditState.moveTo && gcalEditState.moveTo !== gcalEditState.ev.calendarId ? '<div class="ge-move-note">保存するとこのカレンダーに移します</div>' : '')
@@ -21922,8 +21922,8 @@
       gcalEditBarColor();
       return;
     }
-    // 新規: 書き込み可能カレンダーを複数選択
-    const writable = gcalGetWritableCalendars();
+    // 新規: 書き込み可能カレンダーを複数選択（カレンダー選択でオンにしているものだけ）
+    const writable = _gcalEditCalList();
     if (writable.length === 0) {
       area.innerHTML = '<div style="color:#e8607a;font-size:13px;">書き込み可能なカレンダーがありません。</div>';
       return;
@@ -22003,9 +22003,16 @@
     if (area) area.querySelectorAll('input').forEach(i => i.disabled = locked);
   }
 
+  // 予定の追加・移動先に出すカレンダー：書き込めて、カレンダー選択でオン（表示中）のもの。1つも無ければ書き込めるもの全部
+  function _gcalEditCalList(keepId) {
+    const w = gcalGetWritableCalendars();
+    const on = w.filter(c => c.enabled !== false || c.id === keepId);
+    return on.length ? on : w;
+  }
   function gcalEditPickCal() {
     const cur = gcalEditState.moveTo || (gcalEditState.ev && gcalEditState.ev.calendarId);
-    const items = gcalGetWritableCalendars().map(c => ({ label: c.name, value: c.id, on: c.id === cur }));
+    // 「カレンダー選択」でオンにしているものだけ（今のカレンダーはオフでも残す）
+    const items = _gcalEditCalList(cur).map(c => ({ label: c.name, value: c.id, on: c.id === cur }));
     window.uiPickList({ title: 'カレンダー', items, onPick: (v) => { gcalEditState.moveTo = v; gcalEditRenderCalChoices(); } });
   }
   // Google の予定を別のカレンダーへ移す（events.move）
