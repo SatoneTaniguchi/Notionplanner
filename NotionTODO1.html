@@ -3059,7 +3059,7 @@
       <!-- Googleカレンダー -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">Googleカレンダー</div>
-        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクを Googleカレンダーにも出す仕組みです。今は GAS（Notion経由）がしています。同期サーバーに任せると、1分ごとに直接そろえます。<b>任せる前に GAS のトリガーを止めてください</b>（両方動くと予定が二重になります）。</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクを Googleカレンダーにも出す仕組みです。同期サーバーに任せると1分ごとに直接そろえます（以前は GAS が Notion 経由でしていました）。<b>GAS と同時に動かさないでください</b>（予定が二重になります）。</div>
         <div id="gcSrvStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
         <div style="display:flex;gap:8px;">
           <button id="gcSrvBtn" onclick="gcSrvToggle()" style="flex:2;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">サーバーに任せる</button>
