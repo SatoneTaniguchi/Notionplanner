@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NotionTODO に AI をつなぐ</title>
+<!-- 2026-12-09 AI（Muse・Claude・ChatGPT など）をサインイン方式でつなぐときの許可の画面。
+     同期サーバー（sync-worker/src/oauth.js）の /authorize からここに来る。Google でログインして持ち主か確かめ、許可コードを付けて AI に戻す。
+     Google のログインはアプリと同じ登録（この github.io から使えるもの）を使うので、サーバーに Google の秘密の鍵は要らない。 -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#fbfaf8;color:#2a2730;margin:0;display:flex;min-height:100vh;align-items:center;justify-content:center}
+  .card{background:#fff;border:1px solid #e0dcf3;border-radius:18px;padding:24px 22px;max-width:360px;width:calc(100% - 40px);box-shadow:0 4px 18px rgba(60,40,120,.06)}
+  h1{font-size:18px;margin:0 0 10px}
+  p{font-size:14px;line-height:1.7;color:#5a5769;margin:0 0 14px}
+  ul{font-size:13px;color:#716b78;line-height:1.8;padding-left:20px;margin:0 0 18px}
+  button{width:100%;border-radius:12px;padding:13px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:8px}
+  .ok{background:#8b7cf6;color:#fff;border:none}
+  .no{background:#fff;color:#9a94a0;border:1.5px solid #e2dde2}
+  #msg{font-size:13px;color:#d2445c;line-height:1.6;min-height:1em}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>AI をつなぎますか？</h1>
+  <p><b id="who">AI</b> が、NotionTODO のデータを読み書きできるようになります。</p>
+  <ul>
+    <li>タスク（予定・やること）を見る・追加する・変える・完了にする・消す</li>
+    <li>勤怠と日課の記録を見る・書く</li>
+  </ul>
+  <button class="ok" id="ok">Google でログインして許可する</button>
+  <button class="no" id="no">やめる</button>
+  <div id="msg"></div>
+</div>
+<script>
+(function(){
+  var CLIENT_ID = '1031364416309-d46itb2fvvusq63hvve87j8uks6ch2a9.apps.googleusercontent.com';   // アプリと同じ Google の登録
+  var ALLOWED = ['https://notiontodo-sync.fituni19taniguchi.workers.dev', 'http://localhost:8787'];  // Google の許可を送ってよい先（ほかへは送らない）
+  var q = new URLSearchParams(location.search), req = q.get('req') || '', srv = q.get('srv') || '';
+  var msg = document.getElementById('msg');
+  document.getElementById('who').textContent = q.get('name') || 'AI';
+  if (ALLOWED.indexOf(srv) < 0 || !req){ msg.textContent = 'このページの開き方が正しくありません。AI の画面からつなぎ直してください。'; document.getElementById('ok').disabled = true; return; }
+  async function finish(body){
+    try{
+      var r = await fetch(srv + '/authorize/complete', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(Object.assign({ req:req }, body)) });
+      var j = await r.json();
+      if (j.redirect){ msg.style.color = '#3e8c76'; msg.textContent = body.deny ? 'やめました。' : '許可しました。AI の画面に戻ります…'; location.href = j.redirect; return; }
+      msg.textContent = j.message || ('うまくいきませんでした（' + (j.error || r.status) + '）');
+    }catch(e){ msg.textContent = 'つながりませんでした：' + (e && e.message || e); }
+  }
+  document.getElementById('no').onclick = function(){ finish({ deny:true }); };
+  document.getElementById('ok').onclick = function(){
+    msg.textContent = '';
+    if (!(window.google && google.accounts && google.accounts.oauth2)){ msg.textContent = 'Google のログインを読み込み中です。少し待ってからもう一度押してください。'; return; }
+    var tc = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: 'https://www.googleapis.com/auth/calendar.readonly',
+      callback: function(resp){ if (!resp || resp.error || !resp.access_token){ msg.textContent = 'Google のログインができませんでした。'; return; } finish({ gtoken: resp.access_token }); } });
+    tc.requestAccessToken({ prompt: '' });
+  };
+})();
+</script>
+</body>
+</html>

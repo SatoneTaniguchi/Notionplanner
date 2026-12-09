@@ -7,6 +7,7 @@
 - `POST /gauth`・`/gstatus`・`/gswitch`・`/grun` … Google カレンダーとの同期（段階②）の許可の受け渡し・状態・オン/オフ・今すぐ実行。本人確認は `gtoken`
 - `POST /nx`・`/nximport`・`/nxstatus` … Notion の代わり（段階③）。アプリの notionApiCall の行き先。Notion API と同じ形で答える（`src/notionx.js`）。本人確認は `gtoken`
 - Cron（1分ごと）… Google カレンダー ⇔ タスクの同期（`src/gcal.js`。オンのときだけ）
+- `POST /mcp` … AI 用（MCP）のサインイン方式。AI に URL `https://notiontodo-sync.<サブドメイン>.workers.dev/mcp` を登録すると、Google でログインして許可する画面（GitHub Pages の `mcp-auth.html`）が開く。`/.well-known/oauth-protected-resource`・`/.well-known/oauth-authorization-server`・`/register`・`/authorize`・`/token`（`src/oauth.js`）
 - `POST /mcp/<合言葉>` … AI 用（MCP）。ツール：describe_data / get_attendance / set_attendance_day / get_habits / list_tasks / add_task / update_task / complete_task / delete_task / list_items / get_item / set_item
 - `GET /` … 動作確認
 

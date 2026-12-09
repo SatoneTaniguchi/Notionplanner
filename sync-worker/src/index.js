@@ -19,6 +19,7 @@
 
 import { gcalRun, gcalStatus, kvSet } from './gcal.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
+import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -364,6 +365,20 @@ export default {
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
     if (/^\/(gauth|gstatus|gswitch|grun)$/.test(url.pathname) && req.method === 'POST') return handleGcal(req, env, url.pathname);
     if (/^\/(nx|nximport|nxstatus)$/.test(url.pathname) && req.method === 'POST') return handleNotionx(req, env, url.pathname);
+    // ---- AI のサインイン方式（OAuth）。合言葉なしの /mcp はこちら（2026-12-09） ----
+    const origin = url.origin;
+    if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return json(resourceMetadata(origin));
+    if (url.pathname === '/.well-known/oauth-authorization-server' || url.pathname === '/.well-known/openid-configuration') return json(serverMetadata(origin));
+    if (url.pathname === '/register' && req.method === 'POST') return register(req, env);
+    if (url.pathname === '/authorize' && req.method === 'GET') return authorize(req, env, origin);
+    if (url.pathname === '/authorize/complete' && req.method === 'POST') return authorizeComplete(req, env, googleAuth);
+    if (url.pathname === '/token' && req.method === 'POST') return token(req, env);
+    if (url.pathname === '/mcp' || url.pathname === '/mcp/') {
+      const who = await checkBearer(req, env);
+      if (!who) return unauthorized(origin);
+      if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405, headers: CORS });
+      return handleMcp(req, env);
+    }
     const m = url.pathname.match(/^\/mcp\/([^/]+)\/?$/);
     if (m) {
       if (!keyOk(env, decodeURIComponent(m[1]))) return json({ error: 'unauthorized' }, 401);

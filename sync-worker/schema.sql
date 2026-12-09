@@ -24,3 +24,6 @@ CREATE INDEX IF NOT EXISTS gmap_eid ON gmap (eid);
 CREATE TABLE IF NOT EXISTS npages (id TEXT PRIMARY KEY, db TEXT NOT NULL, archived INTEGER DEFAULT 0, created TEXT, edited TEXT, props TEXT);
 CREATE INDEX IF NOT EXISTS npages_db ON npages (db, archived);
 CREATE TABLE IF NOT EXISTS ndbs (id TEXT PRIMARY KEY, data TEXT, ignored INTEGER DEFAULT 0);
+
+-- 2026-12-09 AI のサインイン方式（OAuth）：登録した AI・許可の途中・許可コード・鍵（鍵は指紋だけ）。exp＝期限（ms）
+CREATE TABLE IF NOT EXISTS oauth (k TEXT PRIMARY KEY, v TEXT, exp INTEGER);

@@ -130,7 +130,9 @@ node /tmp/c.js
 | `attLeaveGc` | 有給と、Google「仕事」カレンダーに作った予定IDの対応 |
 
 ### 外部サービス
-- **Cloudflare Worker `notiontodo-sync`**（コードは `sync-worker/`）：端末間同期の保存先（D1）と、AI用の窓口（MCP、`/mcp/<合言葉>`）。合言葉はシークレット `SYNC_KEY`。
+- **Cloudflare Worker `notiontodo-sync`**（コードは `sync-worker/`）：端末間同期の保存先（D1）と、AI用の窓口（MCP）。
+  AI は **`https://notiontodo-sync.fituni19taniguchi.workers.dev/mcp` をサインイン方式（OAuth）で**つなぐ（2026-12-09〜。`src/oauth.js`）：AI が自分を登録 → `/authorize` から GitHub Pages の `mcp-auth.html` へ → Google でログイン（アプリと同じ Google の登録。持ち主のアカウントのときだけ）→ 許可コード → `/token` で AI用の鍵（1時間）と更新用の鍵（90日）。鍵は D1 の `oauth` 表に指紋だけ。合言葉は要らない。
+  合言葉の入口 `/mcp/<合言葉>`（シークレット `SYNC_KEY`）も残してある（テスト・予備用）。
 - **Cloudflare Worker `little-sea-b29e`**（コードはこのリポジトリに無い）：Notion API の中継、Google トークン、Web Push の予約、繰り返しテンプレート・端末間同期の保存（KV）。
   - KV の無料枠は **書き込み 1日1,000回**。同じ内容を何度も送らないよう、送信前に署名を比べて間引いている（`_postJobsIfChanged`、`wxPostSig`）。
 - Open-Meteo（天気・APIキー不要）、Google Identity Services（GC のログイン）。
@@ -237,6 +239,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-09 AI（Muse など）を合言葉なしでつなげるように、AI用の窓口にサインイン方式（OAuth 2.1＋PKCE＋動的登録）を追加。許可の画面は `mcp-auth.html`（Google でログインして持ち主か確かめる）
 - 2026-12-09 Notion をやめて止まっていた「見込みと実績」のグラフとプロジェクトの期限（残り日数）・Next Action を、アプリ側で計算するように組み直した
 - 2026-12-09 段階③を実機で実行：Notion をやめてサーバーに移した（プロジェクト等はいつも通り表示）。移行は3段階とも完了。残り：見込みと実績のグラフ・プロジェクトの自動計算欄（残り日数など）をアプリ側で計算するようにするか
 - 2026-12-09 段階③：Notion をやめる仕組み。同期サーバーに Notion API と同じ形で答える「Notion の代わり」（`sync-worker/src/notionx.js`）を作り、アプリの `notionApiCall` の行き先を切り替えられるように（`notionMode`）。プロジェクト・ごほうび・コインは切り替え時に Notion から丸ごと写す。タスクは Notion から取り込まない。Notion のデータは残し、「Notionに戻す」もできる
