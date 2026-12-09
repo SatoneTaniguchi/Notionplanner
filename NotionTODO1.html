@@ -3046,6 +3046,55 @@
 
     <!-- 同期タブ -->
     <div id="notionTabSyncContent" style="display:none;flex:1;overflow-y:auto;padding:16px 20px 40px;">
+      <!-- 2026-12-09 同期のボタンが多すぎて分かりにくい、という声で整理：ふだん使うもの（同期・Googleカレンダー・通知）だけを上に出し、
+           ほかは一番下の「困ったとき・詳しい設定」に畳む。ボタンの中身（呼ぶ関数・id）は変えていない -->
+      <!-- 同期（ふだん使う） -->
+      <div id="devSyncCard" style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
+        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">同期</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">ふだんは<b>自動</b>です（アプリを開いたとき・変更から数秒後・開いている間は90秒ごと）。タスク・勤怠・日課などを、iPhone・iPad で同じにそろえます。ほかの端末の変更をすぐ見たいときだけ押してください。</div>
+        <div id="devSyncStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
+        <button onclick="syncEverythingNow()" style="width:100%;box-sizing:border-box;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ同期</button>
+      </div>
+
+      <!-- Googleカレンダー -->
+      <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
+        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">Googleカレンダー</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクを Googleカレンダーにも出す仕組みです。今は GAS（Notion経由）がしています。同期サーバーに任せると、1分ごとに直接そろえます。<b>任せる前に GAS のトリガーを止めてください</b>（両方動くと予定が二重になります）。</div>
+        <div id="gcSrvStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
+        <div style="display:flex;gap:8px;">
+          <button id="gcSrvBtn" onclick="gcSrvToggle()" style="flex:2;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">サーバーに任せる</button>
+          <button onclick="gcSrvRunNow()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ</button>
+        </div>
+      </div>
+
+      <!-- 通知 -->
+      <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
+        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">通知</div>
+        <button onclick="openNotifSettings()" style="width:100%;box-sizing:border-box;background:#efecfd;color:#5e4fd1;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin:6px 0 10px;">🔔 通知の設定をまとめて開く</button>
+      </div>
+
+      <!-- アイコン表示 -->
+      <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
+        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">アイコン表示</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">画面の絵文字を、シンプルな線のアイコンに置き換えて表示します（通知の文字・保存されるデータは変わりません）。切り替えると、画面を読み込み直します。</div>
+        <button id="simpleIconsBtn" onclick="simpleIconsToggle()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">シンプルアイコン：オン（押すとオフ）</button>
+      </div>
+
+
+      <!-- 困ったとき・詳しい設定（ふだんは開かなくてよい） -->
+      <details style="border:1px solid #eee;border-radius:14px;padding:12px;margin-bottom:12px;background:#fafafa;">
+        <summary style="font-size:13px;font-weight:700;color:#716b78;cursor:pointer;">困ったとき・詳しい設定</summary>
+        <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 12px;">ふだんは使いません。通知が来ない・端末でずれが直らない・データを移したい、などのときに使います。</div>
+
+        <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">同期をとめる・同期サーバー</div>
+        <div style="margin-bottom:14px;">
+          <button id="devSyncToggleBtn" onclick="devSyncToggle()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">同期をオフにする</button>
+          <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin-bottom:6px;">同期サーバーのURL（ふだんは空欄のまま）。ClaudeやChatGPTなど他のAIからは「URL/mcp/合言葉」でつなぎます（合言葉はこの端末には保存しません）。</div>
+          <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄ならいつものサーバー）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
+          <button onclick="devSyncSaveCfg()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">保存して同期</button>
+        </div>
+
+        <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">Notion</div>
       <div style="background:#fff0e5;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#f29a5b;line-height:1.5;">
         ⚠️ Google Calendar側でも同じタスクが登録されている場合、Notion側のみ処理して重複を防ぎます。
       </div>
@@ -3068,17 +3117,11 @@
         </div>
       </div>
 
-      <!-- 手動同期ボタン -->
-      <button onclick="notionFullSync()" style="
-        width:100%;background:#2a2730;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:12px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg> 今すぐ同期
-      </button>
 
+        <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">通知が来ないとき</div>
       <!-- 通知（テスト送信・貼り直し） -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">通知（プッシュ）</div>
-        <button onclick="openNotifSettings()" style="width:100%;box-sizing:border-box;background:#efecfd;color:#5e4fd1;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin:6px 0 10px;">🔔 通知の設定をまとめて開く</button>
         <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスク・日課の通知が来ないときは、まず「テスト通知」を試してください。届かない場合は「通知を貼り直す」で購読を作り直します。<br>※ iPhoneは<b>ホーム画面に追加したアプリ（PWA）</b>でのみ通知が届きます。</div>
         <button onclick="_notifTapTest()" style="width:100%;box-sizing:border-box;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">🔔 テスト通知を送る（8秒後）</button>
         <button onclick="_notifTest2min()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;touch-action:manipulation;">🔔 2分後のテスト（タスクの通知と同じ経路）</button>
@@ -3097,41 +3140,8 @@
         <button onclick="_notifResubTap()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">🔄 通知を貼り直す（購読を作り直す）</button>
       </div>
 
-      <!-- アイコン表示 -->
-      <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
-        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">アイコン表示</div>
-        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">画面の絵文字を、シンプルな線のアイコンに置き換えて表示します（通知の文字・保存されるデータは変わりません）。切り替えると、画面を読み込み直します。</div>
-        <button id="simpleIconsBtn" onclick="simpleIconsToggle()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">シンプルアイコン：オン（押すとオフ）</button>
-      </div>
 
-      <!-- 端末間の自動同期 -->
-      <div id="devSyncCard" style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
-        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">端末間の自動同期（iPad・iPhoneなど）</div>
-        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;"><b>設定は不要です。</b>Googleカレンダーに接続している端末は、タスク・勤怠の記録・出社先の設定・日課の完了履歴などを同期サーバーで自動でそろえます（アプリを開いたとき・変更から数秒後・開いている間は90秒ごと）。本人確認はGoogleのログインで行い、端末に合言葉は置きません。</div>
-        <div id="devSyncStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
-        <div style="display:flex;gap:8px;">
-          <button onclick="devSyncNow()" style="flex:1;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ同期</button>
-          <button id="devSyncToggleBtn" onclick="devSyncToggle()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">同期をオフにする</button>
-        </div>
-        <details style="margin-top:10px;">
-          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">Googleカレンダーの同期・詳細設定</summary>
-          <div style="border-top:1px dashed #e2dde2;margin-top:8px;padding-top:8px;">
-            <div style="font-size:12px;font-weight:700;color:#2a2730;">Googleカレンダーとの同期をサーバーに任せる</div>
-            <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:4px 0 6px;">今まで GAS（Notion⇔Googleカレンダー）がしていた同期を、同期サーバーが1分ごとに直接行います。<b>オンにする前に、GAS のトリガーを止めてください</b>（両方動くと予定が二重になります）。</div>
-            <div id="gcSrvStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:6px;">確認中…</div>
-            <div style="display:flex;gap:8px;margin-bottom:6px;">
-              <button id="gcSrvBtn" onclick="gcSrvToggle()" style="flex:1;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">オンにする</button>
-              <button onclick="gcSrvRunNow()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ実行</button>
-            </div>
-          </div>
-          <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 0;">ふだんは空欄のままで大丈夫です（いつもの同期サーバーを使います）。ClaudeやChatGPTなど他のAIからは「URL/mcp/合言葉」でつなぎます（合言葉はこの端末には保存しません）。</div>
-          <div style="margin-top:8px;">
-            <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄ならいつものサーバー）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
-            <button onclick="devSyncSaveCfg()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">保存して同期</button>
-          </div>
-        </details>
-      </div>
-
+        <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">バックアップ・修復</div>
       <!-- 端末間コピー（全データのバックアップ/復元・繰り返しテンプレ含む） -->
       <div style="border:1px solid #eee;border-radius:14px;padding:12px;margin-bottom:12px;background:#fafafa;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">端末間コピー（バックアップ / 復元）</div>
@@ -3216,6 +3226,7 @@
       <div id="notionSyncLog" style="background:#f8f8f8;border-radius:12px;padding:12px;font-size:12px;color:#9a94a0;min-height:80px;white-space:pre-wrap;line-height:1.6;">
         ログなし
       </div>
+      </details>
     </div>
   </div>
 </div>
@@ -3359,7 +3370,7 @@
     <div style="display:flex;gap:8px;">
       <!-- AI機能は非表示（2026-12-03）<button onclick="openAiModal()" style="background:#f4f1ff;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#6a5ae0;">🤖 AI</button> -->
       <button onclick="toggleProjectCreate()" style="background:#8b7cf6;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;">＋ 新規</button>
-      <button onclick="notionFullSync()" style="background:#f4f1f1;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:#8b7cf6;">🔄 同期</button>
+      <button onclick="syncEverythingNow()" style="background:#f4f1f1;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;color:#8b7cf6;">🔄 同期</button>
     </div>
   </div>
   <div id="projectCreateForm"></div>
@@ -28731,7 +28742,7 @@
     if (st) gcLast = st;
     var el = $('gcSrvStatus'), b = $('gcSrvBtn');
     if (el) el.textContent = gcText(gcLast);
-    if (b) b.textContent = (gcLast && gcLast.on) ? 'オフにする（GASに戻す）' : 'オンにする';
+    if (b) b.textContent = (gcLast && gcLast.on) ? 'GASに戻す' : 'サーバーに任せる';
   }
   async function gcRefresh(){ try{ gcRender(await gpost('/gstatus', {})); }catch(e){ var el = $('gcSrvStatus'); if (el) el.textContent = '⚠️ ' + e.message; } }
   window.gcSrvToggle = async function(){
@@ -28792,6 +28803,12 @@
     else if (el && r) el.textContent = '同期しました（送信 ' + r.pushed + ' / 受信 ' + r.pulled + '）／ 最終同期 ' + fmt(meta().last);
   };
   window.devSyncOnce = syncOnce;   // テスト用
+  // 「今すぐ同期」は1つにまとめた（2026-12-09）：Notion との同期（Notion連携があるとき）と、同期サーバーとの同期を続けて行う
+  window.syncEverythingNow = async function(){
+    var el = $('devSyncStatus'); if (el) el.textContent = '同期中…';
+    try{ if (typeof notionLinked === 'function' && notionLinked() && typeof notionFullSync === 'function') await notionFullSync(); }catch(e){}
+    await window.devSyncNow();
+  };
 
   // ===== きっかけ =====
   try{ document.addEventListener('visibilitychange', function(){
