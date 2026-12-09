@@ -3114,7 +3114,8 @@
           <button id="devSyncToggleBtn" onclick="devSyncToggle()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">同期をオフにする</button>
         </div>
         <details style="margin-top:10px;">
-          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">詳細設定（独自の同期サーバーを使う場合のみ）</summary>
+          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">詳細設定（独自の同期サーバー：AIからも使える）</summary>
+          <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 0;">自分の同期サーバー（Cloudflare・無料）のURLと合言葉を入れると、勤怠・日課などがそこに保存され、ClaudeやChatGPTなど他のAIからも読み書きできます（接続先は URL/mcp/合言葉）。</div>
           <div style="margin-top:8px;">
             <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄なら自動）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
             <input id="devSyncKey" type="password" placeholder="合言葉" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
@@ -28298,7 +28299,9 @@
   // 勤怠は「日付ごと」、履歴系は「項目ごと」に、新しい変更が勝つ形でそろえる。削除も反映。
   var CFG_KEY = 'devSyncCfg', META_KEY = 'devSyncMeta', BACKUP_KEY = 'devSyncBackup';
   // 文字列として丸ごと同期する設定
-  var LS_KEYS = ['attendanceSettings','attMonthTarget','attOfficeGeo','wxConfig','schedFilters','schedViewMode','taskOntimeNotify','challengeNotify','pushServerCfg','stampCard','subscriptions'];
+  var LS_KEYS = ['attendanceSettings','attMonthTarget','attOfficeGeo','wxConfig','schedFilters','schedViewMode','taskOntimeNotify','challengeNotify','pushServerCfg','stampCard','subscriptions',
+    // 2026-12-09 追加（同期サーバー〈D1〉で他のAIからも読めるように）：直接率・昨日までの過不足・追加の出社先・仕事のやることの締め切り・今日のクエスト
+    'attDirSet','attCarry','attOfficesExtra','workTaskMeta','gameQuest'];
   // {項目: 値} の形で、項目ごとに同期するもの
   var MAP_KEYS = ['routinesDone','routineEnded','habitHistory','habitFreqOverrides','swTriaged','missedTasks','habitSkips'];
   var applying = false, busy = false, timer = null, lastRun = 0;

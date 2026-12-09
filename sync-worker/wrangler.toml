@@ -1,0 +1,10 @@
+# NotionTODO 同期サーバー（Cloudflare Workers ＋ D1、どちらも無料枠で動く）
+# database_id は GitHub Actions がデプロイのときに自動で埋める（__D1_ID__ のままでOK）
+name = "notiontodo-sync"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "notiontodo-sync"
+database_id = "__D1_ID__"

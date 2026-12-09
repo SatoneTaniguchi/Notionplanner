@@ -124,6 +124,7 @@ node /tmp/c.js
 | `attLeaveGc` | 有給と、Google「仕事」カレンダーに作った予定IDの対応 |
 
 ### 外部サービス
+- **Cloudflare Worker `notiontodo-sync`**（コードは `sync-worker/`）：端末間同期の保存先（D1）と、AI用の窓口（MCP、`/mcp/<合言葉>`）。合言葉はシークレット `SYNC_KEY`。
 - **Cloudflare Worker `little-sea-b29e`**（コードはこのリポジトリに無い）：Notion API の中継、Google トークン、Web Push の予約、繰り返しテンプレート・端末間同期の保存（KV）。
   - KV の無料枠は **書き込み 1日1,000回**。同じ内容を何度も送らないよう、送信前に署名を比べて間引いている（`_postJobsIfChanged`、`wxPostSig`）。
 - Open-Meteo（天気・APIキー不要）、Google Identity Services（GC のログイン）。
@@ -184,9 +185,9 @@ node /tmp/c.js
 
 ## 5. やり残し・今後
 
-- **端末間同期のズレ**：Worker（KV）は書き込み上限が厳しい。Cloudflare **D1**（無料で書き込み1日10万行）に移す案。
-  今の Worker のコードがリポジトリに無いので、別の同期専用 Worker を `sync-worker/` に作り、GitHub Actions で
-  デプロイする方針（`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` をリポジトリのシークレットに登録してもらう必要あり）。
+- **同期サーバー（D1）＝AIからも使えるDB**：2026-12-09 に `sync-worker/`（Cloudflare Workers＋D1・無料枠）と自動デプロイ（`.github/workflows/sync-worker.yml`）を作成。
+  アプリは既存の「端末間同期」の独自サーバー方式（`POST /sync`）でつなぐ（URL＋合言葉を各端末の詳細設定に入れる）。AIは `/mcp/<合言葉>`（MCP）で読む＋書く。
+  動かすには、リポジトリシークレット `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`・`SYNC_KEY` の登録と、Actions の実行が必要（手順は `sync-worker/README.md`）。
 - デザイン改善は Phase 1〜3 まで実施済み。残りの絵文字（★✓✕などの記号、タスクや日課の名前に入った絵文字）は中身なので置き換えない。
 - 設定と表示の不整合「所要時間なしなのに見込み表示」「タブ間の時刻の食い違い」は 2026-12-05 に原因と思われる箇所を直した（下の経緯）。再発したらスクショで確認。
 - リポジトリ直下のファイル：`4.jpeg` は日課画面のアバター画像として使用中。`1/2/3/5.jpeg` は未使用だが用途不明のため残している。`sns.html`・`sw3.js`・`sns.jpg`・`lifelog2.html` は別アプリ。
@@ -225,6 +226,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-09 同期サーバー（Cloudflare Workers＋D1・無料）を `sync-worker/` に作成。アプリの端末間同期の保存先にでき、Claude・ChatGPTなど他のAIから MCP（`/mcp/<合言葉>`）で勤怠・日課を読み書きできる。同期する項目に 直接率・昨日までの過不足・追加の出社先・仕事のやることの締め切り・今日のクエスト を追加
 - 2026-12-05 今日のクエストを「おまかせ」に：開いたら3つが自動で選ばれている（今日の予定2つ＋長く残っているもの）。合わないものは ⇄ で入れ替え
 - 2026-12-05 ゲーム機能：今日のクエスト（3つ選んで全部終わるとお祝い＋30コイン）と討伐ボーナス（長く残ったタスクほどコイン×1.5〜×3、「💰×2」バッジ）
 - 2026-12-05 予定のカレンダーを選ぶ一覧（移動先・新規の追加先）を、「カレンダー選択」でオンにしているものだけに（`_gcalEditCalList`。今のカレンダーはオフでも残す）
