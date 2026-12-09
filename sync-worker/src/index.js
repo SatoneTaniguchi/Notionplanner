@@ -18,6 +18,7 @@
 //  u=変更時刻（ms）が新しいものが勝つ。v=null は削除。
 
 import { gcalRun, gcalStatus, kvSet } from './gcal.js';
+import { notionx, notionxImport, notionxStatus } from './notionx.js';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -141,6 +142,17 @@ async function handleGcal(req, env, path) {
     return json(Object.assign(await gcalStatus(env), { run: st }));
   }
   return json(await gcalStatus(env));
+}
+
+// ---------- Notion の代わり（段階③）：アプリの notionApiCall の行き先 ----------
+async function handleNotionx(req, env, path) {
+  let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  const a = await googleAuth(env, body.gtoken);
+  if (!a.ok) return json({ error: a.error }, a.error === 'google_error' ? 502 : 401);
+  if (path === '/nximport') return json(await notionxImport(env, body));
+  if (path === '/nxstatus') return json(await notionxStatus(env));
+  const r = await notionx(env, String(body.path || ''), body.method, body.body);
+  return json(r.data, r.status);
 }
 
 // ---------- AI用（MCP） ----------
@@ -351,6 +363,7 @@ export default {
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'notiontodo-sync', db: !!env.DB, key: !!env.SYNC_KEY, owner: owners(env).length > 0 });
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
     if (/^\/(gauth|gstatus|gswitch|grun)$/.test(url.pathname) && req.method === 'POST') return handleGcal(req, env, url.pathname);
+    if (/^\/(nx|nximport|nxstatus)$/.test(url.pathname) && req.method === 'POST') return handleNotionx(req, env, url.pathname);
     const m = url.pathname.match(/^\/mcp\/([^/]+)\/?$/);
     if (m) {
       if (!keyOk(env, decodeURIComponent(m[1]))) return json({ error: 'unauthorized' }, 401);

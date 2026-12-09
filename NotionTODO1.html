@@ -3067,6 +3067,14 @@
         </div>
       </div>
 
+      <!-- Notion（段階③・2026-12-09） -->
+      <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
+        <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">Notion</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクはもう同期サーバーにあります。プロジェクト・ごほうび・コインの記録もサーバーに写すと、Notion を使わなくなります（Notion のデータは消さずに残ります）。</div>
+        <div id="nxStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
+        <button id="nxBtn" onclick="nxToggle()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">Notionをやめてサーバーに移す</button>
+      </div>
+
       <!-- 通知 -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">通知</div>
@@ -19641,6 +19649,26 @@
   // 復旧後に window.SAFE_MODE=false（またはこの行を false に）すれば通常動作に戻る。
   window.SAFE_MODE = (window.SAFE_MODE !== undefined) ? window.SAFE_MODE : false;
 
+  // Notion をやめた後（notionMode=server）の行き先。タスクのデータベースへの書き込みは、プロジェクトとのつながりが無ければ
+  //  サーバーに送らずここで済ませる（タスクは同期サーバーの別の場所で同期しているため。毎回の通信を減らす）。
+  async function _notionViaServer(path, method, body) {
+    const tdb = String(notionSettings.dbId || '').replace(/-/g, '').toLowerCase();
+    const hasRel = b => !!(b && b.properties && Object.keys(b.properties).some(k => b.properties[k] && Array.isArray(b.properties[k].relation)));
+    const isTaskPage = id => { const n = String(id || '').replace(/-/g, ''); return (tasks || []).some(t => t && t._notionId && String(t._notionId).replace(/-/g, '') === n); };
+    let m;
+    if ((m = path.match(/^\/databases\/([^/]+)\/query$/)) && String(m[1]).replace(/-/g, '').toLowerCase() === tdb)
+      return { object: 'list', results: [], has_more: false, next_cursor: null };
+    if (path === '/pages' && method === 'POST' && body && body.parent && String(body.parent.database_id || '').replace(/-/g, '').toLowerCase() === tdb && !hasRel(body)) {
+      const id = (crypto.randomUUID ? crypto.randomUUID() : ('xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16))));
+      return { object: 'page', id, properties: {}, created_time: new Date().toISOString(), last_edited_time: new Date().toISOString() };
+    }
+    if ((m = path.match(/^\/pages\/([^/]+)$/)) && method === 'PATCH' && !hasRel(body) && !(body && (body.archived || body.in_trash)) && isTaskPage(m[1]))
+      return { object: 'page', id: m[1], properties: {} };
+    if (typeof window._nxCall !== 'function') throw new Error('同期サーバーにつながっていません');
+    return window._nxCall(path, method, body);
+  }
+  window._notionMode = function(){ try { return localStorage.getItem('notionMode') === 'server' ? 'server' : 'notion'; } catch(e) { return 'notion'; } };
+
   async function notionApiCall(path, method, body) {
     const token = notionSettings.token;
     // managed=true のときは Worker 側がトークンを注入するため、ブラウザ側トークンは不要
@@ -19656,6 +19684,9 @@
       if (typeof dbg === 'function') dbg('SAFE_MODE: skip write', _m, path);
       return { _safeModeSkipped: true };   // 呼び出し側がエラーにならないようダミーを返す
     }
+
+    // 2026-12-09 段階③：Notion をやめたら、行き先を同期サーバーの「Notion の代わり」にする（Notion と同じ形で答える）
+    if (window._notionMode && window._notionMode() === 'server') return _notionViaServer(path, _m, body);
 
     const url = NOTION_PROXY + '/v1' + path;
 
@@ -20343,6 +20374,17 @@
     try { await flushNotionDoneQueue(); } catch(e) {}
     // 保留中の編集（日付クリア等）も消化
     try { await flushNotionEditQueue(); } catch(e) {}
+
+    // 2026-12-09 段階③：Notion をやめた後は、タスクを Notion から取り込まない（タスクは同期サーバーで端末間同期している）。
+    //  日課の展開とプロジェクトの読み込み（同期サーバーの「Notion の代わり」から）だけ行う。
+    if (window._notionMode && window._notionMode() === 'server') {
+      try { dedupeRoutineTemplates(); } catch(e) {}
+      try { cleanupHabitInstances(); } catch(e) {}
+      try { expandAllHabitsAndSync(); } catch(e) {}
+      try { await notionFetchProjects(); } catch(e) {}
+      try { renderTimeline(); renderLater(); notionRenderTaskList(); if (typeof renderProjectScreen === 'function') renderProjectScreen(); } catch(e) {}
+      return;
+    }
 
     const logEl = document.getElementById('notionSyncLog');
     const appendLog = msg => {
@@ -28368,7 +28410,9 @@
   // 文字列として丸ごと同期する設定
   var LS_KEYS = ['attendanceSettings','attMonthTarget','attOfficeGeo','wxConfig','schedFilters','schedViewMode','taskOntimeNotify','challengeNotify','pushServerCfg','stampCard','subscriptions',
     // 2026-12-09 追加（同期サーバー〈D1〉で他のAIからも読めるように）：直接率・昨日までの過不足・追加の出社先・仕事のやることの締め切り・今日のクエスト
-    'attDirSet','attCarry','attOfficesExtra','workTaskMeta','gameQuest'];
+    'attDirSet','attCarry','attOfficesExtra','workTaskMeta','gameQuest',
+    // 2026-12-09 段階③：Notion をやめたか（どの端末も同じにする）
+    'notionMode'];
   // {項目: 値} の形で、項目ごとに同期するもの
   var MAP_KEYS = ['routinesDone','routineEnded','habitHistory','habitFreqOverrides','swTriaged','missedTasks','habitSkips'];
   // タスク（localStorage 'tasks' の配列）は、独自の同期サーバー（D1）のときだけ1件ずつ同期する（グループ 't'、名前＝タスクID）。2026-12-09
@@ -28751,6 +28795,66 @@
     if (!r.ok) throw new Error(AUTH_MSG[j.error] || j.error || ('HTTP ' + r.status));
     return j;
   }
+  // ===== Notion の代わり（段階③・2026-12-09） =====
+  window._nxCall = async function(path, method, body){
+    var c = cfg(), tok = window._gcalAccessForSync ? await window._gcalAccessForSync(false) : null;
+    if (!tok) throw new Error('Googleカレンダーに接続してください（Notion の代わりのサーバーに入るため）');
+    var r = await fetch(c.url + '/nx', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ gtoken: tok, path: path, method: method || 'GET', body: body || null }) });
+    var j = {}; try{ j = await r.json(); }catch(e){}
+    if (!r.ok) throw new Error(j.message || AUTH_MSG[j.error] || j.error || ('HTTP ' + r.status));
+    return j;
+  };
+  function nxRender(st){
+    var el = $('nxStatus'), b = $('nxBtn'), on = window._notionMode && window._notionMode() === 'server';
+    if (b) b.textContent = on ? 'Notionに戻す' : 'Notionをやめてサーバーに移す';
+    if (!el) return;
+    if (!on){ el.textContent = '今は Notion を使っています（タスクは Notion にも写しています）'; return; }
+    var n = st && st.dbs ? st.dbs.filter(function(d){ return !d.ignored; }).reduce(function(a, d){ return a + d.pages; }, 0) : null;
+    el.textContent = 'Notion は使っていません（プロジェクト・ごほうび・コインはサーバーに' + (n != null ? ' ' + n + '件' : '') + '）';
+  }
+  async function nxRefresh(){ try{ nxRender(window._notionMode() === 'server' ? await gpost('/nxstatus', {}) : null); }catch(e){ nxRender(null); } }
+  // Notion の3つのデータベース（プロジェクト・ごほうび・獲得履歴）を丸ごと読み出してサーバーへ写し、行き先を切り替える
+  window.nxMoveToServer = async function(){
+    var el = $('nxStatus'), say = function(t){ if (el) el.textContent = t; };
+    var ns = {}; try{ ns = JSON.parse(localStorage.getItem('notionSettings') || '{}') || {}; }catch(e){}
+    var ids = [ns.projectDbId, ns.rewardDbId, ns.historyDbId].filter(Boolean).filter(function(x, i, a){ return a.indexOf(x) === i; });
+    if (!confirm('Notion のプロジェクト・ごほうび・コインの記録をサーバーに写して、これからは Notion を使わないようにします。\n\nNotion のデータは消さずに残ります（「Notionに戻す」でまた使えます）。進めますか？')) return;
+    try{
+      var dbs = [], pages = [];
+      for (var i = 0; i < ids.length; i++){
+        say('Notion から読み出し中…（' + (i + 1) + '/' + ids.length + '）');
+        var sch = await notionApiCall('/databases/' + ids[i], 'GET');
+        dbs.push({ id: ids[i], data: sch });
+        var cur = null, guard = 0;
+        do {
+          var b = { page_size: 100 }; if (cur) b.start_cursor = cur;
+          var r = await notionApiCall('/databases/' + ids[i] + '/query', 'POST', b);
+          (r.results || []).forEach(function(p){ pages.push(p); });
+          cur = r.has_more ? r.next_cursor : null;
+        } while (cur && ++guard < 100);
+      }
+      if (ns.dbId){ try{ dbs.push({ id: ns.dbId, data: await notionApiCall('/databases/' + ns.dbId, 'GET'), ignored: true }); }catch(e){ dbs.push({ id: ns.dbId, data: {}, ignored: true }); } }
+      say('サーバーへ写しています…（' + pages.length + '件）');
+      await gpost('/nximport', { dbs: dbs, pages: [] });
+      for (var k = 0; k < pages.length; k += 150) await gpost('/nximport', { dbs: [], pages: pages.slice(k, k + 150) });
+      var st = await gpost('/nxstatus', {});
+      var got = (st.dbs || []).filter(function(d){ return !d.ignored; }).reduce(function(a, d){ return a + d.pages; }, 0);
+      var want = pages.filter(function(p){ return !(p.archived || p.in_trash); }).length;
+      if (got < want) throw new Error('写した件数が足りません（' + got + '/' + want + '）。もう一度押してください');
+      localStorage.setItem('notionMode', 'server');   // 端末間同期でほかの端末も切り替わる
+      nxRender(st);
+      try{ if (typeof notionFullSync === 'function') await notionFullSync(); }catch(e){}
+      alert('Notion をやめました。プロジェクト・ごほうび・コイン ' + got + '件をサーバーに写しました。');
+    }catch(e){ say('⚠️ ' + (e && e.message || e)); }
+  };
+  window.nxBackToNotion = function(){
+    if (!confirm('Notion に戻しますか？\n\nサーバーに移した後に増えたプロジェクト・ごほうび・コインは Notion には入っていません（タスクは、次に同期したとき Notion に写します）。')) return;
+    localStorage.removeItem('notionMode');
+    try{ localStorage.setItem('notionMode', 'notion'); }catch(e){}
+    nxRender(null);
+  };
+  window.nxToggle = function(){ if (window._notionMode() === 'server') window.nxBackToNotion(); else window.nxMoveToServer(); };
+
   var GAUTH_SIG = 'devSyncGauthSig';
   async function ensureGauth(){
     var rt = window._gcalRefreshForServer ? window._gcalRefreshForServer() : null; if (!rt) return;
@@ -28811,6 +28915,7 @@
     var c = cfg(), u = $('devSyncUrl');
     if (u && !u.value) u.value = c.custom || '';
     try{ gcRefresh(); }catch(e){}
+    try{ nxRefresh(); }catch(e){}
     var b = $('devSyncToggleBtn'); if (b) b.textContent = c.on ? '同期をオフにする' : '同期をオンにする';
     renderStatus();
   }

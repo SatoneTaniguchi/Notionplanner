@@ -17,3 +17,10 @@ CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
 -- gmap：タスクID ⇔ Google の予定ID。h＝最後にそろえたときの中身の指紋（同じなら書き込まない＝行ったり来たりの防止）
 CREATE TABLE IF NOT EXISTS gmap (tid TEXT PRIMARY KEY, eid TEXT NOT NULL, h TEXT);
 CREATE INDEX IF NOT EXISTS gmap_eid ON gmap (eid);
+
+-- 2026-12-09 Notion の代わり（段階③）：プロジェクト・ごほうび・コインの獲得履歴を Notion と同じ形で持つ
+-- npages：ページ（id は Notion のページID からハイフンを取ったもの、db はデータベースID、props は Notion と同じ形の properties）
+-- ndbs：データベースの項目の定義（Notion の GET /databases の答え）。ignored=1 はタスクのデータベース（ページは持たない）
+CREATE TABLE IF NOT EXISTS npages (id TEXT PRIMARY KEY, db TEXT NOT NULL, archived INTEGER DEFAULT 0, created TEXT, edited TEXT, props TEXT);
+CREATE INDEX IF NOT EXISTS npages_db ON npages (db, archived);
+CREATE TABLE IF NOT EXISTS ndbs (id TEXT PRIMARY KEY, data TEXT, ignored INTEGER DEFAULT 0);
