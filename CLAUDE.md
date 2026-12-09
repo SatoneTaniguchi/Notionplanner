@@ -239,6 +239,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-10 WORKERS.md に「呼び名」の列を追加。Worker の改名は Secret の再登録が要るため見送り
 - 2026-12-10 Worker を1つにまとめる作業の1段階目：旧中継サーバー（little-sea）の Google ログイン（`/exchange`）・トークン更新（`/refresh`）・設定配布（`/config`）・Notion中継（`/v1/`）を `sync-worker/src/relay.js` に追加（URL は同じ形）。`GOOGLE_CLIENT_SECRET` を GitHub のシークレットに登録するまでは、トークン更新は今まで通り little-sea にお願いする。アプリの接続先はまだ切り替えていない。次：通知・繰り返しテンプレートの保存を移す
 - 2026-12-10 Cloudflare の Worker 7本のコードを秘密の値を除いて GitHub に保存（`relay-worker/`・`push-worker/`、ほかは各アプリのリポジトリ）。一覧は `WORKERS.md`。自動デプロイは未設定
 - 2026-12-09 AI（Muse など）を合言葉なしでつなげるように、AI用の窓口にサインイン方式（OAuth 2.1＋PKCE＋動的登録）を追加。許可の画面は `mcp-auth.html`（Google でログインして持ち主か確かめる）
