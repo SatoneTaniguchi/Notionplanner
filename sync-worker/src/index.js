@@ -17,6 +17,8 @@
 //   g='t'          n=タスクID          v=タスク1件（JSON）。項目名はアプリ・Notion と同じ（(A)done、(A)実行日 など）。2026-12-09 追加
 //  u=変更時刻（ms）が新しいものが勝つ。v=null は削除。
 
+import { gcalRun, gcalStatus, kvSet } from './gcal.js';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -119,6 +121,26 @@ async function handleSync(req, env) {
   const rows = await getSince(env, Number(body.since) || 0);
   rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
   return json({ now, groups });
+}
+
+// ---------- Google カレンダーとの同期（段階②）：アプリからの設定 ----------
+//  どれも Google のログインで本人確認（gtoken）。リフレッシュトークンは kv にだけ置き、アプリにも AI にも返さない。
+async function handleGcal(req, env, path) {
+  let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+  const a = await googleAuth(env, body.gtoken);
+  if (!a.ok) return json({ error: a.error }, a.error === 'google_error' ? 502 : 401);
+  if (path === '/gauth') {
+    const rt = String(body.refresh_token || '');
+    if (!rt || rt.length > 2048) return json({ error: 'bad refresh_token' }, 400);
+    await kvSet(env, 'g_refresh', rt); await kvSet(env, 'g_access', null); await kvSet(env, 'g_access_exp', null);
+  } else if (path === '/gswitch') {
+    if (body.on) { await kvSet(env, 'gc_on', '1'); await kvSet(env, 'gc_linked', null); }
+    else await kvSet(env, 'gc_on', '0');
+  } else if (path === '/grun') {
+    const st = await gcalRun(env, false);
+    return json(Object.assign(await gcalStatus(env), { run: st }));
+  }
+  return json(await gcalStatus(env));
 }
 
 // ---------- AI用（MCP） ----------
@@ -328,11 +350,16 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'notiontodo-sync', db: !!env.DB, key: !!env.SYNC_KEY, owner: owners(env).length > 0 });
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
+    if (/^\/(gauth|gstatus|gswitch|grun)$/.test(url.pathname) && req.method === 'POST') return handleGcal(req, env, url.pathname);
     const m = url.pathname.match(/^\/mcp\/([^/]+)\/?$/);
     if (m) {
       if (!keyOk(env, decodeURIComponent(m[1]))) return json({ error: 'unauthorized' }, 401);
       return handleMcp(req, env);
     }
     return json({ error: 'not found' }, 404);
+  },
+  // 1分ごと（wrangler.toml の crons）。オンにするまでは何もしない
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(gcalRun(env, false).catch(() => {}));
   },
 };

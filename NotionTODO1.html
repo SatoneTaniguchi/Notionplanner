@@ -3114,7 +3114,16 @@
           <button id="devSyncToggleBtn" onclick="devSyncToggle()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">同期をオフにする</button>
         </div>
         <details style="margin-top:10px;">
-          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">詳細設定（同期サーバーのURL）</summary>
+          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">Googleカレンダーの同期・詳細設定</summary>
+          <div style="border-top:1px dashed #e2dde2;margin-top:8px;padding-top:8px;">
+            <div style="font-size:12px;font-weight:700;color:#2a2730;">Googleカレンダーとの同期をサーバーに任せる</div>
+            <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:4px 0 6px;">今まで GAS（Notion⇔Googleカレンダー）がしていた同期を、同期サーバーが1分ごとに直接行います。<b>オンにする前に、GAS のトリガーを止めてください</b>（両方動くと予定が二重になります）。</div>
+            <div id="gcSrvStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:6px;">確認中…</div>
+            <div style="display:flex;gap:8px;margin-bottom:6px;">
+              <button id="gcSrvBtn" onclick="gcSrvToggle()" style="flex:1;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">オンにする</button>
+              <button onclick="gcSrvRunNow()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ実行</button>
+            </div>
+          </div>
           <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 0;">ふだんは空欄のままで大丈夫です（いつもの同期サーバーを使います）。ClaudeやChatGPTなど他のAIからは「URL/mcp/合言葉」でつなぎます（合言葉はこの端末には保存しません）。</div>
           <div style="margin-top:8px;">
             <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄ならいつものサーバー）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
@@ -20745,6 +20754,9 @@
     }catch(e){ return null; }
   };
 
+  // 同期サーバーが Google カレンダーと直接やりとりするために渡す許可（段階②・2026-12-09）。サーバーの外には出さない
+  window._gcalRefreshForServer = function(){ return gcalRefreshToken || null; };
+
   // Worker 経由でアクセストークンを更新（リフレッシュトークン使用・画面は一切出ない）
   async function gcalWorkerRefresh() {
     if (!gcalWorkerEnabled() || !gcalRefreshToken) return false;
@@ -28678,6 +28690,7 @@
         pulled += list.length; applied = applied.concat(list);
       }
       m.since = res.now || m.since; m.last = Date.now(); m.msg = 'OK'; saveMeta(m);
+      try{ ensureGauth(); }catch(e){}
       if (applied.length) refreshUI(applied);
       lastRun = Date.now();
       return { ok:true, pushed:pushed, pulled:pulled };
@@ -28686,6 +28699,51 @@
       return { ok:false, msg:m.msg };
     }finally{ busy = false; renderStatus(); }
   }
+
+  // ===== Google カレンダーとの同期をサーバーに任せる（段階②・2026-12-09） =====
+  //  サーバーが Google カレンダーを読み書きできるよう、カレンダー連携の許可（リフレッシュトークン）を1回渡す（変わったときだけ送り直す）。
+  async function gpost(path, body){
+    var c = cfg(), tok = window._gcalAccessForSync ? await window._gcalAccessForSync(false) : null;
+    if (!tok) throw new Error('Googleカレンダーに接続してください');
+    var b = { gtoken: tok }; Object.keys(body || {}).forEach(function(k){ b[k] = body[k]; });
+    var r = await fetch(c.url + path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(b) });
+    var j = {}; try{ j = await r.json(); }catch(e){}
+    if (!r.ok) throw new Error(AUTH_MSG[j.error] || j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  var GAUTH_SIG = 'devSyncGauthSig';
+  async function ensureGauth(){
+    var rt = window._gcalRefreshForServer ? window._gcalRefreshForServer() : null; if (!rt) return;
+    var sig = hash(rt); if (localStorage.getItem(GAUTH_SIG) === sig) return;
+    try{ await gpost('/gauth', { refresh_token: rt }); rawSet(GAUTH_SIG, sig); gcRender(); }catch(e){}
+  }
+  var gcLast = null;
+  function gcText(st){
+    if (!st) return '確認中…';
+    if (!st.authorized) return 'Googleの許可をまだサーバーに渡していません（同期すると自動で渡します）';
+    if (!st.on) return 'オフ（今は GAS が同期しています）';
+    var L = st.last; if (!L) return 'オン ／ まだ動いていません（1分以内に始まります）';
+    var ERR = { calendar_not_found:'タスク用のカレンダーが見つかりません', no_refresh:'Googleの許可がありません（Googleカレンダーにつなぎ直してください）' };
+    if (!L.ok){ var m = String(L.error || ''); return '⚠️ ' + (ERR[m] || (/refresh_failed/.test(m) ? 'Googleの許可が切れました（Googleカレンダーにつなぎ直してください）' : m)) + ' ／ ' + fmt(L.at); }
+    return 'オン ／ 最終 ' + fmt(L.at) + '（Googleから ' + (L.pulled || 0) + '件・Googleへ ' + (L.pushed || 0) + '件）';
+  }
+  function gcRender(st){
+    if (st) gcLast = st;
+    var el = $('gcSrvStatus'), b = $('gcSrvBtn');
+    if (el) el.textContent = gcText(gcLast);
+    if (b) b.textContent = (gcLast && gcLast.on) ? 'オフにする（GASに戻す）' : 'オンにする';
+  }
+  async function gcRefresh(){ try{ gcRender(await gpost('/gstatus', {})); }catch(e){ var el = $('gcSrvStatus'); if (el) el.textContent = '⚠️ ' + e.message; } }
+  window.gcSrvToggle = async function(){
+    var on = !(gcLast && gcLast.on);
+    if (on && !confirm('GAS のトリガーは止めましたか？\n\n両方が動くと、Googleカレンダーに予定が二重にできます。止めてから「OK」を押してください。')) return;
+    try{ await ensureGauth(); gcRender(await gpost('/gswitch', { on:on })); if (on) window.gcSrvRunNow(); }
+    catch(e){ var el = $('gcSrvStatus'); if (el) el.textContent = '⚠️ ' + e.message; }
+  };
+  window.gcSrvRunNow = async function(){
+    var el = $('gcSrvStatus'); if (el) el.textContent = '実行中…';
+    try{ await syncOnce(true); gcRender(await gpost('/grun', {})); }catch(e){ if (el) el.textContent = '⚠️ ' + e.message; }
+  };
 
   function schedule(){ clearTimeout(timer); timer = setTimeout(function(){ syncOnce(false); }, 6000); }
 
@@ -28712,6 +28770,7 @@
   function renderForm(){
     var c = cfg(), u = $('devSyncUrl');
     if (u && !u.value) u.value = c.custom || '';
+    try{ gcRefresh(); }catch(e){}
     var b = $('devSyncToggleBtn'); if (b) b.textContent = c.on ? '同期をオフにする' : '同期をオンにする';
     renderStatus();
   }

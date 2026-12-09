@@ -4,6 +4,8 @@
 あわせて **Claude や ChatGPT などの AI が読み書きできる窓口（MCP）** を持つ。
 
 - `POST /sync` … アプリの「端末間同期」が使う。本人確認は本文の `gtoken`（その端末の Google のアクセストークン）。サーバーが Google に問い合わせ、`OWNER_EMAIL` のアカウントのときだけ通す。**端末には合言葉を置かない**（本文の `key` でも通るが、AI・テスト用）
+- `POST /gauth`・`/gstatus`・`/gswitch`・`/grun` … Google カレンダーとの同期（段階②）の許可の受け渡し・状態・オン/オフ・今すぐ実行。本人確認は `gtoken`
+- Cron（1分ごと）… Google カレンダー ⇔ タスクの同期（`src/gcal.js`。オンのときだけ）
 - `POST /mcp/<合言葉>` … AI 用（MCP）。ツール：describe_data / get_attendance / set_attendance_day / get_habits / list_tasks / add_task / update_task / complete_task / delete_task / list_items / get_item / set_item
 - `GET /` … 動作確認
 

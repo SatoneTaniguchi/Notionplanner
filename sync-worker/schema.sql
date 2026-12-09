@@ -10,3 +10,10 @@ CREATE TABLE IF NOT EXISTS items (
   PRIMARY KEY (g, n)
 );
 CREATE INDEX IF NOT EXISTS items_s ON items (s);
+
+-- 2026-12-09 Google カレンダーとの同期（段階②）
+-- kv：サーバーだけが使う設定・秘密（Google の許可＝リフレッシュトークン、対象カレンダー、同期の状態）。アプリにも AI にも返さない
+CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+-- gmap：タスクID ⇔ Google の予定ID。h＝最後にそろえたときの中身の指紋（同じなら書き込まない＝行ったり来たりの防止）
+CREATE TABLE IF NOT EXISTS gmap (tid TEXT PRIMARY KEY, eid TEXT NOT NULL, h TEXT);
+CREATE INDEX IF NOT EXISTS gmap_eid ON gmap (eid);

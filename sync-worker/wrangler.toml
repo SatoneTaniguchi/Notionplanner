@@ -8,3 +8,7 @@ compatibility_date = "2024-11-01"
 binding = "DB"
 database_name = "notiontodo-sync"
 database_id = "__D1_ID__"
+
+# 2026-12-09 Google カレンダーとの同期を1分ごとに動かす（オンにするまでは何もしない）
+[triggers]
+crons = ["* * * * *"]
