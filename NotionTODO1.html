@@ -28435,13 +28435,49 @@
   }
   // 他の保存処理（日課同期）が blob を丸ごと書き換える前に、最新の appdata を渡す
   window._devSyncFetchAd = async function(){
+    // 独自サーバーに切り替えた後も、自動のサーバーの appdata（同期サーバーの設定 server を含む）を消さないよう常に返す
     try{
-      var tr = transport(); if (!tr || tr.kind !== 'proxy') return null;
-      var b = await proxyGet(tr.info);
+      var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return lastAd;
+      var b = await proxyGet(info);
       if (b && b.appdata) return b.appdata;
     }catch(e){}
     return lastAd;
   };
+
+  // ===== 同期サーバー（D1）の設定を端末ごとに入れなくていいように（2026-12-09） =====
+  //  1台で URL と合言葉を入れたら、Notion連携で自動に使っている保存先（自動のサーバー）の appdata.server に置く。
+  //  ほかの端末は、Notion連携さえしてあれば起動時にそこから読み取って自動で同じサーバーにつなぐ。
+  var _srvChecked = false;
+  async function cloudServerGet(){
+    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return null;
+    var b = await proxyGet(info);
+    var sv = b && b.appdata && b.appdata.server;
+    return (sv && sv.url && sv.key) ? sv : null;
+  }
+  async function cloudServerPut(sv){
+    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return false;
+    var b = await proxyGet(info);
+    var out = b ? Object.assign({}, b) : { updatedAt:0, templates:[] };
+    if (!Array.isArray(out.templates)) out.templates = [];
+    var ad = (out.appdata && typeof out.appdata === 'object') ? Object.assign({}, out.appdata) : { v:1, groups:{} };
+    if (!ad.groups) ad.groups = {};
+    if (sv) ad.server = { url: sv.url, key: sv.key, at: Date.now() }; else delete ad.server;
+    out.appdata = ad;
+    var pr = await fetch(info.url, { method:'POST', headers:info.headers, body: JSON.stringify(out) });
+    return pr.ok;
+  }
+  // 起動時：この端末に設定が無ければクラウドから受け取る／あればクラウドにも置いておく
+  async function ensureServerCfg(force){
+    if (_srvChecked && !force) return;
+    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return;   // Notion連携の準備ができてから
+    _srvChecked = true;
+    try{
+      var c = cfg(); if (!c.on) return;
+      var sv = await cloudServerGet();
+      if (!c.url && sv){ rawSet(CFG_KEY, JSON.stringify({ on:true, url:sv.url, key:sv.key })); try{ renderForm(); }catch(e){} }
+      else if (c.url && c.key && (!sv || sv.url !== c.url || sv.key !== c.key)) await cloudServerPut({ url:c.url, key:c.key });
+    }catch(e){}
+  }
 
   function post(c, body){
     var b = { key: c.key }; Object.keys(body).forEach(function(k){ b[k] = body[k]; });
@@ -28463,6 +28499,7 @@
   }
 
   async function syncOnce(manual){
+    await ensureServerCfg(false);
     var tr = transport();
     if (tr && tr.kind === 'proxy' && meta().bad) return { ok:false, msg:'このサーバーは追加データを保存できないようです（設定の「独自サーバー」をお使いください）' };
     if (!tr) return { ok:false, msg: cfg().on ? 'Notion連携を設定すると自動で同期します' : '同期はオフです' };
@@ -28563,6 +28600,9 @@
     if ((url && !key) || (!url && key)){ var e = $('devSyncStatus'); if (e) e.textContent = '⚠️ URLと合言葉は両方入力するか、両方空にしてください'; return; }
     rawSet(CFG_KEY, JSON.stringify({ on:true, url:url, key:key }));
     var m = meta(); m.bad = false; m.init = false; m.since = 0; saveMeta(m);   // 方式を変えたら最初から取り込み直す
+    // ほかの端末が自動で同じサーバーにつながるよう、クラウドにも置く（空にしたら消す）
+    try{ cloudServerPut(url && key ? { url:url, key:key } : null); }catch(e){}
+    _srvChecked = true;
     window.devSyncNow();
   };
   window.devSyncToggle = function(){
