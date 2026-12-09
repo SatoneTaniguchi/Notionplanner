@@ -4,6 +4,8 @@
 #   CLOUDFLARE_ACCOUNT_ID … Cloudflare のアカウントID
 #   SYNC_KEY              … 自分で決めた合言葉（長めのランダムな文字列。AIの接続に使う。端末には置かない）
 #   OWNER_EMAIL           … 持ち主の Google アカウントのメールアドレス（アプリはこの Google アカウントでログインした端末だけ同期できる）
+#   GOOGLE_CLIENT_SECRET … Google ログインの秘密（2026-12-10〜。Google Cloud の認証情報から。無くても動くが、旧サーバーが担当し続ける）
+#   NOTION_TOKEN          … （任意）Notion に戻すとき用
 # どれもリポジトリに直接書かないこと（公開リポジトリのため）。
 name: 同期サーバーをデプロイ
 on:
@@ -53,3 +55,15 @@ jobs:
         run: |
           if [ -z "$OWNER_EMAIL" ]; then echo "::warning::OWNER_EMAIL が未登録です。登録するまでアプリからは同期できません（AIの接続は合言葉で使えます）"; exit 0; fi
           printf '%s' "$OWNER_EMAIL" | npx --yes wrangler@3 secret put OWNER_EMAIL
+      - name: Google の秘密（ログインのやりとり用）を Worker に登録
+        env:
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$GOOGLE_CLIENT_SECRET" ]; then echo "::warning::GOOGLE_CLIENT_SECRET が未登録です。登録するまで Google のログイン・トークン更新は旧サーバー（little-sea）が担当します"; exit 0; fi
+          printf '%s' "$GOOGLE_CLIENT_SECRET" | npx --yes wrangler@3 secret put GOOGLE_CLIENT_SECRET
+      - name: Notion のトークン（Notion に戻すとき用・任意）を Worker に登録
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          if [ -z "$NOTION_TOKEN" ]; then echo "NOTION_TOKEN は未登録（Notion中継を使わないなら不要）"; exit 0; fi
+          printf '%s' "$NOTION_TOKEN" | npx --yes wrangler@3 secret put NOTION_TOKEN

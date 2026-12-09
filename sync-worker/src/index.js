@@ -18,6 +18,7 @@
 //  u=変更時刻（ms）が新しいものが勝つ。v=null は削除。
 
 import { gcalRun, gcalStatus, kvSet } from './gcal.js';
+import { isRelayPath, handleRelay } from './relay.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
 import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
 
@@ -360,6 +361,10 @@ async function handleMcp(req, env) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (isRelayPath(url.pathname)) {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': 'https://satonetaniguchi.github.io', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,Notion-Version,X-Auth', 'Access-Control-Max-Age': '86400' } });
+      return handleRelay(req, env, url);
+    }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'notiontodo-sync', db: !!env.DB, key: !!env.SYNC_KEY, owner: owners(env).length > 0 });
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
