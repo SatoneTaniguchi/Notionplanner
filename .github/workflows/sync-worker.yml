@@ -2,7 +2,8 @@
 # 必要なリポジトリシークレット（Settings → Secrets and variables → Actions）：
 #   CLOUDFLARE_API_TOKEN  … Cloudflare の API トークン（権限：Workers Scripts 編集、D1 編集）
 #   CLOUDFLARE_ACCOUNT_ID … Cloudflare のアカウントID
-#   SYNC_KEY              … 自分で決めた合言葉（長めのランダムな文字列。アプリとAIの接続に使う）
+#   SYNC_KEY              … 自分で決めた合言葉（長めのランダムな文字列。AIの接続に使う。端末には置かない）
+#   OWNER_EMAIL           … 持ち主の Google アカウントのメールアドレス（アプリはこの Google アカウントでログインした端末だけ同期できる）
 # どれもリポジトリに直接書かないこと（公開リポジトリのため）。
 name: 同期サーバーをデプロイ
 on:
@@ -46,3 +47,9 @@ jobs:
         run: npx --yes wrangler@3 deploy
       - name: 合言葉を Worker に登録
         run: printf '%s' "${{ secrets.SYNC_KEY }}" | npx --yes wrangler@3 secret put SYNC_KEY
+      - name: 持ち主の Google アカウントを Worker に登録
+        env:
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+        run: |
+          if [ -z "$OWNER_EMAIL" ]; then echo "::warning::OWNER_EMAIL が未登録です。登録するまでアプリからは同期できません（AIの接続は合言葉で使えます）"; exit 0; fi
+          printf '%s' "$OWNER_EMAIL" | npx --yes wrangler@3 secret put OWNER_EMAIL

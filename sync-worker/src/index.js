@@ -1,6 +1,9 @@
 // NotionTODO 同期サーバー（Cloudflare Workers ＋ D1）
 //
-//  ・POST /sync            … アプリ（NotionTODO1.html の「端末間同期」）が使う。合言葉は body.key
+//  ・POST /sync            … アプリ（NotionTODO1.html の「端末間同期」）が使う。
+//                             本人確認は body.gtoken（その端末の Google の許可＝アクセストークン）。サーバーが Google に問い合わせ、
+//                             持ち主（シークレット OWNER_EMAIL）の Google アカウントのときだけ通す。端末には合言葉を置かない（2026-12-09）。
+//                             body.key（合言葉）でも通る（AI の接続・テスト用）
 //  ・POST /mcp/<合言葉>     … Claude や ChatGPT などの AI がつなぐ窓口（MCP）。読む＋書く
 //  ・GET  /                 … 動いているかの確認
 //
@@ -26,6 +29,36 @@ function keyOk(env, key) {
   if (!k || !key || key.length !== k.length) return false;
   let d = 0; for (let i = 0; i < k.length; i++) d |= k.charCodeAt(i) ^ key.charCodeAt(i);
   return d === 0;
+}
+
+// ---------- Google のログインで本人確認（アプリ用） ----------
+//  Google カレンダーの「メインのカレンダー」の ID はそのアカウントのメールアドレス。
+//  アプリはカレンダーの読み取り権限を持っているので、追加の許可なしで本人を確かめられる。
+//  同じトークンを何度も Google に問い合わせないよう、確かめた結果を少しの間だけ覚えておく（この Worker のメモリ内）。
+const _gCache = new Map();   // トークンの指紋 → { email, until }
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function owners(env) { return String(env.OWNER_EMAIL || '').toLowerCase().split(/[,\s]+/).filter(Boolean); }
+// 戻り値：{ ok:true, email } ／ { ok:false, error:'owner_not_set'|'google_token'|'not_owner'|'google_error' }
+async function googleAuth(env, gtoken) {
+  const own = owners(env);
+  if (!own.length) return { ok: false, error: 'owner_not_set' };
+  if (!gtoken || typeof gtoken !== 'string' || gtoken.length > 4096) return { ok: false, error: 'google_token' };
+  const fp = await sha256(gtoken), now = Date.now(), c = _gCache.get(fp);
+  let email = c && c.until > now ? c.email : null;
+  if (!email) {
+    const r = await fetch((env.GOOGLE_API_BASE || 'https://www.googleapis.com') + '/calendar/v3/users/me/calendarList/primary?fields=id', { headers: { Authorization: 'Bearer ' + gtoken } });
+    if (r.status === 401 || r.status === 403) return { ok: false, error: 'google_token' };
+    if (!r.ok) return { ok: false, error: 'google_error' };
+    const j = await r.json().catch(() => ({}));
+    email = String(j.id || '').toLowerCase();
+    if (!email) return { ok: false, error: 'google_error' };
+    if (_gCache.size > 200) _gCache.clear();
+    _gCache.set(fp, { email, until: now + 10 * 60 * 1000 });   // Google のトークン自体は1時間で切れる
+  }
+  return own.indexOf(email) >= 0 ? { ok: true, email } : { ok: false, error: 'not_owner' };
 }
 
 // ---------- 保存・取得 ----------
@@ -62,7 +95,10 @@ async function setOne(env, g, n, v) {
 // ---------- アプリの同期 ----------
 async function handleSync(req, env) {
   let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
-  if (!keyOk(env, String(body.key || ''))) return json({ error: 'unauthorized' }, 401);
+  if (!(body.key && keyOk(env, String(body.key)))) {
+    const a = await googleAuth(env, body.gtoken);
+    if (!a.ok) return json({ error: a.error }, a.error === 'google_error' ? 502 : 401);
+  }
   const now = Date.now();
   const push = body.push || {}, list = [];
   Object.keys(push).forEach(g => Object.keys(push[g] || {}).forEach(n => {
@@ -290,7 +326,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'notiontodo-sync', db: !!env.DB, key: !!env.SYNC_KEY });
+    if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, name: 'notiontodo-sync', db: !!env.DB, key: !!env.SYNC_KEY, owner: owners(env).length > 0 });
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
     const m = url.pathname.match(/^\/mcp\/([^/]+)\/?$/);
     if (m) {

@@ -123,7 +123,7 @@ node /tmp/c.js
 | `outingCfg` / `outingTransits` | 🏃おでかけの設定（準備・移動の目安・早め・最寄り駅・駅まで）と、見つけた乗換案内の「移動」予定 |
 | `gcTaskMuteFail` | Google通知をオフにできなかった（権限なし）タスク由来の予定ID |
 | `gcSeriesStopPending` | GC 未接続時に保留した「繰り返し予定の停止」 |
-| `devSyncCfg` / `devSyncMeta` | 端末間同期の設定・状態 |
+| `devSyncCfg` / `devSyncMeta` | 端末間同期の設定（オン/オフと、いつもと違うサーバーのURLだけ。**合言葉は置かない**）・状態 |
 | `attLeaveGc` | 有給と、Google「仕事」カレンダーに作った予定IDの対応 |
 
 ### 外部サービス
@@ -189,8 +189,9 @@ node /tmp/c.js
 ## 5. やり残し・今後
 
 - **同期サーバー（D1）＝AIからも使えるDB**：2026-12-09 に `sync-worker/`（Cloudflare Workers＋D1・無料枠）と自動デプロイ（`.github/workflows/sync-worker.yml`）を作成。
-  アプリは既存の「端末間同期」の独自サーバー方式（`POST /sync`）でつなぐ。**URL＋合言葉は1台で入れれば、Notion連携で自動に使っている保存先の `appdata.server` に置かれ、ほかの端末は起動時に自動で受け取る**（`ensureServerCfg`、端末ごとの入力は不要）。AIは `/mcp/<合言葉>`（MCP）で読む＋書く。
-  動かすには、リポジトリシークレット `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`・`SYNC_KEY` の登録と、Actions の実行が必要（手順は `sync-worker/README.md`）。
+  アプリの「端末間同期」はいつもこのサーバー（`DEFAULT_SYNC_URL`）を使う（自動のサーバー＝KV は使わない）。
+  **本人確認は Google のログイン**：アプリは同期のたびにカレンダー連携の Google アクセストークン（`_gcalAccessForSync`）を添え、サーバーが Google に問い合わせて持ち主（シークレット `OWNER_EMAIL`）のアカウントのときだけ通す。**端末にも中継サーバーにも合言葉を置かない**（ユーザーの希望・2026-12-09）。合言葉 `SYNC_KEY` は AI の接続（`/mcp/<合言葉>`）にだけ使う。
+  動かすには、リポジトリシークレット `CLOUDFLARE_API_TOKEN`・`CLOUDFLARE_ACCOUNT_ID`・`SYNC_KEY`・`OWNER_EMAIL` の登録と、Actions の実行が必要（手順は `sync-worker/README.md`）。
 - **タスクの保存先を同期サーバー（D1）へ移す（3段階）**：①タスクも D1 で端末間同期（2026-12-09 済み。Notion にも写す）／②サーバーと Google カレンダーを直接・双方向でつなぐ（未着手。Worker の Cron で1分ごとに差分を確認）／③動きを確かめたら GAS と Notion を止める。
   **GAS を止める前に、コードと設定を `gas/` に保存する**（手順は `gas/README.md`。またやりたいときに戻せるように、というユーザーの希望）。
 - デザイン改善は Phase 1〜3 まで実施済み。残りの絵文字（★✓✕などの記号、タスクや日課の名前に入った絵文字）は中身なので置き換えない。
@@ -231,6 +232,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-09 同期サーバーの本人確認を Google のログインに変更：端末にも中継サーバーにも合言葉を置かない（前の変更で中継サーバーに置いた合言葉は、合言葉なしで読める可能性があったため消す。端末に保存していた合言葉も消す）。持ち主は GitHub のシークレット `OWNER_EMAIL`。自動のサーバー（KV）への同期はやめ、同期サーバーだけに
 - 2026-12-09 GAS（Notion⇔Googleカレンダー）のコードを `gas/Code.gs` に保存（Notion のキーとカレンダー ID は消してスクリプト プロパティから読む形に）。仕組み・止め方・もう一度動かす手順を `gas/README.md` に
 - 2026-12-09 タスクも同期サーバー（D1）で端末間同期するように（端末間のずれ対策・移行の段階①）。サーバーとの受け渡しは300件ずつ・受け取りは500件ずつに分ける（無料枠のCPU時間対策）。AI用にタスクのツール（list_tasks / add_task / update_task / complete_task / delete_task）を追加。GAS の記録用に `gas/README.md`
 - 2026-12-09 同期サーバーのURL・合言葉を端末ごとに入れなくてよいように：1台で入れたら自動のサーバー（Notion連携の保存先）の `appdata.server` に置き、ほかの端末は起動時に受け取って自動でつなぐ

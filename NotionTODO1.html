@@ -3107,18 +3107,17 @@
       <!-- 端末間の自動同期 -->
       <div id="devSyncCard" style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">端末間の自動同期（iPad・iPhoneなど）</div>
-        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;"><b>設定は不要です。</b>Notion連携済みの端末は、勤怠の記録・出社先の設定・日課の完了履歴などを自動でそろえます（アプリを開いたとき・変更から数秒後・開いている間は90秒ごと）。タスクはNotion、ごほうびコインは獲得履歴DBで共有されます。</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;"><b>設定は不要です。</b>Googleカレンダーに接続している端末は、タスク・勤怠の記録・出社先の設定・日課の完了履歴などを同期サーバーで自動でそろえます（アプリを開いたとき・変更から数秒後・開いている間は90秒ごと）。本人確認はGoogleのログインで行い、端末に合言葉は置きません。</div>
         <div id="devSyncStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
         <div style="display:flex;gap:8px;">
           <button onclick="devSyncNow()" style="flex:1;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ同期</button>
           <button id="devSyncToggleBtn" onclick="devSyncToggle()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">同期をオフにする</button>
         </div>
         <details style="margin-top:10px;">
-          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">詳細設定（独自の同期サーバー：AIからも使える）</summary>
-          <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 0;">自分の同期サーバー（Cloudflare・無料）のURLと合言葉を入れると、勤怠・日課などがそこに保存され、ClaudeやChatGPTなど他のAIからも読み書きできます（接続先は URL/mcp/合言葉）。</div>
+          <summary style="font-size:12px;color:#9a94a0;cursor:pointer;">詳細設定（同期サーバーのURL）</summary>
+          <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin:6px 0 0;">ふだんは空欄のままで大丈夫です（いつもの同期サーバーを使います）。ClaudeやChatGPTなど他のAIからは「URL/mcp/合言葉」でつなぎます（合言葉はこの端末には保存しません）。</div>
           <div style="margin-top:8px;">
-            <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄なら自動）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
-            <input id="devSyncKey" type="password" placeholder="合言葉" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
+            <input id="devSyncUrl" type="url" placeholder="同期サーバーのURL（空欄ならいつものサーバー）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:8px;font-family:inherit;">
             <button onclick="devSyncSaveCfg()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">保存して同期</button>
           </div>
         </details>
@@ -20736,6 +20735,16 @@
     }
   }
 
+  // 端末間同期（同期サーバー）の本人確認に使う Google のアクセストークン（2026-12-09）。
+  //  同期用の合言葉は端末に置かず、カレンダー連携ですでに持っている Google の許可で本人を確かめる。
+  window._gcalAccessForSync = async function(forceRefresh){
+    try{
+      if (!forceRefresh && gcalAccessToken && gcalTokenExpiry && gcalTokenExpiry > new Date(Date.now() + 120000)) return gcalAccessToken;
+      if (gcalWorkerEnabled() && gcalRefreshToken){ const ok = await gcalWorkerRefresh(); if (ok) return gcalAccessToken; }
+      return (gcalAccessToken && gcalTokenExpiry && gcalTokenExpiry > new Date()) ? gcalAccessToken : null;
+    }catch(e){ return null; }
+  };
+
   // Worker 経由でアクセストークンを更新（リフレッシュトークン使用・画面は一切出ない）
   async function gcalWorkerRefresh() {
     if (!gcalWorkerEnabled() || !gcalRefreshToken) return false;
@@ -28319,8 +28328,13 @@
   function jget(k, def){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
   function rawSet(k, v){ var p = applying; applying = true; try{ localStorage.setItem(k, v); }catch(e){} applying = p; }
   function rawDel(k){ var p = applying; applying = true; try{ localStorage.removeItem(k); }catch(e){} applying = p; }
-  function cfg(){ var c = jget(CFG_KEY, null); if (!c || typeof c !== 'object') c = { on:true, url:'', key:'' };   // 既定＝自動でオン（設定不要）
-    return { on: !!c.on, url: String(c.url || '').trim().replace(/\/+$/, ''), key: String(c.key || '') }; }
+  // 2026-12-09：いつもの同期サーバー（D1）。URL は秘密ではない（本人確認は Google のログインで行う）
+  var DEFAULT_SYNC_URL = 'https://notiontodo-sync.fituni19taniguchi.workers.dev';
+  function cfg(){ var c = jget(CFG_KEY, null); if (!c || typeof c !== 'object') c = { on:true, url:'' };   // 既定＝自動でオン（設定不要）
+    // 以前は合言葉（key）を端末に保存していた → 端末には置かない方針にしたので消す
+    if (c.key !== undefined){ var c2 = { on: c.on !== false, url: c.url || '' }; try{ localStorage.setItem(CFG_KEY, JSON.stringify(c2)); }catch(e){} c = c2; }
+    var url = String(c.url || '').trim().replace(/\/+$/, '');
+    return { on: !!c.on, url: url || DEFAULT_SYNC_URL, custom: url }; }
   function meta(){
     var m = jget(META_KEY, null);
     if (!m || typeof m !== 'object') m = { init:false, since:0, u:{}, h:{}, last:0, msg:'' };
@@ -28419,13 +28433,11 @@
   //  worker : 独自の同期サーバー（URL＋合言葉を設定した場合）
   //  proxy  : 既存のサーバー（日課同期と同じ保存先）に同乗。設定不要・全端末で自動
   var lastAd = null;
+  //  2026-12-09 から同期サーバー（worker）だけを使う。自動のサーバー（proxy＝KV）は使わない（合言葉なしで読める心配があるため）。
   function transport(){
     var c = cfg();
     if (!c.on) return null;
-    if (c.url && c.key) return { kind:'worker', c:c };
-    var info = null; try{ info = window._tplSyncInfo && window._tplSyncInfo(); }catch(e){}
-    if (info && info.ready) return { kind:'proxy', info:info };
-    return null;
+    return { kind:'worker', c:c };
   }
   async function proxyGet(info){
     var r = await fetch(info.url, { method:'GET', headers:info.headers });
@@ -28515,49 +28527,40 @@
     return lastAd;
   };
 
-  // ===== 同期サーバー（D1）の設定を端末ごとに入れなくていいように（2026-12-09） =====
-  //  1台で URL と合言葉を入れたら、Notion連携で自動に使っている保存先（自動のサーバー）の appdata.server に置く。
-  //  ほかの端末は、Notion連携さえしてあれば起動時にそこから読み取って自動で同じサーバーにつなぐ。
-  var _srvChecked = false;
-  async function cloudServerGet(){
-    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return null;
-    var b = await proxyGet(info);
-    var sv = b && b.appdata && b.appdata.server;
-    return (sv && sv.url && sv.key) ? sv : null;
-  }
-  async function cloudServerPut(sv){
-    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return false;
-    var b = await proxyGet(info);
-    var out = b ? Object.assign({}, b) : { updatedAt:0, templates:[] };
-    if (!Array.isArray(out.templates)) out.templates = [];
-    var ad = (out.appdata && typeof out.appdata === 'object') ? Object.assign({}, out.appdata) : { v:1, groups:{} };
-    if (!ad.groups) ad.groups = {};
-    if (sv) ad.server = { url: sv.url, key: sv.key, at: Date.now() }; else delete ad.server;
-    out.appdata = ad;
-    var pr = await fetch(info.url, { method:'POST', headers:info.headers, body: JSON.stringify(out) });
-    return pr.ok;
-  }
-  // 起動時：この端末に設定が無ければクラウドから受け取る／あればクラウドにも置いておく
-  async function ensureServerCfg(force){
-    if (_srvChecked && !force) return;
-    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return;   // Notion連携の準備ができてから
-    _srvChecked = true;
+  // ===== 以前、自動のサーバー（Notion用の中継サーバー）に置いた同期サーバーの合言葉を消す（2026-12-09） =====
+  //  中継サーバーの保存場所は合言葉なしで読める可能性があるため。各端末は Google のログインで本人確認するので、もう要らない。
+  var _srvPurged = false;
+  async function purgeCloudServerCfg(){
+    if (_srvPurged) return;
+    var info = window._tplSyncInfo && window._tplSyncInfo(); if (!info || !info.ready) return;
+    _srvPurged = true;
     try{
-      var c = cfg(); if (!c.on) return;
-      var sv = await cloudServerGet();
-      if (!c.url && sv){ rawSet(CFG_KEY, JSON.stringify({ on:true, url:sv.url, key:sv.key })); try{ renderForm(); }catch(e){} }
-      else if (c.url && c.key && (!sv || sv.url !== c.url || sv.key !== c.key)) await cloudServerPut({ url:c.url, key:c.key });
-    }catch(e){}
+      var b = await proxyGet(info);
+      if (!b || !b.appdata || !b.appdata.server) return;
+      var out = Object.assign({}, b); if (!Array.isArray(out.templates)) out.templates = [];
+      var ad = Object.assign({}, out.appdata); delete ad.server; out.appdata = ad;
+      await fetch(info.url, { method:'POST', headers:info.headers, body: JSON.stringify(out) });
+    }catch(e){ _srvPurged = false; }
   }
 
-  function post(c, body){
-    var b = { key: c.key }; Object.keys(body).forEach(function(k){ b[k] = body[k]; });
-    return fetch(c.url + '/sync', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(b) })
-      .then(function(r){
-        if (r.status === 401) throw new Error('合言葉が違います');
-        if (!r.ok) throw new Error('サーバーエラー HTTP ' + r.status);
-        return r.json();
-      });
+  // 本人確認：その端末の Google の許可（アクセストークン）を添える。期限切れなら1回だけ取り直す
+  var AUTH_MSG = {
+    google_token: 'Googleカレンダーに接続すると同期します（Googleの接続が切れています）',
+    not_owner: 'このGoogleアカウントでは同期できません（持ち主のアカウントで接続してください）',
+    owner_not_set: '同期サーバーの準備がまだです（GitHubのシークレット OWNER_EMAIL を登録してください）'
+  };
+  async function post(c, body, retried){
+    var tok = window._gcalAccessForSync ? await window._gcalAccessForSync(!!retried) : null;
+    if (!tok) throw new Error('Googleカレンダーに接続すると同期します');
+    var b = { gtoken: tok }; Object.keys(body).forEach(function(k){ b[k] = body[k]; });
+    var r = await fetch(c.url + '/sync', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(b) });
+    if (r.status === 401){
+      var j = {}; try{ j = await r.json(); }catch(e){}
+      if (j.error === 'google_token' && !retried) return post(c, body, true);
+      throw new Error(AUTH_MSG[j.error] || '本人確認ができませんでした');
+    }
+    if (!r.ok) throw new Error('サーバーエラー HTTP ' + r.status);
+    return r.json();
   }
   function flatten(groups){
     var list = [];
@@ -28570,10 +28573,9 @@
   }
 
   async function syncOnce(manual){
-    await ensureServerCfg(false);
+    try{ purgeCloudServerCfg(); }catch(e){}
     var tr = transport();
-    if (tr && tr.kind === 'proxy' && meta().bad) return { ok:false, msg:'このサーバーは追加データを保存できないようです（設定の「独自サーバー」をお使いください）' };
-    if (!tr) return { ok:false, msg: cfg().on ? 'Notion連携を設定すると自動で同期します' : '同期はオフです' };
+    if (!tr) return { ok:false, msg:'同期はオフです' };
     if (busy) return { ok:false, msg:'同期中です' };
     busy = true;
     var m = meta();
@@ -28684,28 +28686,22 @@
     var el = $('devSyncStatus'); if (!el) return;
     var c = cfg(), m = meta();
     if (!c.on) el.textContent = '同期はオフです';
-    else if (!transport()) el.textContent = 'Notion連携を設定すると、自動で同期が始まります';
     else el.textContent = (m.msg === 'OK' || !m.msg ? '同期オン' : '⚠️ ' + m.msg) + ' ／ 最終同期 ' + fmt(m.last);
   }
   function renderForm(){
-    var c = cfg(), u = $('devSyncUrl'), k = $('devSyncKey');
-    if (u && !u.value) u.value = c.url; if (k && !k.value) k.value = c.key;
+    var c = cfg(), u = $('devSyncUrl');
+    if (u && !u.value) u.value = c.custom || '';
     var b = $('devSyncToggleBtn'); if (b) b.textContent = c.on ? '同期をオフにする' : '同期をオンにする';
     renderStatus();
   }
   // 独自サーバー（任意）。空欄で保存すると「自動」に戻る
   window.devSyncSaveCfg = function(){
-    var url = ($('devSyncUrl').value || '').trim(), key = $('devSyncKey').value || '';
-    if ((url && !key) || (!url && key)){ var e = $('devSyncStatus'); if (e) e.textContent = '⚠️ URLと合言葉は両方入力するか、両方空にしてください'; return; }
-    rawSet(CFG_KEY, JSON.stringify({ on:true, url:url, key:key }));
-    var m = meta(); m.bad = false; m.init = false; m.since = 0; saveMeta(m);   // 方式を変えたら最初から取り込み直す
-    // ほかの端末が自動で同じサーバーにつながるよう、クラウドにも置く（空にしたら消す）
-    try{ cloudServerPut(url && key ? { url:url, key:key } : null); }catch(e){}
-    _srvChecked = true;
-    window.devSyncNow();
+    var url = ($('devSyncUrl').value || '').trim();
+    rawSet(CFG_KEY, JSON.stringify({ on:true, url:url }));
+    window.devSyncNow();   // 同期先が変わったら syncOnce が送信済みの記録を消して送り直す（m.tid）
   };
   window.devSyncToggle = function(){
-    var c = cfg(); rawSet(CFG_KEY, JSON.stringify({ on:!c.on, url:c.url, key:c.key }));
+    var c = cfg(); rawSet(CFG_KEY, JSON.stringify({ on:!c.on, url:c.custom || '' }));
     if (!c.on){ var m = meta(); m.bad = false; saveMeta(m); window.devSyncNow(); } else renderStatus();
     var b = $('devSyncToggleBtn'); if (b) b.textContent = !c.on ? '同期をオフにする' : '同期をオンにする';
   };

@@ -3,7 +3,7 @@
 アプリの「端末の中だけのデータ」（勤怠・日課の記録・設定など）を保存し、iPhone / iPad の間でそろえる。
 あわせて **Claude や ChatGPT などの AI が読み書きできる窓口（MCP）** を持つ。
 
-- `POST /sync` … アプリの「端末間同期」が使う（合言葉は本文の `key`）
+- `POST /sync` … アプリの「端末間同期」が使う。本人確認は本文の `gtoken`（その端末の Google のアクセストークン）。サーバーが Google に問い合わせ、`OWNER_EMAIL` のアカウントのときだけ通す。**端末には合言葉を置かない**（本文の `key` でも通るが、AI・テスト用）
 - `POST /mcp/<合言葉>` … AI 用（MCP）。ツール：describe_data / get_attendance / set_attendance_day / get_habits / list_tasks / add_task / update_task / complete_task / delete_task / list_items / get_item / set_item
 - `GET /` … 動作確認
 
@@ -14,9 +14,10 @@
 2. GitHub のこのリポジトリ → Settings → Secrets and variables → Actions に3つ登録：
    - `CLOUDFLARE_API_TOKEN`（1のトークン）
    - `CLOUDFLARE_ACCOUNT_ID`（Cloudflare のダッシュボード右側に出るアカウントID）
-   - `SYNC_KEY`（自分で決めた合言葉。20文字以上のランダムな英数字）
+   - `SYNC_KEY`（自分で決めた合言葉。20文字以上のランダムな英数字。AI の接続にだけ使う）
+   - `OWNER_EMAIL`（持ち主の Google アカウントのメールアドレス。アプリはこのアカウントで Google カレンダーに接続した端末だけ同期できる）
 3. Actions →「同期サーバーをデプロイ」→ Run workflow。成功すると `https://notiontodo-sync.<自分のサブドメイン>.workers.dev` ができる。
-4. アプリ：Notion設定 →「端末間の自動同期」→ 詳細設定 に URL と合言葉を入れて保存（各端末で1回）。
+4. アプリ：設定は不要。Google カレンダーに接続していれば、いつもの同期サーバー（`DEFAULT_SYNC_URL`）に自動でつながる。
 5. AI：接続先（カスタムコネクタ）に `https://notiontodo-sync.<サブドメイン>.workers.dev/mcp/<合言葉>` を登録。
 
 合言葉・トークンはこのリポジトリ（公開）に書かないこと。
