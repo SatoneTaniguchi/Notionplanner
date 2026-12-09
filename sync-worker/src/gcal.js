@@ -122,9 +122,12 @@ async function accessToken(ctx) {
   if (exp > Date.now() + 60000) { const a = await kvGet(env, 'g_access'); if (a) return a; }
   const rt = await kvGet(env, 'g_refresh'); if (!rt) throw new Error('no_refresh');
   ctx.calls++;
-  const r = await fetch(env.GTOKEN_URL || DEFAULT_REFRESH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: APP_ORIGIN }, body: JSON.stringify({ refresh_token: rt }) });
+  // 同じアカウントの別の Worker（中継サーバー little-sea）を普通の URL で呼ぶと Cloudflare に止められる（エラー1042）。
+  // そのため wrangler.toml の「サービスバインディング」LITTLESEA 経由で呼ぶ（テストでは GTOKEN_URL）。2026-12-09
+  const req = new Request(env.GTOKEN_URL || DEFAULT_REFRESH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: APP_ORIGIN }, body: JSON.stringify({ refresh_token: rt }) });
+  const r = (env.LITTLESEA && !env.GTOKEN_URL) ? await env.LITTLESEA.fetch(req) : await fetch(req);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.access_token) throw new Error('refresh_failed:' + (j.error || r.status));
+  if (!r.ok || !j.access_token) throw new Error('refresh_failed:' + (j.error || ('HTTP ' + r.status)) + (j.error_description ? ' ' + j.error_description : ''));
   await kvSet(env, 'g_access', j.access_token);
   await kvSet(env, 'g_access_exp', Date.now() + (Number(j.expires_in) || 3600) * 1000);
   return j.access_token;

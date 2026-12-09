@@ -12,3 +12,9 @@ database_id = "__D1_ID__"
 # 2026-12-09 Google カレンダーとの同期を1分ごとに動かす（オンにするまでは何もしない）
 [triggers]
 crons = ["* * * * *"]
+
+# 2026-12-09 中継サーバー（Notion・Google の許可の更新）を Worker から呼ぶための「サービスバインディング」
+# （同じアカウントの workers.dev を普通の URL で呼ぶと Cloudflare に止められるため）
+[[services]]
+binding = "LITTLESEA"
+service = "little-sea-b29e"

@@ -28735,7 +28735,7 @@
     if (!st.on) return 'オフ（今は GAS が同期しています）';
     var L = st.last; if (!L) return 'オン ／ まだ動いていません（1分以内に始まります）';
     var ERR = { calendar_not_found:'タスク用のカレンダーが見つかりません', no_refresh:'Googleの許可がありません（Googleカレンダーにつなぎ直してください）' };
-    if (!L.ok){ var m = String(L.error || ''); return '⚠️ ' + (ERR[m] || (/refresh_failed/.test(m) ? 'Googleの許可が切れました（Googleカレンダーにつなぎ直してください）' : m)) + ' ／ ' + fmt(L.at); }
+    if (!L.ok){ var m = String(L.error || ''); return '⚠️ ' + (ERR[m] || (/refresh_failed/.test(m) ? 'Googleの許可を更新できませんでした（' + m.replace('refresh_failed:', '') + '）' : m)) + ' ／ ' + fmt(L.at); }
     return 'オン ／ 最終 ' + fmt(L.at) + '（Googleから ' + (L.pulled || 0) + '件・Googleへ ' + (L.pushed || 0) + '件）';
   }
   function gcRender(st){
