@@ -28469,6 +28469,13 @@
     if (busy) return { ok:false, msg:'同期中です' };
     busy = true;
     var m = meta();
+    // 2026-12-09：同期先（自動のサーバー⇔独自サーバー）を切り替えたら、送信済みの記録を消して全部送り直す。
+    //  以前は「最初から取り込み直す」だけで送信済みの記録が残り、新しいサーバーに何も送られなかった（送信0／受信0）。
+    var tid = (tr.kind === 'worker') ? ('w:' + tr.c.url) : 'proxy';
+    if (m.tid !== tid){
+      if (m.tid || tr.kind === 'worker'){ m.init = false; m.since = 0; m.h = {}; m.u = {}; }
+      m.tid = tid; saveMeta(m);
+    }
     try{
       var res, pulled = 0, pushed = 0, applied = [];
       // 初回：まずクラウドの内容を取り込む（この端末の古いデータでクラウドを上書きしない）
