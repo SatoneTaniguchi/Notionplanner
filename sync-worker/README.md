@@ -4,7 +4,7 @@
 あわせて **Claude や ChatGPT などの AI が読み書きできる窓口（MCP）** を持つ。
 
 - `POST /sync` … アプリの「端末間同期」が使う（合言葉は本文の `key`）
-- `POST /mcp/<合言葉>` … AI 用（MCP）。ツール：describe_data / get_attendance / set_attendance_day / get_habits / list_items / get_item / set_item
+- `POST /mcp/<合言葉>` … AI 用（MCP）。ツール：describe_data / get_attendance / set_attendance_day / get_habits / list_tasks / add_task / update_task / complete_task / delete_task / list_items / get_item / set_item
 - `GET /` … 動作確認
 
 タスク（やること）は Notion にあるので、ここには入れていない（AI からは Notion 連携で読む）。

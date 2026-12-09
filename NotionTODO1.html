@@ -5406,6 +5406,9 @@
   // --- 状態 ---
   let currentDate = new Date();
   let tasks = JSON.parse(localStorage.getItem('tasks') || '[]').map(migrateTask);
+  // 端末間同期（同期サーバー）が受け取ったタスクを、画面が持っている tasks に入れ直す（2026-12-09）
+  window._devSyncSetTasks = function(arr){ tasks = (Array.isArray(arr) ? arr : []).map(migrateTask); };
+  window._devSyncGetTasks = function(){ return tasks; };
 
   // ===== 実行日が空の「時間指定」タスクの自動修復（2026-12-03） =====
   //  「時間指定」(_type:'time') なのに実行日(start)が空のタスクがあると、タイムラインの日付判定が
@@ -20428,7 +20431,9 @@
 
       // 3. ローカル（ウェブアプリ側で作成した）タスク → Notionへ Push
       // _notionPushingフラグ中（saveTaskが非同期でpush中）のタスクは二重push防止のためスキップ
-      const localOnlyTasks = tasks.filter(t => !t._notionId && !t._source && t._type !== 'repeat' && !t._notionPushing && !t._habitTemplateId);
+      // 別の端末で作られて同期サーバーから届いたばかりのタスクは、作った端末が Notion に入れるのを待つ（二重登録の防止）
+      const localOnlyTasks = tasks.filter(t => !t._notionId && !t._source && t._type !== 'repeat' && !t._notionPushing && !t._habitTemplateId
+        && !(window._devSyncIsForeignNew && window._devSyncIsForeignNew(t.id)));
       for (const task of localOnlyTasks) {
         try {
           const props = taskToNotionProps(task);
@@ -20521,6 +20526,7 @@
   function pushNewTaskToNotion(t) {
     if (!t || t._notionId || t._notionPushing) return;
     if (_isBlankName(t.name)) return;   // 名前が空のタスクはNotionに作らない
+    if (window._devSyncIsForeignNew && window._devSyncIsForeignNew(t.id)) return;   // 別の端末で作られたばかり（その端末が Notion に入れる）
     if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) return;
     t._notionPushing = true; // fullSync・再保存との二重push防止
     delete t._notionDirty;
@@ -28304,6 +28310,10 @@
     'attDirSet','attCarry','attOfficesExtra','workTaskMeta','gameQuest'];
   // {項目: 値} の形で、項目ごとに同期するもの
   var MAP_KEYS = ['routinesDone','routineEnded','habitHistory','habitFreqOverrides','swTriaged','missedTasks','habitSkips'];
+  // タスク（localStorage 'tasks' の配列）は、独自の同期サーバー（D1）のときだけ1件ずつ同期する（グループ 't'、名前＝タスクID）。2026-12-09
+  //  自動のサーバー（KV）は大きさ・書き込み回数の上限が小さいので載せない。
+  var TASK_DROP = ['_notionPushing','_notionDirty'];   // その端末だけの一時的な印は送らない
+  var FOREIGN_KEY = 'devSyncForeign', FOREIGN_MS = 10 * 60 * 1000;
   var applying = false, busy = false, timer = null, lastRun = 0;
 
   function jget(k, def){ try{ var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
@@ -28320,9 +28330,27 @@
   function saveMeta(m){ rawSet(META_KEY, JSON.stringify(m)); }
   function hash(s){ var h = 5381; for (var i = 0; i < s.length; i++){ h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return String(h) + ':' + s.length; }
 
+  function taskStr(t){
+    var c = {}; Object.keys(t).forEach(function(k){ if (TASK_DROP.indexOf(k) < 0) c[k] = t[k]; });
+    return JSON.stringify(c);
+  }
+  // 別の端末で作られ、まだ Notion に入っていないタスク（作った端末が Notion に入れるのを少し待つ）
+  function foreignGet(){ var o = jget(FOREIGN_KEY, {}); return (o && typeof o === 'object') ? o : {}; }
+  window._devSyncIsForeignNew = function(id){
+    var o = foreignGet(), t = o[id];
+    return !!(t && Date.now() - t < FOREIGN_MS);
+  };
+
   // 現在の端末内データ → { group: { name: JSON文字列 } }
-  function collect(){
+  function collect(withTasks){
     var out = { att:{}, ls:{} }, ok = { att:true };
+    if (withTasks){
+      out.t = {}; ok.t = true;
+      try{
+        var ta = JSON.parse(localStorage.getItem('tasks') || '[]');
+        if (Array.isArray(ta)) ta.forEach(function(t){ if (t && t.id != null) out.t[String(t.id)] = taskStr(t); }); else ok.t = false;
+      }catch(e){ ok.t = false; }
+    }
     MAP_KEYS.forEach(function(k){ out['m_' + k] = {}; ok['m_' + k] = true; });
     try{
       var raw = localStorage.getItem('attendanceRecords');
@@ -28345,16 +28373,26 @@
   function backupLocal(){
     try{
       var d = { t: Date.now(), data: {} };
-      ['attendanceRecords'].concat(LS_KEYS, MAP_KEYS).forEach(function(k){ var v = localStorage.getItem(k); if (v != null) d.data[k] = v; });
+      ['attendanceRecords','tasks'].concat(LS_KEYS, MAP_KEYS).forEach(function(k){ var v = localStorage.getItem(k); if (v != null) d.data[k] = v; });
       rawSet(BACKUP_KEY, JSON.stringify(d));
     }catch(e){}
   }
 
   function applyItems(list){
-    var att = null, lsw = {}, maps = {};
+    var att = null, lsw = {}, maps = {}, tk = null, fo = null;
     list.forEach(function(x){
       var val = null;
       try{ val = (x.v == null) ? null : JSON.parse(x.v); }catch(e){ return; }
+      if (x.g === 't'){
+        if (tk === null){ tk = {}; tk.arr = jget('tasks', []) || []; if (!Array.isArray(tk.arr)) tk.arr = []; tk.idx = {}; tk.arr.forEach(function(t, i){ if (t && t.id != null) tk.idx[String(t.id)] = i; }); }
+        var i = tk.idx[x.n];
+        if (val === null){ if (i !== undefined) tk.arr[i] = null; }
+        else {
+          if (i !== undefined) tk.arr[i] = val; else { tk.idx[x.n] = tk.arr.length; tk.arr.push(val); }
+          if (!val._notionId && !val._habitTemplateId && val._type !== 'repeat'){ if (!fo) fo = foreignGet(); fo[x.n] = Date.now(); }
+        }
+        return;
+      }
       if (x.g === 'att'){ if (att === null) att = jget('attendanceRecords', {}) || {}; if (val === null) delete att[x.n]; else att[x.n] = val; }
       else if (x.g === 'ls'){ lsw[x.n] = val; }
       else if (x.g.indexOf('m_') === 0){ var k = x.g.slice(2); if (!maps[k]) maps[k] = jget(k, {}) || {}; if (val === null) delete maps[k][x.n]; else maps[k][x.n] = val; }
@@ -28362,7 +28400,19 @@
     if (att !== null) rawSet('attendanceRecords', JSON.stringify(att));
     Object.keys(lsw).forEach(function(k){ if (lsw[k] === null) rawDel(k); else rawSet(k, String(lsw[k])); });
     Object.keys(maps).forEach(function(k){ rawSet(k, JSON.stringify(maps[k])); });
-    return { att: att !== null };
+    if (tk !== null){
+      var arr = tk.arr.filter(function(t){ return !!t; });
+      // 画面が持っている tasks に入れ直す（Notion へ送信中の印など、この端末だけの状態は残す）
+      try{
+        var mem = window._devSyncGetTasks ? window._devSyncGetTasks() : null, keep = {};
+        if (Array.isArray(mem)) mem.forEach(function(t){ if (t && t._notionPushing) keep[String(t.id)] = t; });
+        arr = arr.map(function(t){ var k = keep[String(t.id)]; return k ? Object.assign({}, t, { _notionPushing:true }) : t; });
+      }catch(e){}
+      rawSet('tasks', JSON.stringify(arr));
+      try{ if (window._devSyncSetTasks) window._devSyncSetTasks(arr); }catch(e){}
+    }
+    if (fo){ var now = Date.now(); Object.keys(fo).forEach(function(k){ if (now - fo[k] > FOREIGN_MS) delete fo[k]; }); rawSet(FOREIGN_KEY, JSON.stringify(fo)); }
+    return { att: att !== null, t: tk !== null };
   }
 
   // ===== 通信方式 =====
@@ -28430,8 +28480,29 @@
     return { now:now, groups:groups };
   }
   function exchange(tr, push, since, cur, m, heal){
-    if (tr.kind === 'worker') return post(tr.c, { since:since, push:push });
+    if (tr.kind === 'worker') return exchangeWorker(tr.c, push, since);
     return exchangeProxy(tr.info, push, cur, m, heal);
+  }
+  // 独自サーバー：送る量・受け取る量が多いとき（タスクなど）は分けてやりとりする
+  async function exchangeWorker(c, push, since){
+    var items = [];
+    Object.keys(push || {}).forEach(function(g){ Object.keys(push[g]).forEach(function(n){ items.push([g, n, push[g][n]]); }); });
+    var CH = 300;
+    for (var i = 0; i + CH < items.length; i += CH){
+      var part = {};
+      items.slice(i, i + CH).forEach(function(x){ (part[x[0]] = part[x[0]] || {})[x[1]] = x[2]; });
+      await post(c, { since: 9e15, push: part, lim: 50 });   // 送るだけ（受け取りは最後にまとめて）
+    }
+    var last = {}, start = items.length > CH ? Math.floor((items.length - 1) / CH) * CH : 0;
+    items.slice(start).forEach(function(x){ (last[x[0]] = last[x[0]] || {})[x[1]] = x[2]; });
+    var groups = {}, now = 0, curp = null, guard = 0;
+    do {
+      var r = await post(c, { since: since, push: curp ? {} : last, lim: 500, cur: curp });
+      if (!now) now = r.now;
+      Object.keys(r.groups || {}).forEach(function(g){ var o = r.groups[g]; groups[g] = groups[g] || {}; Object.keys(o).forEach(function(n){ groups[g][n] = o[n]; }); });
+      curp = r.more ? r.cur : null;
+    } while (curp && ++guard < 200);
+    return { now: now, groups: groups };
   }
   // 他の保存処理（日課同期）が blob を丸ごと書き換える前に、最新の appdata を渡す
   window._devSyncFetchAd = async function(){
@@ -28510,11 +28581,31 @@
     //  以前は「最初から取り込み直す」だけで送信済みの記録が残り、新しいサーバーに何も送られなかった（送信0／受信0）。
     var tid = (tr.kind === 'worker') ? ('w:' + tr.c.url) : 'proxy';
     if (m.tid !== tid){
-      if (m.tid || tr.kind === 'worker'){ m.init = false; m.since = 0; m.h = {}; m.u = {}; }
+      if (m.tid || tr.kind === 'worker'){ m.init = false; m.since = 0; m.h = {}; m.u = {}; m.ti = false; }
       m.tid = tid; saveMeta(m);
     }
     try{
       var res, pulled = 0, pushed = 0, applied = [];
+      var withT = (tr.kind === 'worker');
+      // タスクの同期を始めるとき（独自サーバーで初めて）：サーバーにあるタスクを先に取り込む。
+      //  サーバーに無いこの端末のタスクのうち、Notion由来・繰り返し由来のもの（＝ほかの端末では消されたかもしれない古いもの）は送らない。
+      //  この端末で作ったばかりの Notion 未登録のタスクだけ送る。
+      if (withT && m.init && !m.ti){
+        var r0 = await exchange(tr, {}, 0, null, m, false);
+        var ft = flatten(r0.groups).filter(function(x){ return x.g === 't'; });
+        if (ft.length){
+          backupLocal(); applyItems(ft);
+          ft.forEach(function(x){ var id = 't|' + x.n; m.u[id] = x.u; if (x.v == null) delete m.h[id]; else m.h[id] = hash(x.v); });
+          pulled += ft.length; applied = applied.concat(ft);
+          var c0 = collect(true);
+          Object.keys(c0.t || {}).forEach(function(n){
+            var id = 't|' + n; if (m.h[id]) return;
+            var t = null; try{ t = JSON.parse(c0.t[n]); }catch(e){}
+            if (t && (t._notionId || t._habitTemplateId || t._type === 'repeat')) m.h[id] = hash(c0.t[n]);
+          });
+        }
+        m.ti = true; saveMeta(m);
+      }
       // 初回：まずクラウドの内容を取り込む（この端末の古いデータでクラウドを上書きしない）
       if (!m.init){
         res = await exchange(tr, {}, 0, null, m, false);
@@ -28524,11 +28615,19 @@
           applyItems(first);
           first.forEach(function(x){ var id = x.g + '|' + x.n; m.u[id] = x.u; if (x.v == null) delete m.h[id]; else m.h[id] = hash(x.v); });
           pulled += first.length; applied = applied.concat(first);
+          if (withT && first.some(function(x){ return x.g === 't'; })){
+            var c1 = collect(true);
+            Object.keys(c1.t || {}).forEach(function(n){
+              var id = 't|' + n; if (m.h[id]) return;
+              var t = null; try{ t = JSON.parse(c1.t[n]); }catch(e){}
+              if (t && (t._notionId || t._habitTemplateId || t._type === 'repeat')) m.h[id] = hash(c1.t[n]);
+            });
+          }
         }
-        m.init = true; m.since = res.now || 0; saveMeta(m);
+        m.init = true; m.ti = withT; m.since = res.now || 0; saveMeta(m);
       }
       // この端末で変わったものを送る
-      var now = Date.now(), cur = collect(), push = {};
+      var now = Date.now(), cur = collect(withT), push = {};
       Object.keys(cur).forEach(function(g){
         if (g === '__ok') return;
         Object.keys(cur[g]).forEach(function(n){
@@ -28540,7 +28639,7 @@
       var gone = {}, known = {};
       Object.keys(m.h).forEach(function(id){
         var p = id.indexOf('|'), g = id.slice(0, p), n = id.slice(p + 1);
-        if (g !== 'att' && g.indexOf('m_') !== 0) return;
+        if (g !== 'att' && g !== 't' && g.indexOf('m_') !== 0) return;
         known[g] = (known[g] || 0) + 1;
         if (cur.__ok[g] && cur[g] && cur[g][n] === undefined) (gone[g] = gone[g] || []).push(n);
       });
@@ -28568,7 +28667,7 @@
   function schedule(){ clearTimeout(timer); timer = setTimeout(function(){ syncOnce(false); }, 6000); }
 
   // 変更の検知：対象キーへの書き込みがあれば、少し待って同期
-  var WATCH = { attendanceRecords:1 };
+  var WATCH = { attendanceRecords:1, tasks:1 };
   LS_KEYS.concat(MAP_KEYS).forEach(function(k){ WATCH[k] = 1; });
   try{
     var orig = Storage.prototype.setItem;

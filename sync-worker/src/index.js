@@ -11,6 +11,7 @@
 //   g='att'        n=日付 YYYY-MM-DD  v=その日の勤怠（JSON）
 //   g='ls'         n=設定のキー名      v=localStorage の文字列を JSON.stringify したもの
 //   g='m_<キー>'   n=項目名            v=その項目の値（JSON）  例：m_habitHistory / m_routinesDone / m_habitSkips
+//   g='t'          n=タスクID          v=タスク1件（JSON）。項目名はアプリ・Notion と同じ（(A)done、(A)実行日 など）。2026-12-09 追加
 //  u=変更時刻（ms）が新しいものが勝つ。v=null は削除。
 
 const CORS = {
@@ -40,6 +41,15 @@ async function getSince(env, since) {
   const r = await env.DB.prepare('SELECT g, n, u, v FROM items WHERE s > ?1').bind(since || 0).all();
   return r.results || [];
 }
+// 分けて受け取る（タスクが多いと1回の返事が大きくなり、無料枠のCPU時間を超えるため）。
+//  並びは (s, g, n)。cur={s,g,n} の続きから lim 件。
+async function getSincePaged(env, since, cur, lim) {
+  const r = cur
+    ? await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE s > ?1 AND (s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4)))) ORDER BY s, g, n LIMIT ?5')
+        .bind(since || 0, cur.s, String(cur.g), String(cur.n), lim).all()
+    : await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE s > ?1 ORDER BY s, g, n LIMIT ?2').bind(since || 0, lim).all();
+  return r.results || [];
+}
 async function getOne(env, g, n) {
   return await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?1 AND n = ?2').bind(g, n).first();
 }
@@ -60,8 +70,17 @@ async function handleSync(req, env) {
     list.push({ g, n, u: it.u, v: it.v == null ? null : String(it.v) });
   }));
   if (list.length) await putItems(env, list, now);
-  const rows = await getSince(env, Number(body.since) || 0);
   const groups = {};
+  if (body.lim) {
+    // 新しいアプリ：分けて返す。more=true なら cur を付けてもう一度呼ぶ
+    const lim = Math.min(Math.max(Number(body.lim) || 500, 50), 1000);
+    const rows = await getSincePaged(env, Number(body.since) || 0, body.cur || null, lim);
+    rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
+    const last = rows[rows.length - 1];
+    const more = rows.length >= lim;
+    return json({ now, groups, more, cur: more && last ? { s: last.s, g: last.g, n: last.n } : null });
+  }
+  const rows = await getSince(env, Number(body.since) || 0);
   rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
   return json({ now, groups });
 }
@@ -71,14 +90,60 @@ const parse = v => { try { return v == null ? null : JSON.parse(v); } catch (e) 
 const inRange = (d, from, to) => (!from || d >= from) && (!to || d <= to);
 
 const DATA_GUIDE = `NotionTODO（谷口さんの予定・タスク・勤怠アプリ）のデータです。
-・タスク（やること）は Notion のデータベース「suiseiToDO」にあります。タスクを読む・足すときは Notion を使ってください。
-・ここ（同期サーバー）にあるのは、iPhone のアプリの中にしかないデータです：
+・タスク（やること・予定）もここにあります（g='t'）。list_tasks / add_task / update_task / complete_task / delete_task を使ってください。
+  アプリが Notion のデータベース「suiseiToDO」にも写します（移行中。Notion から Google カレンダーへは別の仕組みがコピー）。
+  タスクの形：name（名前）、_type（'time'=日時あり／'later'=あとでやる／'repeat'=繰り返しのひな型）、'(A)done'（完了）、
+  '(A)実行日'={start:"YYYY-MM-DDTHH:MM", end:"…"}（終日は start:"YYYY-MM-DD" と _allDay:true）、'(B)種類'（仕事・雑務・勉強・習慣 など）、
+  '(C)見込み/h'（所要時間・時間単位、0.5=30分）、'(e)memo'。id が habit_ / rep_ で始まるものは繰り返しから自動で作られた1回分。
+・ほかに、アプリの中にしかなかったデータもあります：
   勤怠（attendance）… 日付ごとの記録。sessions=[{in:"09:00",out:"18:00",loc:"川崎",locType:"office|home"}]、leave='none|full|am|pm'（有給：全休／午前休／午後休）、holiday=true（会社の休み＝所定労働日から除外）、manualWork="7:45"（実働の直接入力）。
     ルール：定時 7:45/日。休憩 12:00–13:00、17:30–17:45、21:45–22:00 は勤務時間から引く。有給の全休は 7:45、午前休 3:15、午後休 4:30 を勤務扱いで足す。土日祝と年末年始（12/30〜1/3）と holiday=true の日は所定労働日に含めない。締めは会社が20日締め、工数は月締め。
     出社先のいつもの場所は 川崎・中原・蒲田。
   日課 … m_habitHistory（{日課ID: {"YYYY-MM-DD": true}}＝その日に達成）、m_routinesDone、m_habitSkips（"日課ID|YYYY-MM-DD"＝その日はスキップ）。
   設定など … ls グループ（attendanceSettings、attMonthTarget、wxConfig など。値は文字列）。
 ・書き込むと、次にアプリを開いたとき（または数十秒以内）に iPhone に反映されます。`;
+
+const TASK_TOOLS = [
+  { name: 'list_tasks', description: 'タスク（予定・やること）を取得する。from/to（YYYY-MM-DD）で実行日の範囲を指定。later:true で「あとでやる」（日付なし）も含める。include_done:false で未完了だけ。繰り返しのひな型（_type=repeat）は templates:true のときだけ。', inputSchema: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' }, later: { type: 'boolean' }, include_done: { type: 'boolean' }, templates: { type: 'boolean' }, query: { type: 'string', description: '名前に含む文字' } } } },
+  { name: 'add_task', description: 'タスクを追加する。date（YYYY-MM-DD）が無ければ「あとでやる」に入る。start（HH:MM）を付けると時刻つき、無ければ終日。minutes で所要時間。kind は 仕事・雑務・勉強 など。', inputSchema: { type: 'object', properties: { name: { type: 'string' }, date: { type: 'string' }, start: { type: 'string' }, minutes: { type: 'number' }, kind: { type: 'string' }, memo: { type: 'string' } }, required: ['name'] } },
+  { name: 'update_task', description: 'タスクを書き換える（指定した項目だけ）。id は list_tasks の id。date を空文字にすると「あとでやる」へ。', inputSchema: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' }, date: { type: 'string' }, start: { type: 'string' }, minutes: { type: 'number' }, kind: { type: 'string' }, memo: { type: 'string' } }, required: ['id'] } },
+  { name: 'complete_task', description: 'タスクを完了にする（done:false で未完了に戻す）。', inputSchema: { type: 'object', properties: { id: { type: 'string' }, done: { type: 'boolean' } }, required: ['id'] } },
+  { name: 'delete_task', description: 'タスクを削除する。', inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+];
+const pad2 = n => String(n).padStart(2, '0');
+function hmAdd(ds, hm, min) {
+  const [h, m] = String(hm).split(':').map(Number);
+  const d = new Date(ds + 'T00:00:00Z'); d.setUTCMinutes((h || 0) * 60 + (m || 0) + Math.max(1, Math.round(min || 0)));
+  return d.toISOString().slice(0, 10) + 'T' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+// date/start/minutes から (A)実行日 と _type を組み立てる
+function applyWhen(t, a) {
+  const mins = typeof a.minutes === 'number' ? a.minutes : Math.round((t['(C)見込み/h'] || 0) * 60);
+  if (typeof a.minutes === 'number') t['(C)見込み/h'] = Math.round(a.minutes / 60 * 1000) / 1000;
+  if (a.date === '') { t['(A)実行日'] = null; t._type = 'later'; delete t._allDay; return; }
+  const ds = a.date || (t['(A)実行日'] && t['(A)実行日'].start ? String(t['(A)実行日'].start).slice(0, 10) : '');
+  if (!ds) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) throw new Error('date は YYYY-MM-DD で指定してください');
+  const st = a.start !== undefined ? a.start : (t['(A)実行日'] && String(t['(A)実行日'].start || '').length > 10 ? String(t['(A)実行日'].start).slice(11, 16) : '');
+  if (st) {
+    if (!/^\d{1,2}:\d{2}$/.test(st)) throw new Error('start は HH:MM で指定してください');
+    const s2 = pad2(st.split(':')[0]) + ':' + st.split(':')[1];
+    t['(A)実行日'] = { start: ds + 'T' + s2, end: hmAdd(ds, s2, mins) }; t._allDay = false;
+  } else { t['(A)実行日'] = { start: ds, end: null }; t._allDay = true; }
+  if (t._type !== 'repeat') t._type = 'time';
+}
+function taskOut(n, t) {
+  const j = t['(A)実行日'] || {};
+  return { id: n, name: t.name, type: t._type, done: !!t['(A)done'], start: j.start || null, end: j.end || null, all_day: !!t._allDay,
+    kind: t['(B)種類'] || null, minutes: Math.round((t['(C)見込み/h'] || 0) * 60), memo: t['(e)memo'] || '', repeat: t._repeatConfig || undefined };
+}
+async function getTask(env, id) {
+  const x = await getOne(env, 't', String(id || ''));
+  const t = x && x.v ? parse(x.v) : null;
+  if (!t) throw new Error('そのIDのタスクはありません: ' + id);
+  return t;
+}
+async function saveTask(env, id, t) { t._localLastEdited = new Date().toISOString(); await setOne(env, 't', id, JSON.stringify(t)); }
 
 const TOOLS = [
   { name: 'describe_data', description: 'このデータベースに何が入っているか・勤怠のルールの説明を返す。最初に一度呼ぶとよい。', inputSchema: { type: 'object', properties: {} } },
@@ -88,11 +153,56 @@ const TOOLS = [
   { name: 'list_items', description: '保存されている項目の一覧（グループ g・名前 n・最終変更 u）。group で絞り込み可（att / ls / m_habitHistory など）。', inputSchema: { type: 'object', properties: { group: { type: 'string' }, limit: { type: 'number' } } } },
   { name: 'get_item', description: '1項目の中身を取得する（g と n を指定）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, n: { type: 'string' } }, required: ['g', 'n'] } },
   { name: 'set_item', description: '1項目を書き換える（上級者向け）。value は JSON で表せる値。ls グループは文字列を入れる。null で削除。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, n: { type: 'string' }, value: {} }, required: ['g', 'n'] } },
-];
+].concat(TASK_TOOLS);
 
 async function callTool(env, name, a) {
   a = a || {};
   if (name === 'describe_data') return DATA_GUIDE;
+  if (name === 'list_tasks') {
+    const r = await env.DB.prepare("SELECT n, v FROM items WHERE g = 't' AND v IS NOT NULL").all();
+    const q = a.query ? String(a.query) : '';
+    const out = [];
+    (r.results || []).forEach(x => {
+      const t = parse(x.v); if (!t || typeof t !== 'object') return;
+      if ((t._type === 'repeat' || t._type === 'repeat_ended') && !a.templates) return;
+      if (a.include_done === false && t['(A)done']) return;
+      if (q && String(t.name || '').indexOf(q) < 0) return;
+      const d = t['(A)実行日'] && t['(A)実行日'].start ? String(t['(A)実行日'].start).slice(0, 10) : '';
+      if (!d) { if (a.later || a.templates || (!a.from && !a.to)) out.push(taskOut(x.n, t)); return; }
+      if (inRange(d, a.from, a.to)) out.push(taskOut(x.n, t));
+    });
+    out.sort((p, q2) => String(p.start || '9').localeCompare(String(q2.start || '9')));
+    return out.slice(0, 500);
+  }
+  if (name === 'add_task') {
+    if (!a.name) throw new Error('name を指定してください');
+    const id = 'ai_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const t = { id, name: String(a.name), _notionId: null, _type: 'later', '(A)done': false, '(A)実行日': null, '(B)種類': a.kind || null,
+      '(B)実行期間': null, '(C)見込み/h': 0, '(e)memo': a.memo || '', '(e)URL': '', _repeatConfig: null, _source: null };
+    applyWhen(t, a);
+    await saveTask(env, id, t);
+    return { ok: true, task: taskOut(id, t) };
+  }
+  if (name === 'update_task') {
+    const t = await getTask(env, a.id);
+    if (typeof a.name === 'string' && a.name) t.name = a.name;
+    if (typeof a.kind === 'string') t['(B)種類'] = a.kind || null;
+    if (typeof a.memo === 'string') t['(e)memo'] = a.memo;
+    if (a.date !== undefined || a.start !== undefined || typeof a.minutes === 'number') applyWhen(t, a);
+    await saveTask(env, String(a.id), t);
+    return { ok: true, task: taskOut(String(a.id), t) };
+  }
+  if (name === 'complete_task') {
+    const t = await getTask(env, a.id);
+    t['(A)done'] = a.done !== false;
+    await saveTask(env, String(a.id), t);
+    return { ok: true, task: taskOut(String(a.id), t) };
+  }
+  if (name === 'delete_task') {
+    await getTask(env, a.id);
+    await setOne(env, 't', String(a.id), null);
+    return { ok: true, id: a.id };
+  }
   if (name === 'get_attendance') {
     const r = await env.DB.prepare("SELECT n, v, u FROM items WHERE g = 'att' AND v IS NOT NULL ORDER BY n").all();
     const days = (r.results || []).filter(x => inRange(x.n, a.from, a.to)).map(x => ({ date: x.n, record: parse(x.v) }));
