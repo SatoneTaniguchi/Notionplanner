@@ -143,18 +143,34 @@ async function gapi(ctx, tok, method, path, body) {
 const calPath = cal => '/calendars/' + encodeURIComponent(cal);
 
 // 対象のカレンダーを見つける：タスクに付いている予定ID（GAS が作ったもの）が入っているカレンダー
+//  2026-12-09：_gcEventId は空文字 "" のタスクが多く、以前の検索では空のものばかり拾って見つけられなかった → 空を除く。
+//  それでも見つからなければ、GAS が予定に書いた notionPageId で探す。
 async function findCalendar(ctx, tok) {
-  const rows = (await ctx.env.DB.prepare("SELECT v FROM items WHERE g = 't' AND v LIKE '%\"_gcEventId\":\"%' LIMIT 40").all()).results || [];
+  const env = ctx.env;
+  const rows = (await env.DB.prepare(`SELECT v FROM items WHERE g = 't' AND v LIKE '%"_gcEventId":"%' AND v NOT LIKE '%"_gcEventId":""%' ORDER BY s DESC LIMIT 40`).all()).results || [];
   const ids = [];
   rows.forEach(r => { const t = parse(r.v); const id = t && String(t._gcEventId || '').trim(); if (id && ids.indexOf(id) < 0) ids.push(id); });
-  if (!ids.length) return null;
+  const nrows = (await env.DB.prepare(`SELECT v FROM items WHERE g = 't' AND v LIKE '%"_notionId":"%' AND v NOT LIKE '%"_notionId":""%' AND v NOT LIKE '%"_notionId":null%' ORDER BY s DESC LIMIT 20`).all()).results || [];
+  const nids = [];
+  nrows.forEach(r => { const t = parse(r.v); if (t && t._notionId && nids.indexOf(t._notionId) < 0) nids.push(String(t._notionId)); });
+  ctx.log.push('カレンダー探し：予定ID ' + ids.length + '件・NotionID ' + nids.length + '件');
+  if (!ids.length && !nids.length) return null;
   const cl = await gapi(ctx, tok, 'GET', '/users/me/calendarList?minAccessRole=writer&fields=items(id,summary,primary)');
   const cals = (cl.data && cl.data.items) || [];
+  // 1) 予定IDで
   for (const c of cals) {
     for (const id of ids.slice(0, 2)) {
-      if (ctx.calls > 30) return null;
+      if (ctx.calls > 40) return null;
       const g = await gapi(ctx, tok, 'GET', calPath(c.id) + '/events/' + encodeURIComponent(id) + '?fields=id');
       if (g.status === 200) return c.id;
+    }
+  }
+  // 2) GAS が予定に書いた notionPageId で（1回の問い合わせで複数のIDは探せないので、最近のタスク3件まで）
+  for (const c of cals) {
+    for (const nid of nids.slice(0, 3)) {
+      if (ctx.calls > 45) return null;
+      const g = await gapi(ctx, tok, 'GET', calPath(c.id) + '/events?maxResults=1&showDeleted=true&fields=items(id)&privateExtendedProperty=' + encodeURIComponent('notionPageId=' + nid));
+      if (g.status === 200 && g.data && g.data.items && g.data.items.length) return c.id;
     }
   }
   return null;
