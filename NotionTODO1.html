@@ -28572,6 +28572,32 @@
     try{ if (window.appRefresh) window.appRefresh(); }catch(e){}
   }
 
+  // サーバーに無い、この端末だけの古いタスクを手元から外す（2026-12-09）。
+  //  対象：Notion 由来・繰り返し由来のもの（＝ほかの端末で消された・終わったものが残っているだけ）。
+  //  本当に Notion に残っているものは、次の Notion 同期でまた取り込まれる。繰り返しの1回分は日課の展開で作り直される。
+  //  この端末で作ったばかりの Notion 未登録のタスクは外さない（送られる）。手元の半分以上が対象になるときは誤作動を疑って何もしない。
+  function dropStaleTasks(serverList, m){
+    var have = {};
+    serverList.forEach(function(x){ if (x.v != null) have[x.n] = 1; });
+    if (!Object.keys(have).length) return 0;
+    var arr = jget('tasks', []); if (!Array.isArray(arr) || !arr.length) return 0;
+    var drop = {};
+    arr.forEach(function(t){
+      if (!t || t.id == null) return;
+      var n = String(t.id); if (have[n]) return;
+      if (t._notionId || t._habitTemplateId || t._type === 'repeat' || t._type === 'repeat_ended') drop[n] = 1;
+    });
+    var cnt = Object.keys(drop).length;
+    if (!cnt || cnt > arr.length * 0.5) return 0;
+    backupLocal();
+    var keep = arr.filter(function(t){ return !(t && drop[String(t.id)]); });
+    rawSet('tasks', JSON.stringify(keep));
+    try{ if (window._devSyncSetTasks) window._devSyncSetTasks(keep); }catch(e){}
+    Object.keys(drop).forEach(function(n){ delete m.h['t|' + n]; delete m.u['t|' + n]; });   // 削除としては送らない（サーバーには元々無い）
+    try{ if (window.appRefresh) window.appRefresh(); }catch(e){}
+    return cnt;
+  }
+
   async function syncOnce(manual){
     try{ purgeCloudServerCfg(); }catch(e){}
     var tr = transport();
@@ -28592,6 +28618,13 @@
       // タスクの同期を始めるとき（独自サーバーで初めて）：サーバーにあるタスクを先に取り込む。
       //  サーバーに無いこの端末のタスクのうち、Notion由来・繰り返し由来のもの（＝ほかの端末では消されたかもしれない古いもの）は送らない。
       //  この端末で作ったばかりの Notion 未登録のタスクだけ送る。
+      // 2026-12-09：すでにタスクの同期を始めていた端末で、以前の作り（サーバーに無い古いタスクを手元に残す）で残った分を1回だけ片づける
+      if (withT && m.init && m.ti && !m.rc){
+        var rr = await exchange(tr, {}, 0, null, m, false);
+        var all = flatten(rr.groups).filter(function(x){ return x.g === 't'; });
+        if (all.length) dropStaleTasks(all, m);
+        m.rc = 1; saveMeta(m);
+      }
       if (withT && m.init && !m.ti){
         var r0 = await exchange(tr, {}, 0, null, m, false);
         var ft = flatten(r0.groups).filter(function(x){ return x.g === 't'; });
@@ -28599,14 +28632,9 @@
           backupLocal(); applyItems(ft);
           ft.forEach(function(x){ var id = 't|' + x.n; m.u[id] = x.u; if (x.v == null) delete m.h[id]; else m.h[id] = hash(x.v); });
           pulled += ft.length; applied = applied.concat(ft);
-          var c0 = collect(true);
-          Object.keys(c0.t || {}).forEach(function(n){
-            var id = 't|' + n; if (m.h[id]) return;
-            var t = null; try{ t = JSON.parse(c0.t[n]); }catch(e){}
-            if (t && (t._notionId || t._habitTemplateId || t._type === 'repeat')) m.h[id] = hash(c0.t[n]);
-          });
+          dropStaleTasks(ft, m);
         }
-        m.ti = true; saveMeta(m);
+        m.ti = true; m.rc = 1; saveMeta(m);
       }
       // 初回：まずクラウドの内容を取り込む（この端末の古いデータでクラウドを上書きしない）
       if (!m.init){
@@ -28617,16 +28645,9 @@
           applyItems(first);
           first.forEach(function(x){ var id = x.g + '|' + x.n; m.u[id] = x.u; if (x.v == null) delete m.h[id]; else m.h[id] = hash(x.v); });
           pulled += first.length; applied = applied.concat(first);
-          if (withT && first.some(function(x){ return x.g === 't'; })){
-            var c1 = collect(true);
-            Object.keys(c1.t || {}).forEach(function(n){
-              var id = 't|' + n; if (m.h[id]) return;
-              var t = null; try{ t = JSON.parse(c1.t[n]); }catch(e){}
-              if (t && (t._notionId || t._habitTemplateId || t._type === 'repeat')) m.h[id] = hash(c1.t[n]);
-            });
-          }
+          if (withT && first.some(function(x){ return x.g === 't'; })) dropStaleTasks(first.filter(function(x){ return x.g === 't'; }), m);
         }
-        m.init = true; m.ti = withT; m.since = res.now || 0; saveMeta(m);
+        m.init = true; m.ti = withT; m.rc = 1; m.since = res.now || 0; saveMeta(m);
       }
       // この端末で変わったものを送る
       var now = Date.now(), cur = collect(withT), push = {};
