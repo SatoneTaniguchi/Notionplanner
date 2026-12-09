@@ -9873,20 +9873,21 @@
     const el=document.getElementById('graphEstAct'); if(!el) return;
     const sum=document.getElementById('graphEstActSum');
     const empty=(m)=>{ el.innerHTML='<div style="font-size:12px;color:#bdb7c0;text-align:center;padding:20px 0;">'+m+'</div>'; if(sum)sum.textContent=''; };
-    if((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId){ empty('Notionに接続すると表示されます'); return; }
     el.innerHTML='<div style="font-size:12px;color:#bdb7c0;text-align:center;padding:20px 0;">読み込み中…</div>';
     try{
-      const res=await notionApiCall(`/databases/${notionSettings.dbId}/query`,'POST',{ page_size:100 });
-      const numP=(p)=>{ if(!p) return 0; if(typeof p.number==='number') return p.number; if(p.formula&&typeof p.formula.number==='number') return p.formula.number; if(p.rollup&&typeof p.rollup.number==='number') return p.rollup.number; return 0; };
+      // 2026-12-09：Notion をやめたので、手元のタスクから作る（以前は Notion のタスクのデータベースを100件読んでいた）。
+      //  見込み＝(C)見込み/h、実績＝手入力の実績時間 → なければ集中タイマーの実働 → なければ Notion から取り込んだときの実績（すべて時間）
       const rnd=(v)=>Math.round(v*100)/100;
+      const num=(v)=>{ const n=typeof v==='number'?v:parseFloat(v); return isFinite(n)?n:0; };
       const rows=[];
-      (res.results||[]).forEach(p=>{
-        const pr=p.properties||{};
-        const est=numP(pr['(C)見込み/h']);
-        const act=numP(pr['(C)手入力実績時間_out']);
-        let name='(無題)'; const tp=pr['タスク名']; if(tp&&Array.isArray(tp.title)) name=tp.title.map(r=>r.plain_text).join('')||'(無題)';
-        const kp=pr['(B)種類']; const kind=(kp&&kp.select&&kp.select.name)||(kp&&kp.status&&kp.status.name)||'';
-        if(est>0 && act>0) rows.push({name, kind, est:rnd(est), act:rnd(act), t:(p.last_edited_time||'')});
+      (tasks||[]).forEach(t=>{
+        if(!t || t._type==='repeat' || t._type==='repeat_ended') return;
+        const est=num(t['(C)見込み/h']);
+        let act=num(t['(C)手入力実績時間_out']);
+        if(!(act>0) && t._timer && t._timer.netMs>0) act=t._timer.netMs/3600000;
+        if(!(act>0)) act=num(t._notionActual);
+        const j=t['(A)実行日']||{};
+        if(est>0 && act>0) rows.push({name:t.name||'(無題)', kind:t['(B)種類']||'', est:rnd(est), act:rnd(act), t:(t._timer&&t._timer.lastStop)||t._localLastEdited||j.start||''});
       });
       rows.sort((a,b)=> (a.t<b.t?1:(a.t>b.t?-1:0))); // 新しい順
       if(!rows.length){ empty('見込みと実績が両方あるタスクがまだありません'); return; }
@@ -20198,6 +20199,32 @@
           }
         });
       });
+      // 2026-12-09：Notion をやめた後は、Notion が計算していた「(A)期限」「(A)Next Action」をここで計算する
+      //  期限＝期間の終わり（無ければ始まり）の日付と残り日数、Next Action＝そのプロジェクトの未完了タスクのうち一番早いもの
+      if (window._notionMode && window._notionMode() === 'server') {
+        const nd = x => String(x || '').replace(/-/g, '');
+        const today = new Date(); today.setHours(0,0,0,0);
+        const byProj = {};
+        (tasks || []).forEach(t => {
+          if (!t || t['(A)done'] || t._type === 'repeat' || t._type === 'repeat_ended') return;
+          const pids = new Set((t._projectIds || []).map(nd));
+          const rel = t._notionId && taskRel[nd(t._notionId)]; if (rel) pids.add(nd(rel.projectId));
+          pids.forEach(pid => { (byProj[pid] = byProj[pid] || []).push(t); });
+        });
+        arr.forEach(p => {
+          const page = allPages.find(x => x.id === p.id); const dp = page && page.properties && page.properties[dateProp];
+          const end = dp && dp.date ? String(dp.date.end || dp.date.start || '').substring(0,10) : '';
+          if (end) {
+            const d = new Date(end + 'T00:00:00'); const n = Math.round((d - today) / 86400000);
+            p.deadline = end + '（' + (n > 0 ? 'あと' + n + '日' : n === 0 ? '今日まで' : (-n) + '日すぎ') + '）';
+          } else p.deadline = '';
+          const list = (byProj[nd(p.id)] || []).slice().sort((a, b) => {
+            const sa = (a['(A)実行日'] && a['(A)実行日'].start) || '9999', sb = (b['(A)実行日'] && b['(A)実行日'].start) || '9999';
+            return sa < sb ? -1 : sa > sb ? 1 : 0;
+          });
+          p.nextAction = list.length ? (list[0].name || '') : '';
+        });
+      }
       notionProjectMap = map;
       notionProjects = arr;
       notionGoals = goals;
