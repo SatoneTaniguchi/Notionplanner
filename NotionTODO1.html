@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1012</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1013</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1012</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1013</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10860,6 +10860,27 @@
     return `<div class="st-th" data-sheet="${stampEsc(sh.id)}"><div class="st-th-box"><div class="st-sh st-sh-mini" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)};${sh.ar < 0.62 ? 'height:100%;width:auto' : 'width:100%;height:auto'}">${cells}</div></div>
       <b>${stampEsc(sh.name)}</b><span>${got} / ${kinds.length}${got === kinds.length ? ' 🎉' : ''}</span></div>`;
   }
+  // 2026-12-10 シールを押すと大きく出す（ユーザーの希望）。図鑑のシート・「ぜんぶ」・スタンプカードのどこからでも
+  function stampZoom(id) {
+    if (!id) return;
+    const st = stampLoad(), n = st.collection[id] || 0, inf = stickerInfo(id), r = ST_RAR[inf.rar] || ST_RAR[0];
+    let src = '';
+    if (id.indexOf('p:') === 0) src = ((stPackPiece(id) || {}).p || {}).src || '';
+    else if (id.indexOf('j:') === 0) src = (stImgOf(id) || {}).src || '';
+    let ov = document.getElementById('stampZoomOv'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'stampZoomOv';
+    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}">` : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
+    ov.innerHTML = `<div class="st-zm-box"><button class="st-shv-x" aria-label="閉じる" onclick="document.getElementById('stampZoomOv').remove()">×</button>
+      <div class="st-zm-pic">${pic}</div>
+      <div class="st-zm-name">${stampEsc(inf.name)}</div>
+      <div class="st-zm-meta"><span style="color:${r.color}">${r.k}・${r.label}</span>　${n ? '×' + n + ' 持っています' : '🔒 まだ持っていません'}</div></div>`;
+    document.body.appendChild(ov);
+  }
+  window.stampZoom = stampZoom;
+  document.addEventListener('click', function (e) {
+    const t = e.target && e.target.closest && e.target.closest('[data-zid]');
+    if (t) stampZoom(t.getAttribute('data-zid'));
+  });
   function stampOpenSheet(id) {
     const sh = stSheetList().find(x => x.id === id); if (!sh) return;
     const st = stampLoad();
@@ -10870,7 +10891,7 @@
     ov.querySelectorAll('.st-sh-pc').forEach(function (el) {
       el.onclick = function () {
         const sid = el.getAttribute('data-id'), n = st.collection[sid] || 0, inf = stickerInfo(sid);
-        try { showRewardToast((n ? '' : '🔒 ') + inf.name + '（' + ST_RAR[inf.rar].k + '）' + (n ? ' ×' + n : ' まだ持っていません')); } catch (e) {}
+        stampZoom(el.getAttribute('data-id'));
       };
     });
   }
@@ -10905,7 +10926,7 @@
           ST_IMG.forEach(x => { const i = 'j:' + x.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } });
           ST_PACK.forEach(sh => sh.p.forEach(p => { if (p.deco) return; const i = 'p:' + sh.id + ':' + p.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } }));
           rest.sort((a, b) => stickerInfo(b).rar - stickerInfo(a).rar);
-          return `<div class="st-bk-grid">${all.concat(rest).map(i => `<div class="st-bk-cell${st.collection[i] ? '' : ' off'}" title="${stampEsc(stickerInfo(i).name)}">${stickerHTML(i, 62)}${st.collection[i] > 1 ? '<i>×' + st.collection[i] + '</i>' : ''}</div>`).join('')}</div>`;
+          return `<div class="st-bk-grid">${all.concat(rest).map(i => `<div class="st-bk-cell${st.collection[i] ? '' : ' off'}" data-zid="${stampEsc(i)}" title="${stampEsc(stickerInfo(i).name)}">${stickerHTML(i, 62)}${st.collection[i] > 1 ? '<i>×' + st.collection[i] + '</i>' : ''}</div>`).join('')}</div>`;
         })();
     ov.innerHTML = `<div class="st-bk-box">
       <div class="st-bk-head"><b>📖 シール図鑑</b><span>${ids.length}種類ゲット</span><button onclick="document.getElementById('stampBookOv').remove()">とじる</button></div>
@@ -10919,7 +10940,7 @@
     ov.querySelectorAll('.st-sh-pc').forEach(function (el) {
       el.onclick = function () {
         const id = el.getAttribute('data-id'), n = st.collection[id] || 0, inf = stickerInfo(id);
-        try { showRewardToast((n ? '' : '🔒 ') + inf.name + '（' + ST_RAR[inf.rar].k + '）' + (n ? ' ×' + n : ' まだ持っていません')); } catch (e) {}
+        stampZoom(el.getAttribute('data-id'));
       };
     });
   }
@@ -11031,7 +11052,15 @@
     #stampSheetOv{position:fixed;inset:0;background:rgba(30,20,60,.6);z-index:4700;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px)}
     .st-shv-box{position:relative;background:#fff;border-radius:22px;padding:16px 14px 4px;width:100%;max-width:440px;max-height:88vh;overflow-y:auto}
     .st-shv-x{position:absolute;top:8px;right:10px;width:34px;height:34px;border:none;border-radius:50%;background:#f3f1f6;color:#716b78;font-size:20px;line-height:1;z-index:2}
-    .st-shv-box .st-sh-h{padding-right:40px;gap:8px}.st-shv-box .st-sh-h span{white-space:nowrap}
+    .st-shv-box .st-sh-h{padding-right:40px;gap:8px}
+    #stampZoomOv{position:fixed;inset:0;background:rgba(30,20,60,.6);z-index:4800;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+    .st-zm-box{position:relative;background:#fff;border-radius:22px;padding:22px 18px 18px;width:100%;max-width:340px;text-align:center}
+    .st-zm-pic{display:flex;align-items:center;justify-content:center;min-height:200px;background:#f6f3fb;border-radius:16px;padding:14px}
+    .st-zm-pic img{max-width:100%;max-height:56vh;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(80,60,90,.18))}
+    .st-zm-pic .off{filter:grayscale(1);opacity:.3}
+    .st-zm-name{font-size:16px;font-weight:800;color:#2a2730;margin-top:12px}
+    .st-zm-meta{font-size:12px;color:#716b78;margin-top:4px;font-weight:700}
+    .st-bk-cell,.st-slot.fill{cursor:pointer}.st-shv-box .st-sh-h span{white-space:nowrap}
     .st-bk-cell.off > *{filter:grayscale(1);opacity:.25}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
@@ -11046,7 +11075,7 @@
     let slots = '';
     for (let i = 0; i < STAMP_PER_CARD; i++) {
       const s = st.slots[i];
-      if (s) slots += `<div class="st-slot fill"><div style="transform:rotate(${s.rot}deg) translate(${s.dx}px,${s.dy}px);width:100%;height:100%;display:flex;align-items:center;justify-content:center">${stickerHTML(s.id, 56)}</div></div>`;
+      if (s) slots += `<div class="st-slot fill" data-zid="${stampEsc(s.id)}"><div style="transform:rotate(${s.rot}deg) translate(${s.dx}px,${s.dy}px);width:100%;height:100%;display:flex;align-items:center;justify-content:center">${stickerHTML(s.id, 56)}</div></div>`;
       else if (i === STAMP_PER_CARD - 1) slots += '<div class="st-slot gift">🎟</div>';
       else slots += `<div class="st-slot">${i + 1}</div>`;
     }
