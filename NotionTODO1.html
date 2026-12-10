@@ -10391,6 +10391,26 @@
     }
     return s;
   }
+  function stFaceJelly(k, sp, uid) {
+    const fx = 50, fy = sp.fy + 2, ex = (sp.ex || 12) + 2.5, my = (sp.my || 8) - 1, e = '#3a2630';
+    const eyes = sp.eyesPos || [[fx - ex, fy], [fx + ex, fy]];
+    let s = '';
+    // ほっぺ（ぼかし）
+    const bx = sp.eyesPos ? 24 : ex + 6, by = sp.eyesPos ? sp.fy + 5 : fy + 6;
+    s += `<g filter="url(#${uid}s)"><ellipse cx="${fx-bx}" cy="${by}" rx="5.4" ry="3.4" fill="#ff8fb0" opacity=".6"/><ellipse cx="${fx+bx}" cy="${by}" rx="5.4" ry="3.4" fill="#ff8fb0" opacity=".6"/></g>`;
+    // 目：つやのある丸い目
+    eyes.forEach(function (p) { const x = p[0], y = p[1];
+      s += `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="3.1" fill="${e}"/><circle cx="${x+.9}" cy="${y-1.2}" r="1.05" fill="#fff"/><circle cx="${x-.8}" cy="${y+1.1}" r=".45" fill="#fff" opacity=".9"/>`; });
+    if (!sp.noMouth) {
+      const my2 = fy + my;
+      s += `<ellipse cx="${fx}" cy="${my2 - 2.2}" rx="1.5" ry="1.05" fill="#f2879f"/>`;   // 鼻
+      const m = k % 3;
+      if (m === 0) s += `<path d="M${fx-3.6} ${my2} Q${fx-1.8} ${my2+2.6} ${fx} ${my2} Q${fx+1.8} ${my2+2.6} ${fx+3.6} ${my2}" fill="none" stroke="${e}" stroke-width="1.3" stroke-linecap="round"/>`;   // ω
+      else if (m === 1) s += `<path d="M${fx-2.8} ${my2} Q${fx} ${my2+4.6} ${fx+2.8} ${my2} Z" fill="#e8667f" stroke="${e}" stroke-width="1.1" stroke-linejoin="round"/>`;   // 小さく開いた口
+      else s += `<path d="M${fx-2.4} ${my2+.4} Q${fx} ${my2+2.6} ${fx+2.4} ${my2+.4}" fill="none" stroke="${e}" stroke-width="1.3" stroke-linecap="round"/>`;
+    }
+    return s;
+  }
   function stAcc(k) {
     const w = 'stroke="#fff" stroke-width="2.4" stroke-linejoin="round"';
     switch (k) {
@@ -10452,48 +10472,47 @@
     const rnd = () => { _seed = (_seed * 1103515245 + 12345) & 0x7fffffff; return _seed / 0x7fffffff; };
     const GL = ['#ffffff', '#ffd6ec', '#fff3a8', '#c8f5ff', '#e7d6ff', '#ffe0b8'];
     let glitter = '';
-    for (let i = 0; i < 46; i++) { const x = 14 + rnd() * 72, y = 22 + rnd() * 68, r = .7 + rnd() * 1.5, c = GL[Math.floor(rnd() * GL.length)]; glitter += rnd() < .25 ? `<rect x="${(x-r).toFixed(1)}" y="${(y-r).toFixed(1)}" width="${(r*1.8).toFixed(1)}" height="${(r*1.8).toFixed(1)}" transform="rotate(${Math.floor(rnd()*90)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}" opacity=".9"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" opacity=".85"/>`; }
+    for (let i = 0; i < 30; i++) { const x = 14 + rnd() * 72, y = 22 + rnd() * 68, r = .7 + rnd() * 1.5, c = GL[Math.floor(rnd() * GL.length)]; glitter += rnd() < .25 ? `<rect x="${(x-r).toFixed(1)}" y="${(y-r).toFixed(1)}" width="${(r*1.8).toFixed(1)}" height="${(r*1.8).toFixed(1)}" transform="rotate(${Math.floor(rnd()*90)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}" opacity=".9"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" opacity=".85"/>`; }
     const all = sh(sp.back) + sh(sp.body) + sh(sp.front);
+    // 2026-12-10 見本のゼリーシリーズと同じ作りに：線を描かず、光の反射（feSpecularLighting）でぷっくりした厚み、
+    //  縁を同じ色の濃い色でかげらせ、芯は明るく。体のパーツ（耳・手足・体）ごとにツヤを付ける
+    const noStroke = t => sh(t).replace(/\sstroke(-width|-linejoin|-linecap|-opacity)?="[^"]*"/g, '');
+    const dark = stMix(pal.s, '#5a2f4a', .28);
     let g = `<defs>
-      <mask id="${uid}m" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><g fill="#fff" stroke="#fff" stroke-width="15" stroke-linejoin="round">${all}</g></mask>
-      <radialGradient id="${uid}j" gradientUnits="userSpaceOnUse" cx="44" cy="46" r="52"><stop offset="0" stop-color="${stMix(pal.b, '#ffffff', .38)}"/><stop offset=".45" stop-color="${pal.b}"/><stop offset=".78" stop-color="${stMix(pal.b, pal.s, .5)}"/><stop offset="1" stop-color="${stMix(pal.s, '#5a3a50', .12)}"/></radialGradient>
-      <radialGradient id="${uid}g" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="${pal.s}" stop-opacity=".45"/></radialGradient>
-      <radialGradient id="${uid}r" cx=".3" cy=".22" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${uid}b" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="${pal.s}" stop-opacity="0"/><stop offset="1" stop-color="${pal.s}" stop-opacity=".3"/></linearGradient>
-      <linearGradient id="${uid}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5" stop-opacity=".3"/><stop offset=".33" stop-color="#ffe98a" stop-opacity=".26"/><stop offset=".66" stop-color="#8affc9" stop-opacity=".26"/><stop offset="1" stop-color="#8ac8ff" stop-opacity=".3"/></linearGradient>
-      <linearGradient id="${uid}u" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3e1"/><stop offset=".3" stop-color="#fff1a8"/><stop offset=".6" stop-color="#b3ffe0"/><stop offset="1" stop-color="#b3d6ff"/></linearGradient>
+      <mask id="${uid}m" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><g fill="#fff">${all}</g></mask>
+      <radialGradient id="${uid}j" gradientUnits="userSpaceOnUse" cx="46" cy="50" r="46"><stop offset="0" stop-color="${stMix(pal.b, '#ffffff', .5)}"/><stop offset=".55" stop-color="${stMix(pal.b, '#ffffff', .12)}"/><stop offset="1" stop-color="${stMix(pal.b, pal.s, .55)}"/></radialGradient>
+      <filter id="${uid}f" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="bl"/>
+        <feSpecularLighting in="bl" surfaceScale="7" specularConstant="1.15" specularExponent="24" lighting-color="#ffffff" result="sp"><fePointLight x="22" y="-4" z="62"/></feSpecularLighting>
+        <feComposite in="sp" in2="SourceAlpha" operator="in" result="spi"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="bl2"/>
+        <feComposite in="SourceAlpha" in2="bl2" operator="arithmetic" k2="1" k3="-1" result="edge"/>
+        <feFlood flood-color="${dark}" flood-opacity=".55"/><feComposite in2="edge" operator="in" result="edgeC"/>
+        <feSpecularLighting in="bl" surfaceScale="5" specularConstant=".5" specularExponent="10" lighting-color="${stMix(pal.b, '#ffffff', .7)}" result="sp2"><fePointLight x="84" y="104" z="40"/></feSpecularLighting>
+        <feComposite in="sp2" in2="SourceAlpha" operator="in" result="sp2i"/>
+        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="edgeC"/><feMergeNode in="sp2i"/><feMergeNode in="spi"/></feMerge>
+      </filter>
+      <filter id="${uid}s" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.5"/></filter>
+      <linearGradient id="${uid}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5" stop-opacity=".28"/><stop offset=".33" stop-color="#ffe98a" stop-opacity=".22"/><stop offset=".66" stop-color="#8affc9" stop-opacity=".22"/><stop offset="1" stop-color="#8ac8ff" stop-opacity=".28"/></linearGradient>
+      <linearGradient id="${uid}u" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4e6"/><stop offset=".3" stop-color="#fff3b8"/><stop offset=".6" stop-color="#c4ffe8"/><stop offset="1" stop-color="#c4dcff"/></linearGradient>
     </defs>`;
     // 1) 厚い白フチ（シールの台紙）
     g += `<g fill="#fff" stroke="#fff" stroke-width="15" stroke-linejoin="round">${all}</g>`;
-    // 2) キャラ本体（細いこげ茶の線＋ベタ塗り）
-    g += `<g fill="${fill}" ${stroke}>${sh(sp.back)}</g>`;
-    g += sh(sp.innerBack || '');
-    if (sp.round) {
-      g += `<g fill="${pal.s}" stroke="${pal.s}" stroke-width="9" stroke-linejoin="round">${sp.body}</g><g fill="${fill}" stroke="${fill}" stroke-width="7" stroke-linejoin="round">${sp.body}</g>`;
-    } else {
-      g += `<g fill="${fill}" ${stroke}>${sh(sp.body)}</g>`;
-      if (sp.cover) g += `<g fill="${fill}">${sp.cover}</g>`;
-    }
-    g += sh(sp.inner || '');
-    g += `<g fill="${fill}" ${stroke}>${sh(sp.front)}</g>`;
-    // 3) ぷっくりツヤ（ドーム）
+    // 2) キャラ本体：パーツごとにゼリーのツヤ
+    const jelly = t => t ? `<g filter="url(#${uid}f)"><g fill="${fill}">${t}</g></g>` : '';
+    g += jelly(sh(sp.back));
+    if (sp.innerBack) g += `<g opacity=".75" filter="url(#${uid}s)">${noStroke(sp.innerBack)}</g>`;
+    g += jelly(sh(sp.body) + (sp.cover ? sh(sp.cover) : ''));
+    if (sp.inner) g += `<g opacity=".92">${noStroke(sp.inner)}</g>`;
+    g += jelly(sh(sp.front));
+    // 3) 中のラメと小さな光の粒（体の中だけ）
     g += `<g mask="url(#${uid}m)">
-      <rect x="-10" y="-10" width="120" height="120" fill="url(#${uid}g)"/>
-      <rect x="-10" y="-10" width="120" height="120" fill="url(#${uid}b)"/>
       ${glitter}
-      <rect x="-10" y="-10" width="120" height="120" fill="url(#${uid}r)"/>
-      ${sp.cover ? '' : `<g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linejoin="round">${sh(sp.body)}</g>`}
-      <ellipse cx="40" cy="44" rx="9" ry="4" transform="rotate(-20 40 44)" fill="#fff" opacity=".55"/>
-      <ellipse cx="66" cy="74" rx="5" ry="2.4" transform="rotate(-25 66 74)" fill="#fff" opacity=".5"/>
-      <circle cx="30" cy="70" r="1.8" fill="#fff" opacity=".85"/><circle cx="72" cy="40" r="1.4" fill="#fff" opacity=".8"/>
       ${d.rar >= 2 ? `<rect x="-10" y="-10" width="120" height="120" fill="url(#${uid}h)"/>` : ''}
-      <ellipse cx="25" cy="24" rx="15" ry="5.6" transform="rotate(-32 25 24)" fill="#fff" opacity=".95"/>
-      <circle cx="12" cy="38" r="2.6" fill="#fff" opacity=".9"/>
-      <ellipse cx="80" cy="92" rx="13" ry="3.2" transform="rotate(-24 80 92)" fill="#fff" opacity=".6"/>
-      ${d.rar >= 2 ? [[14,60,'#ff9ad5'],[88,40,'#8ac8ff'],[40,96,'#ffe98a'],[66,10,'#8affc9'],[92,76,'#ff9ad5'],[8,80,'#ffe98a'],[56,4,'#8ac8ff']].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="${p[2]}"/>`).join('') : ''}
+      <circle cx="30" cy="42" r="1.7" fill="#fff" opacity=".9"/><circle cx="70" cy="78" r="1.3" fill="#fff" opacity=".8"/>
     </g>`;
     // 4) 顔・アクセ
-    g += stFace(d.face, sp) + stAcc(d.acc);
+    g += stFaceJelly(d.face, sp, uid) + stAcc(d.acc);
     // 足元の小物（見本の絵の花・ハートのように。シールごとに決まる）
     { const pk = Math.abs(_seed) % 3;
       const daisy = (x, y, r) => [0,60,120,180,240,300].map(a => `<ellipse cx="${(x + r * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(y + r * Math.sin(a * Math.PI / 180)).toFixed(1)}" rx="${(r*.75).toFixed(1)}" ry="${(r*.55).toFixed(1)}" transform="rotate(${a} ${(x + r * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(y + r * Math.sin(a * Math.PI / 180)).toFixed(1)})" fill="#fffaf2" stroke="#f0d9c0" stroke-width=".7"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${(r*.55).toFixed(1)}" fill="#ffc24d"/>`;
