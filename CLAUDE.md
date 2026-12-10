@@ -133,6 +133,7 @@ node /tmp/c.js
 - **Cloudflare Worker `notiontodo-sync`**（コードは `sync-worker/`）：端末間同期の保存先（D1）と、AI用の窓口（MCP）。
   AI は **`https://notiontodo-sync.fituni19taniguchi.workers.dev/mcp` をサインイン方式（OAuth）で**つなぐ（2026-12-09〜。`src/oauth.js`）：AI が自分を登録 → `/authorize` から GitHub Pages の `mcp-auth.html` へ → Google でログイン（アプリと同じ Google の登録。持ち主のアカウントのときだけ）→ 許可コード → `/token` で AI用の鍵（1時間）と更新用の鍵（90日）。鍵は D1 の `oauth` 表に指紋だけ。合言葉は要らない。
   合言葉の入口 `/mcp/<合言葉>`（シークレット `SYNC_KEY`）も残してある（テスト・予備用）。
+- **毎日の自動バックアップ**（2026-12-10〜）：D1「notiontodo-backup」の `snaps` 表（day・tbl・part・data＝行の JSON 配列）。30日分。秘密（kv）・AI の鍵（oauth）は写さない。戻すときは Claude に頼む（手順は `src/backup.js` の先頭）。容量の状態は kv `bk_status`、`/sync` の返事の `store`。
 - **Cloudflare Worker `little-sea-b29e`**（コードはこのリポジトリに無い）：Notion API の中継、Google トークン、Web Push の予約、繰り返しテンプレート・端末間同期の保存（KV）。
   - KV の無料枠は **書き込み 1日1,000回**。同じ内容を何度も送らないよう、送信前に署名を比べて間引いている（`_postJobsIfChanged`、`wxPostSig`）。
 - Open-Meteo（天気・APIキー不要）、Google Identity Services（GC のログイン）。
@@ -239,6 +240,7 @@ node /tmp/c.js
 
 ## 7. 変更の経緯（新しいものを上に1行ずつ）
 
+- 2026-12-10 同期サーバーに毎日の自動バックアップ（別の D1「notiontodo-backup」に30日分、朝4時以降に毎分少しずつ写す。`sync-worker/src/backup.js`）と保存容量の見守り（無料枠500MBの70%超でアプリに1日1回知らせる。同期の状態欄に容量・バックアップ日を表示）を追加。保存先は今後も D1（Notion には戻さない方針。容量・書き込み回数とも無料枠の数%）
 - 2026-12-10 WORKERS.md に「呼び名」の列を追加。Worker の改名は Secret の再登録が要るため見送り
 - 2026-12-10 Worker を1つにまとめる作業の1段階目：旧中継サーバー（little-sea）の Google ログイン（`/exchange`）・トークン更新（`/refresh`）・設定配布（`/config`）・Notion中継（`/v1/`）を `sync-worker/src/relay.js` に追加（URL は同じ形）。`GOOGLE_CLIENT_SECRET` を GitHub のシークレットに登録するまでは、トークン更新は今まで通り little-sea にお願いする。アプリの接続先はまだ切り替えていない。次：通知・繰り返しテンプレートの保存を移す
 - 2026-12-10 Cloudflare の Worker 7本のコードを秘密の値を除いて GitHub に保存（`relay-worker/`・`push-worker/`、ほかは各アプリのリポジトリ）。一覧は `WORKERS.md`。自動デプロイは未設定

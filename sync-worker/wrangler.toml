@@ -9,6 +9,12 @@ binding = "DB"
 database_name = "notiontodo-sync"
 database_id = "__D1_ID__"
 
+# 2026-12-10 毎日の自動バックアップの置き場所（30日分）。中身は src/backup.js
+[[d1_databases]]
+binding = "BK"
+database_name = "notiontodo-backup"
+database_id = "__BK_ID__"
+
 # 2026-12-09 Google カレンダーとの同期を1分ごとに動かす（オンにするまでは何もしない）
 [triggers]
 crons = ["* * * * *"]

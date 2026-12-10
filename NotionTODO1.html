@@ -28634,6 +28634,7 @@
     do {
       var r = await post(c, { since: since, push: curp ? {} : last, lim: 500, cur: curp });
       if (!now) now = r.now;
+      if (r.store) storeSeen(r.store);
       Object.keys(r.groups || {}).forEach(function(g){ var o = r.groups[g]; groups[g] = groups[g] || {}; Object.keys(o).forEach(function(n){ groups[g][n] = o[n]; }); });
       curp = r.more ? r.cur : null;
     } while (curp && ++guard < 200);
@@ -28936,7 +28937,29 @@
     var el = $('devSyncStatus'); if (!el) return;
     var c = cfg(), m = meta();
     if (!c.on) el.textContent = '同期はオフです';
-    else el.textContent = (m.msg === 'OK' || !m.msg ? '同期オン' : '⚠️ ' + m.msg) + ' ／ 最終同期 ' + fmt(m.last);
+    else el.textContent = (m.msg === 'OK' || !m.msg ? '同期オン' : '⚠️ ' + m.msg) + ' ／ 最終同期 ' + fmt(m.last) + storeLine();
+  }
+  // ===== 保存容量と毎日の自動バックアップ（2026-12-10） =====
+  //  サーバーが毎朝4時以降にバックアップ（30日分）を作り、DB の大きさを測る。上限（無料枠 500MB）の70%を超えたら1日1回知らせる。
+  function storeSeen(st){
+    try{
+      rawSet('devSyncStore', JSON.stringify(st));
+      if (st && st.warn){
+        var today = new Date().toISOString().slice(0, 10);
+        if (localStorage.getItem('devSyncStoreWarned') !== today){
+          rawSet('devSyncStoreWarned', today);
+          var pct = st.limit ? Math.round(Math.max(st.size || 0, st.bkSize || 0) / st.limit * 100) : 0;
+          if (typeof showToast === 'function') showToast('⚠️ 同期サーバーの保存容量が ' + pct + '% になりました。Claude に「容量の移行」を頼んでください');
+        }
+      }
+    }catch(e){}
+  }
+  function storeLine(){
+    try{
+      var st = JSON.parse(localStorage.getItem('devSyncStore') || 'null'); if (!st || !st.backup) return '';
+      var mb = function(b){ return (b / 1048576).toFixed(1) + 'MB'; };
+      return ' ／ 容量 ' + mb(st.size || 0) + '（上限 ' + Math.round((st.limit || 0) / 1048576) + 'MB）' + (st.warn ? ' ⚠️' : '') + ' ／ バックアップ ' + st.backup.slice(5).replace('-', '/') + '（' + (st.days || 0) + '日分）';
+    }catch(e){ return ''; }
   }
   function renderForm(){
     var c = cfg(), u = $('devSyncUrl');

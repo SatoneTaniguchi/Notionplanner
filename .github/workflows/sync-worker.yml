@@ -43,6 +43,17 @@ jobs:
           fi
           sed -i "s/__D1_ID__/$ID/" wrangler.toml
           echo "D1: $ID"
+      - name: バックアップ用の D1 を用意（無ければ作る）
+        run: |
+          npx --yes wrangler@3 d1 list --json > d1.json || echo "[]" > d1.json
+          BK=$(node -e "const a=JSON.parse(require('fs').readFileSync('d1.json','utf8')||'[]');const d=a.find(x=>x.name==='notiontodo-backup');process.stdout.write(d?(d.uuid||d.database_id||''):'')")
+          if [ -z "$BK" ]; then
+            npx --yes wrangler@3 d1 create notiontodo-backup
+            npx --yes wrangler@3 d1 list --json > d1.json
+            BK=$(node -e "const a=JSON.parse(require('fs').readFileSync('d1.json','utf8'));const d=a.find(x=>x.name==='notiontodo-backup');process.stdout.write(d.uuid||d.database_id)")
+          fi
+          sed -i "s/__BK_ID__/$BK/" wrangler.toml
+          echo "BK: $BK"
       - name: テーブルを作る（あれば何もしない）
         run: npx --yes wrangler@3 d1 execute notiontodo-sync --remote --file=schema.sql
       - name: デプロイ

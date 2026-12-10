@@ -19,6 +19,7 @@
 
 import { gcalRun, gcalStatus, kvSet } from './gcal.js';
 import { isRelayPath, handleRelay } from './relay.js';
+import { backupTick, storeStatus } from './backup.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
 import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
 
@@ -119,7 +120,9 @@ async function handleSync(req, env) {
     rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
     const last = rows[rows.length - 1];
     const more = rows.length >= lim;
-    return json({ now, groups, more, cur: more && last ? { s: last.s, g: last.g, n: last.n } : null });
+    const out = { now, groups, more, cur: more && last ? { s: last.s, g: last.g, n: last.n } : null };
+    if (!body.cur) out.store = await storeStatus(env);   // 保存容量とバックアップの状態（最初の1回だけ付ける）
+    return json(out);
   }
   const rows = await getSince(env, Number(body.since) || 0);
   rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
@@ -394,5 +397,6 @@ export default {
   // 1分ごと（wrangler.toml の crons）。オンにするまでは何もしない
   async scheduled(event, env, ctx) {
     ctx.waitUntil(gcalRun(env, false).catch(() => {}));
+    ctx.waitUntil(backupTick(env).catch(() => {}));   // 毎日の自動バックアップ（2026-12-10）
   },
 };
