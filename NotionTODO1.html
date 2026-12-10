@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1039</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1040</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1039</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1040</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10954,7 +10954,7 @@
 '  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(-.5,.62,.6))))*.35;',             // 窓のまわりのにじみ
 '  float st=smoothstep(.14,.03,abs(r.x-.45))*smoothstep(-.1,.4,r.y);',               // 右の細長い光
 '  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
-'  vec3 wd=normalize(vec3(-.5,.62,.6));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.022,0.,max(abs(wq.x)-.2,abs(wq.y)-.13))*step(0.,wc);float dot2=smoothstep(.985,.995,dot(r,normalize(vec3(.35,.55,.76))));return vec3(b*.93,b*.92,b)+vec3(win*4.+w1*.25+st*.35+w3*.6+dot2*4.);}',
+'  vec3 wd=normalize(vec3(-.5,.62,.6));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.022,0.,max(abs(wq.x)-.2,abs(wq.y)-.13))*step(0.,wc);float dot2=smoothstep(.985,.995,dot(r,normalize(vec3(.35,.55,.76))));return vec3(b*.93,b*.92,b)+vec3(win*2.2+w1*.25+st*.3+w3*.5+dot2*2.);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -10992,7 +10992,7 @@
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
 '  vec3 E=env(rf);',
 '  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
-'  vec3 H=normalize(normalize(vec3(-.45,.6,.65))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*4.+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
+'  vec3 H=normalize(normalize(vec3(-.45,.6,.65))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*2.4+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
 '  float kf=mix(.12,1.,smoothstep(.05,.35,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
 '  vec2 gg=uv*vec2(AX,AY)*38.;vec2 ce=floor(gg),fc=fract(gg)-.5;',
 '  float h1=fract(sin(dot(ce,vec2(127.1,311.7)))*43758.55),h2=fract(sin(dot(ce,vec2(269.5,183.3)))*43758.55),h3=fract(sin(dot(ce,vec2(419.2,371.9)))*43758.55);',
@@ -11006,11 +11006,11 @@
 '  float sheen=pow(smoothstep(.55,1.,dot(N,normalize(vec3(-.42,.55,.72)))),2.)*smoothstep(.1,.4,q.b)*.32;',
 '  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,body*vec3(.62,.62,.68),dl2*.55);',
 '  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(-.5,.62))),0.,1.));',
-'  vec2 dT=T-vec2(.14,.17);vec2 hc=clamp(vec2(.36,.3)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.02)*.7+exp(-dot(hd,hd)/.0018)*1.4;',
-'  vec2 hc2=clamp(vec2(.68,.76)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=exp(-dot(hd2,hd2)/.004)*.35;',
+'  vec2 dT=T-vec2(.14,.17);vec2 hc=clamp(vec2(.36,.3)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.025)*.38+exp(-dot(hd,hd)/.0025)*.55;',
+'  vec2 hc2=clamp(vec2(.68,.76)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=exp(-dot(hd2,hd2)/.005)*.18;',
 '  float swm=smoothstep(.3,.6,q.a);',
-'  float dkm=smoothstep(.18,.62,length((pu-hc)*vec2(1.,1.2)))*swm;body*=1.-dkm*.34;',
-'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.9+(sw+sw2)*swm*vec3(1.,1.,1.04))*on;',
+'  float dkm=smoothstep(.18,.62,length((pu-hc)*vec2(1.,1.2)))*swm;body*=1.-dkm*.26;',
+'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.6+(sw+sw2)*swm*vec3(1.,1.,1.04))*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
@@ -11226,7 +11226,7 @@
     gl.uniform1f(uOn,1);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    sh.style.transform='translate3d('+(Pp.x*0.95-Pp.ry*1.6+6)+'px,'+(Pp.y*0.95+Pp.rx*1.6+10+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8)+')';}
+    var gx=-(Pp.ry-REST.ry),gy=(Pp.rx-REST.rx);sh.style.opacity=String(Math.max(.25,.55-Math.hypot(gx,gy)*.004));sh.style.transform='translate3d('+(Pp.x*0.9+gx*2.3+6)+'px,'+(Pp.y*0.9+gy*2.3+10+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+Math.hypot(gx,gy)*.004)+')';}
   function step(){raf=0;var kS=down?0.3:0.1,dm=down?0.6:0.82,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
