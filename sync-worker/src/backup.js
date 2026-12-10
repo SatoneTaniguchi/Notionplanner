@@ -6,7 +6,7 @@
 //    毎分の Cron で「表の500行ずつ」を少しずつ写す（数分で終わる）。進み具合は kv の bk_job。
 //  ・写すもの：items（タスク・勤怠・日課・設定）、npages / ndbs（プロジェクト・ごほうび・コイン）、gmap（Google の予定との対応）。
 //    写さないもの：kv（Google の許可などの秘密）、oauth（AI の鍵）。これらは無くなっても入れ直せば済む。
-//  ・保存容量：無料枠は 1つの DB が 500MB まで。毎日の大きさを kv の bk_status に入れ、70% を超えたら warn=true。
+//  ・保存容量：無料枠は 1つの DB が 500MB まで。毎日の大きさを kv の bk_status に入れ、90% を超えたら warn=true（2026-12-10 に70%→90%）。
 //    アプリは同期のたびにこれを受け取り、超えていれば知らせる。
 //
 //  戻し方（Claude に頼めばやる）：notiontodo-backup の snaps 表から day を選び、tbl ごとに data（JSON の配列）を元の表へ入れ直す。
@@ -23,7 +23,7 @@ const TABLES = [
 const CHUNK = 500;                     // 1回に写す行数（1行の上限 2MB に収まる大きさ）
 const KEEP_DAYS = 30;
 const DB_LIMIT = 500 * 1024 * 1024;    // 無料枠の 1つの DB の上限
-const WARN_RATIO = 0.7;
+const WARN_RATIO = 0.9;
 const START_HOUR_JST = 4;
 
 const jst = now => new Date(now + 9 * 3600 * 1000);
