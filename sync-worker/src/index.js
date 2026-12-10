@@ -20,6 +20,7 @@
 import { gcalRun, gcalStatus, kvSet } from './gcal.js';
 import { isRelayPath, handleRelay } from './relay.js';
 import { backupTick, storeStatus } from './backup.js';
+import { stickerSeedTick } from './stseed.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
 import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
 
@@ -398,5 +399,6 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(gcalRun(env, false).catch(() => {}));
     ctx.waitUntil(backupTick(env).catch(() => {}));   // 毎日の自動バックアップ（2026-12-10）
+    ctx.waitUntil(stickerSeedTick(env).catch(() => {}));   // シールのシートを組み込む（2026-12-10・入れ終わったら何もしない）
   },
 };
