@@ -56,7 +56,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
 '  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
 '  float sl0=1.-n.z;vec3 deep=art*art*1.08;art=mix(art,deep,smoothstep(.12,.7,sl0)*.6);'+
-'  vec3 glass=vec3(.97,.975,.99);vec3 body=mix(glass,art,ab);'+
+'  vec3 glass=vec3(.95,.95,.985)*mix(1.,.76,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
@@ -72,14 +72,14 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a);',
 '  vec3 refl=(E*Fk+spc+rl*.8)*on;',
 
-'  float ba=mix(.22,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
+'  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
 '  float A=clamp(ba+min(1.,dot(refl,vec3(.333)))*edge*(1.-ba),0.,1.);',
 '  pm=min(pm/(1.+max(pm-1.,0.)*.6),vec3(A));vec3 col=pm;float al=A;',
 '  if(!(col.r==col.r&&col.g==col.g&&col.b==col.b)||!(al==al)){col=body*ba;al=ba;}gl_FragColor=vec4(clamp(col,0.,1.),al);}'].join('\n');
 function make(src){var img=new Image();img.onload=function(){
   var W0=img.naturalWidth,H0=img.naturalHeight,sc=Math.min(1,460/Math.max(W0,H0));W0=Math.round(W0*sc);H0=Math.round(H0*sc);
-  var PD=Math.round(Math.max(W0,H0)*0.05),W=W0+PD*2,H=H0+PD*2;   // まわりに余白（縁のフチを足す場所）
+  var PD=Math.round(Math.max(W0,H0)*0.11),W=W0+PD*2,H=H0+PD*2;   // まわりに余白（縁のフチを足す場所）
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var g2=cv.getContext('2d');g2.drawImage(img,PD,PD,W0,H0);
   var d=g2.getImageData(0,0,W,H).data,n=W*H,A=new Float32Array(n),i,x,y;
   for(i=0;i<n;i++)A[i]=d[i*4+3]/255;
@@ -97,19 +97,23 @@ function make(src){var img=new Image();img.onload=function(){
   var DO=new Float32Array(n),BIG0=1e9;for(i=0;i<n;i++)DO[i]=B[i]>0?0:BIG0;
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x>0)v=Math.min(v,DO[i-1]+1);if(y>0){v=Math.min(v,DO[i-W]+1);if(x>0)v=Math.min(v,DO[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DO[i-W+1]+1.4142);}DO[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x<W-1)v=Math.min(v,DO[i+1]+1);if(y<H-1){v=Math.min(v,DO[i+W]+1);if(x<W-1)v=Math.min(v,DO[i+W+1]+1.4142);if(x>0)v=Math.min(v,DO[i+W-1]+1.4142);}DO[i]=v;}
-  var RIM=S*0.03,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
+  var RIM=S*0.05,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
   M=blur(blur(M,W,H,Math.max(1,Math.round(S*.006))),W,H,1);for(i=0;i<n;i++){var v=(M[i]-.5)*3+.5;M[i]=v<0?0:v>1?1:v;}
   // 形の内側までの距離（縁からどれだけ内側か）→ まくらのように全体が丸い高さ
   var DT=new Float32Array(n),BIG=1e9,q1=1,q2=1.4142;
-  for(i=0;i<n;i++)DT[i]=M[i]>0.5?BIG:0;
+  for(i=0;i<n;i++)DT[i]=B[i]>0?BIG:0;   // ドームは色の部分だけ
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DT[i])continue;var v=DT[i];
     if(x>0)v=Math.min(v,DT[i-1]+q1);if(y>0){v=Math.min(v,DT[i-W]+q1);if(x>0)v=Math.min(v,DT[i-W-1]+q2);if(x<W-1)v=Math.min(v,DT[i-W+1]+q2);}
     if(x==0||y==0||x==W-1||y==H-1)v=Math.min(v,1);DT[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DT[i])continue;var v=DT[i];
     if(x<W-1)v=Math.min(v,DT[i+1]+q1);if(y<H-1){v=Math.min(v,DT[i+W]+q1);if(x<W-1)v=Math.min(v,DT[i+W+1]+q2);if(x>0)v=Math.min(v,DT[i+W-1]+q2);}DT[i]=v;}
   var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];var cap=dmax;
-  var h=new Float32Array(n);for(i=0;i<n;i++){var xv=Math.min(1,DT[i]/cap);h[i]=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);}
-  var rb=Math.max(2,Math.round(S*0.04));h=blur(blur(blur(h,W,H,rb),W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]*=Math.min(1,M[i]*1.6);
+  var hd=new Float32Array(n);for(i=0;i<n;i++){var xv=Math.min(1,DT[i]/cap);hd[i]=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);}
+  var rb=Math.max(2,Math.round(S*0.025));hd=blur(blur(hd,W,H,rb),W,H,rb);var Bs=blur(B,W,H,Math.max(1,Math.round(S*.006)));for(i=0;i<n;i++)hd[i]*=Bs[i];
+  // 平らな透明のフチ（ボンドロの縁取り）：外側の角だけ丸く落とす。ドームはその上に乗る
+  var FL=0.12,LR=RIM*0.55,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.sqrt(tt*(2-tt));}
+  hf=blur(hf,W,H,Math.max(1,Math.round(S*.004)));
+  var h=new Float32Array(n);for(i=0;i<n;i++)h[i]=(hf[i]+(1-FL)*hd[i])*(M[i]>0.02?1:0);
   var hs=blur(h,W,H,1),TH=0.21;
   // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
   var id2=g2.createImageData(W,H),dd=id2.data;
