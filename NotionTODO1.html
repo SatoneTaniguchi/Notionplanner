@@ -7774,6 +7774,15 @@
       repeatYearlyMonth = new Date().getMonth() + 1; repeatYearlyDay = new Date().getDate();
       if (typeof syncRepeatMonthlyYearlyUI === 'function') syncRepeatMonthlyYearlyUI();
     }
+    // 所要時間のボタンを、開いたタスクの値に合わせる（2026-12-10：以前は合わせておらず、見込み1時間のタスクでも「なし」が選ばれて見えた。
+    //  新規のときも前回の値が残っていた）
+    try {
+      const _et = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
+      drumSelectedMin = _et ? Math.round((_et['(C)見込み/h'] || 0) * 60) : 0;
+      syncDurationUI();
+    } catch(e){}
+    // 選ばれた所要時間が横スクロールの外（1時間など）でも見えるように、その位置まで寄せる
+    setTimeout(() => { try { DURATION_LISTS.forEach(({ list }) => { const box = document.getElementById(list); const b = box && box.querySelector('.duration-btn.selected'); if (!b) return; let sc = box, k = 0; while (sc && !/auto|scroll/.test(getComputedStyle(sc).overflowX) && k++ < 3) sc = sc.parentElement; if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = Math.max(0, b.getBoundingClientRect().left - sc.getBoundingClientRect().left + sc.scrollLeft - 40); }); } catch(e){} }, 60);
     // アラームパターンUIを反映（新規=none、編集=保存値）
     try { initTaskAlarmUI(editingTaskId ? tasks.find(t => t.id === editingTaskId) : null); } catch(e){}
     setTimeout(() => document.getElementById('taskNameInput').focus(), 100);
@@ -15115,7 +15124,10 @@
         if (i.time && i.time !== '00:00') side = esc(i.time);
         else if (i.h) { let st = 0; try { st = calcHabitStreak(t) || 0; } catch(e){} if (st > 1) side = '🔥' + st; }
         return '<div class="rt-item' + (i.done ? ' done' : '') + '" onclick="' + act + '">'
-          + '<span class="rt-chk" style="--c:#8b7cf6">' + (i.done ? '✓' : '') + '</span>'
+          // 2026-12-10：スケジュールとそろえる（日課＝角の丸い四角・種類の色／定期＝星）
+          + (i.h
+            ? (function(){ const so = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']); return '<span class="habit-box' + (i.done ? ' done' : '') + '" style="--hb-fg:' + (so ? so.color : '#4c9a50') + ';margin-right:4px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })()
+            : '<span class="habit-star' + (i.done ? ' done' : '') + '" style="margin-right:4px"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>')
           + '<div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
           + (side ? '<span class="rt-side">' + side + '</span>' : '')
           + '</div>';
