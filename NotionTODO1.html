@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1014</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1015</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1014</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1015</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10869,7 +10869,8 @@
     else if (id.indexOf('j:') === 0) src = (stImgOf(id) || {}).src || '';
     let ov = document.getElementById('stampZoomOv'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'stampZoomOv';
-    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}" onload="this.style.width=Math.min(this.naturalWidth*2,this.parentNode.clientWidth-28)+'px'">`   // 2026-12-10 元の画素の2倍までにして荒さを目立たせない（絵は加工しない） : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
+    // 2026-12-10 拡大は元の画素の2倍まで（荒さを目立たせない。絵は加工しない）
+    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}" onload="this.style.width=Math.min(this.naturalWidth*2,this.parentNode.clientWidth-28)+'px'">` : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
     ov.innerHTML = `<div class="st-zm-box"><button class="st-shv-x" aria-label="閉じる" onclick="document.getElementById('stampZoomOv').remove()">×</button>
       <div class="st-zm-pic">${pic}</div>
       <div class="st-zm-name">${stampEsc(inf.name)}</div>
