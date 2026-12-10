@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1016</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1017</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1016</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1017</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -9808,6 +9808,7 @@
     s.coins = (s.coins || 0) + amt;
     saveRewardStore(s);
     showCoinToast(amt, roll.tier, base);              // ★当たり演出つき
+    try { if (typeof stampTaskDone === 'function') stampTaskDone(key, dateStr); } catch (e) {}   // タスク3個ごとにシール（2026-12-10）
     // Notion 獲得履歴へ自動バックアップ（pageIdを後で完了ログに紐付け）
     if (earnedConfigured()) {
       earnedCreate(name || '', amt, key, dateStr).then(pageId => {
@@ -10305,6 +10306,7 @@
   // ============================================================
   // 🎴 スタンプカード（ボンボンドロップ風シール）
   //   ・毎日1個：継続（集中する1つ）を記録 ／ ボーナス1個：今日の日課をぜんぶ達成
+  //   ・タスクを終えるごとにも（2026-12-10）：その日のタスク 3個目・6個目 で1枚ずつ（毎回だと多いので。1日 最大2枚）
   //   ・シールは完全ランダム（種類×色×表情×アクセ×レア度）。同じものが出にくく飽きない
   //   ・10個でカード完成 → ごほうび券1枚＋ボーナスコイン。券は好きなごほうびと交換
   //   ・キャラは“オリジナル”。自分の好きな画像（ちいかわ等）は「画像を追加」で混ぜられる
@@ -10701,6 +10703,33 @@
     return [Math.floor(Math.random() * ST_SP.length), Math.floor(Math.random() * ST_PAL.length), Math.floor(Math.random() * 6), pick(ST_ACC_BY_RAR[rar]), rar].join('.');
   }
 
+  // ---- タスクを終えたとき（2026-12-10）----
+  //  その日に終えたタスク（日課・クエスト・カード完成は数えない）が 3個・6個 になったら1枚ずつ。
+  //  数えたタスクIDを覚えておくので、完了を外して付け直しても二重には数えない
+  const STAMP_TASK_STEP = 3, STAMP_TASK_MAX = 2;
+  function stampTaskDone(key, dateStr) {
+    try {
+      key = String(key || '');
+      if (!key || /^(quest_|stampcard_)/.test(key)) return;
+      const t = (typeof tasks !== 'undefined' && Array.isArray(tasks)) ? tasks.find(x => x && (x.id === key || x._notionId === key)) : null;
+      if (t && (t._type === 'repeat' || t._type === 'repeat_ended') && /習慣|掃除|美容/.test(String(t['(B)種類'] || ''))) return;   // 日課は別の条件で出る
+      const ds = dateStr || ymd(new Date());
+      if (ds !== ymd(new Date())) return;   // 今日の分だけ
+      const st = stampLoad(), a = st.awarded[ds] || {};
+      a.tk = Array.isArray(a.tk) ? a.tk : [];
+      if (a.tk.indexOf(key) >= 0) return;
+      a.tk.push(key);
+      a.tg = a.tg || 0;
+      let got = false;
+      if (a.tg < STAMP_TASK_MAX && a.tk.length >= STAMP_TASK_STEP * (a.tg + 1)) { a.tg++; st.pending.push(stampDraw()); got = true; }
+      st.awarded[ds] = a; stampSave(st);
+      if (got) { try { showRewardToast('🎴 タスク' + a.tk.length + '個クリア！シールが出たよ'); } catch (e) {} }
+      stampUpdateBanner();
+      if (document.getElementById('rewardOverlay') && document.getElementById('rewardOverlay').style.display !== 'none' && rewardTab === 'stamp') stampRender();
+    } catch (e) {}
+  }
+  window.stampTaskDone = stampTaskDone;
+
   // ---- 今日の条件チェック（1日：継続＋日課ぜんぶ＝最大2個）----
   function stampCheckToday() {
     try {
@@ -11090,10 +11119,11 @@
         ${full ? '<button class="st-btn gold" onclick="stampClaimCard()">🎉 カード完成！ごほうび券をうけとる（＋' + STAMP_CARD_COINS + 'コイン）</button>' : ''}
       </div>
       <div class="st-card">
-        <div class="st-card-h"><b>今日のスタンプ</b><span>1日 最大2個</span></div>
+        <div class="st-card-h"><b>今日のスタンプ</b><span>1日 最大4個</span></div>
         <div class="st-cond">
           <div class="${a.main ? 'ok' : 'no'}">${a.main ? '✅' : '⬜'} 継続${f ? '「' + stampEsc(f.name) + '」' : ''}を記録</div>
           <div class="${a.bonus ? 'ok' : 'no'}">${a.bonus ? '✅' : '⬜'} 今日の日課をぜんぶ達成（ボーナス）</div>
+          <div class="${(a.tg || 0) >= STAMP_TASK_MAX ? 'ok' : 'no'}">${(a.tg || 0) >= STAMP_TASK_MAX ? '✅' : '⬜'} タスクを ${STAMP_TASK_STEP}個 終えるごとに1枚（今日 ${(a.tk || []).length}個・${a.tg || 0} / ${STAMP_TASK_MAX}枚）</div>
         </div>
       </div>
       <div class="st-card">
