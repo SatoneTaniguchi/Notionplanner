@@ -143,7 +143,7 @@ async function handleGcal(req, env, path) {
     if (body.on) { await kvSet(env, 'gc_on', '1'); await kvSet(env, 'gc_linked', null); }
     else await kvSet(env, 'gc_on', '0');
   } else if (path === '/grun') {
-    const st = await gcalRun(env, false);
+    const st = await gcalRun(env, false, true);   // 手動の「今すぐ」は日課の予定もすぐ
     return json(Object.assign(await gcalStatus(env), { run: st }));
   }
   return json(await gcalStatus(env));

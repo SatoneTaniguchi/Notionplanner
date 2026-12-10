@@ -226,6 +226,7 @@ async function linkOnce(ctx, tok, cal, range) {
   evs.forEach(ev => {
     if (ev.status === 'cancelled') return;
     const pv = (ev.extendedProperties && ev.extendedProperties.private) || {};
+    if (pv.habitId) return;
     let tid = (pv.taskId && have[pv.taskId]) ? pv.taskId : (byEid[ev.id] || (pv.notionPageId && byNotion[pv.notionPageId]) || null);
     if (!tid) return;
     stmts.push(env.DB.prepare('INSERT INTO gmap (tid, eid, h) VALUES (?1, ?2, ?3) ON CONFLICT(tid) DO UPDATE SET eid = excluded.eid, h = excluded.h').bind(tid, ev.id, fingerprint(ev)));
@@ -297,6 +298,120 @@ async function pushToGoogle(ctx, tok, cal, range) {
   return done;
 }
 
+// ---------- 日課（習慣・掃除・美容）→ Google（2026-12-10） ----------
+// 日課はタスクを作らなくなった（アプリはひな型を1行で出し、達成は habitHistory）。Google には1日1件ずつ予定を置き、
+// やった日は「✅ 」＋色5 にする。ID は gmap の tid = 'h:<ひな型ID>:<日付>'。予定には private.habitId を書く（Google→D1 では読まない）。
+// 以前に作られた日課のタスクがその日に残っていれば、そのタスクの予定があるので置かない（二重にしない）。
+// 入力（ひな型・達成・スキップ・終了・残っているタスク・今日の日付）の指紋が前回と同じで、やり残しも無ければ何もしない（D1 の読み取りを減らす）。
+const HABIT_KINDS = ['習慣', '掃除', '美容'];
+const dowOf = ds => new Date(ds + 'T00:00:00Z').getUTCDay();
+const dimOf = ds => { const d = new Date(ds + 'T00:00:00Z'); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); };
+const ymdLoose = v => { const s = String(v || ''); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); const d = new Date(s); return isNaN(d) ? '' : ymdOf(new Date(d.getTime() + 9 * 3600000)); };
+function matchDom(ds, dom) { const day = Number(ds.slice(8, 10)), dim = dimOf(ds); if (dom === 'last' || Number(dom) > 31) return day === dim; dom = Number(dom); return day === (dom > dim ? dim : dom); }
+// アプリの habitOccursOn（疑似でないひな型）と同じ判定
+function habitOccurs(t, ds) {
+  const rc = t._repeatConfig || {};
+  const st = ymdLoose(rc.start), en = ymdLoose(rc.end);
+  if (st && ds < st) return false;
+  if (en && ds > en) return false;
+  const dows = Array.isArray(rc.daysOfWeek) ? rc.daysOfWeek : [];
+  if (dows.length && !/^(monthly|yearly|interval)$/.test(rc.type || '')) return dows.indexOf(dowOf(ds)) >= 0;
+  switch (rc.type) {
+    case 'daily': return true;
+    case 'weekly': return st ? dowOf(st) === dowOf(ds) : true;
+    case 'monthly': {
+      if (rc.monthlyMode === 'weekday' && rc.nthDow != null && rc.nthWeek != null) {
+        if (dowOf(ds) !== rc.nthDow) return false;
+        const day = Number(ds.slice(8, 10));
+        if (rc.nthWeek === -1) return day + 7 > dimOf(ds);
+        return Math.floor((day - 1) / 7) + 1 === rc.nthWeek;
+      }
+      return matchDom(ds, rc.dayOfMonth != null ? rc.dayOfMonth : (st ? Number(st.slice(8, 10)) : Number(ds.slice(8, 10))));
+    }
+    case 'yearly': {
+      const mo = rc.month != null ? Number(rc.month) : (st ? Number(st.slice(5, 7)) : Number(ds.slice(5, 7)));
+      if (Number(ds.slice(5, 7)) !== mo) return false;
+      return matchDom(ds, rc.day != null ? rc.day : (st ? Number(st.slice(8, 10)) : Number(ds.slice(8, 10))));
+    }
+    case 'interval': {
+      if (!st) return true;
+      const num = Number(rc.intervalNum) || 1, unit = rc.intervalUnit || '日';
+      const diff = Math.round((new Date(ds + 'T00:00:00Z') - new Date(st + 'T00:00:00Z')) / 86400000);
+      if (diff < 0) return false;
+      if (unit === '週') return diff % (num * 7) === 0;
+      if (unit === '月') { const md = (Number(ds.slice(0, 4)) - Number(st.slice(0, 4))) * 12 + Number(ds.slice(5, 7)) - Number(st.slice(5, 7)); return md >= 0 && md % num === 0 && ds.slice(8, 10) === st.slice(8, 10); }
+      return diff % num === 0;
+    }
+    default: return true;
+  }
+}
+function habitEvent(t, ds, done) {
+  const rc = t._repeatConfig || {};
+  const ev = { summary: (done ? DONE_MARK : '') + titleOf(t), colorId: done ? DONE_COLOR : '0' };
+  if (rc.allDay || t._allDay) { ev.start = { date: ds }; ev.end = { date: addDays(ds, 1) }; }
+  else {
+    const s = ds + 'T' + (/^\d{2}:\d{2}$/.test(rc.time || '') ? rc.time : '07:00');
+    const est = Math.round((Number(t['(C)見込み/h']) || 0) * 60);
+    ev.start = { dateTime: s + ':00', timeZone: TZ }; ev.end = { dateTime: addMin(s, est > 0 ? est : 30) + ':00', timeZone: TZ };
+  }
+  ev.extendedProperties = { private: { habitId: String(t.id), habitDate: ds } };
+  ev.reminders = { useDefault: false, overrides: [] };
+  return ev;
+}
+async function pushHabits(ctx, tok, cal, range) {
+  const env = ctx.env;
+  const tplRows = (await env.DB.prepare(`SELECT n, v FROM items WHERE g = 't' AND v LIKE '%"_type":"repeat"%'`).all()).results || [];
+  const tpls = tplRows.map(r => parse(r.v)).filter(t => t && t._type === 'repeat' && HABIT_KINDS.indexOf(t['(B)種類']) >= 0 && t.id);
+  const ids = tpls.map(t => String(t.id));
+  const getMap = async g => { const o = {}; ((await env.DB.prepare('SELECT n, v FROM items WHERE g = ?1 AND v IS NOT NULL').bind(g).all()).results || []).forEach(r => { o[r.n] = parse(r.v); }); return o; };
+  const hist = await getMap('m_habitHistory'), skips = await getMap('m_habitSkips'), ended = await getMap('m_routineEnded');
+  const like = HABIT_KINDS.map(k => `v LIKE '%"(B)種類":"${k}"%'`).join(' OR ');
+  const instRows = (await env.DB.prepare(`SELECT v FROM items WHERE g = 't' AND v LIKE '%"_type":"time"%' AND (${like})`).all()).results || [];
+  const have = {};                                   // 以前のタスクが残っている「名前|日付」と「ひな型ID|日付」
+  instRows.forEach(r => { const t = parse(r.v); if (!t) return; const ds = ymdLoose(t._habitDate || (t['(A)実行日'] || {}).start); if (!ds) return; have[String(t.name || '').trim() + '|' + ds] = 1; if (t._habitTemplateId) have[t._habitTemplateId + '|' + ds] = 1; });
+  const want = {};
+  tpls.forEach(t => {
+    const nm = String(t.name || '').trim(), endAt = ended[t.id] ? ymdLoose(ended[t.id]) : '';
+    for (let ds = range.from; ds <= range.to; ds = addDays(ds, 1)) {
+      if (endAt && ds >= endAt) break;
+      if (!habitOccurs(t, ds)) continue;
+      if (skips[t.id + '|' + ds]) continue;
+      if (have[nm + '|' + ds] || have[t.id + '|' + ds]) continue;
+      const done = !!(hist[t.id] && hist[t.id][ds]);
+      want['h:' + t.id + ':' + ds] = habitEvent(t, ds, done);
+    }
+  });
+  const sig = hash(JSON.stringify([range.from, Object.keys(want).map(k => k + fingerprint(want[k]))]));
+  if (sig === (await kvGet(env, 'gc_h_sig'))) return 0;
+  const cur = {}; ((await env.DB.prepare("SELECT tid, eid, h FROM gmap WHERE tid LIKE 'h:%'").all()).results || []).forEach(r => { cur[r.tid] = r; });
+  let done = 0, full = false;
+  for (const tid of Object.keys(want)) {
+    const ev = want[tid], fp = fingerprint(ev), gm = cur[tid];
+    if (gm && gm.h === fp) continue;
+    if (ctx.writes >= WRITE_MAX || ctx.calls > 44) { full = true; break; }
+    let res = null;
+    if (gm) { res = await gapi(ctx, tok, 'PATCH', calPath(cal) + '/events/' + encodeURIComponent(gm.eid), ev); ctx.writes++;
+      if (res.status === 404 || res.status === 410 || (res.data && res.data.status === 'cancelled')) res = null; }
+    if (!res) { res = await gapi(ctx, tok, 'POST', calPath(cal) + '/events', ev); ctx.writes++; }
+    if (res.status >= 300 || !res.data || !res.data.id) { full = true; break; }
+    await mapSet(env, tid, res.data.id, fp); done++;
+  }
+  if (!full) {
+    for (const tid of Object.keys(cur)) {
+      if (want[tid]) continue;
+      const ds = tid.slice(-10);
+      if (ds < range.from) { await mapDel(env, tid); continue; }          // 過ぎた日は記録として予定を残す
+      if (ctx.writes >= WRITE_MAX || ctx.calls > 44) { full = true; break; }
+      const d = await gapi(ctx, tok, 'DELETE', calPath(cal) + '/events/' + encodeURIComponent(cur[tid].eid)); ctx.writes++;
+      if (d.status < 300 || d.status === 404 || d.status === 410) { await mapDel(env, tid); done++; } else { full = true; break; }
+    }
+  }
+  if (!full) await kvSet(env, 'gc_h_sig', sig);
+  await kvSet(env, 'gc_h_more', full ? '1' : null);
+  return done;
+}
+function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h) + ':' + s.length; }
+
 // ---------- Google → D1 ----------
 async function pullFromGoogle(ctx, tok, cal, range) {
   const env = ctx.env;
@@ -306,7 +421,9 @@ async function pullFromGoogle(ctx, tok, cal, range) {
   let changed = 0;
   for (const ev of evs) {
     const pv = (ev.extendedProperties && ev.extendedProperties.private) || {};
+    if (pv.habitId) continue;                                      // 日課の予定（サーバーが置いたもの）はタスクにしない
     let gm = await mapByEid(env, ev.id);
+    if (gm && String(gm.tid).startsWith('h:')) continue;
     let tid = gm ? gm.tid : null;
     if (!tid && pv.taskId) { const x = await getTask(env, pv.taskId); if (x && x.t) tid = pv.taskId; }
     if (!tid && pv.notionPageId) {
@@ -358,7 +475,7 @@ async function pullFromGoogle(ctx, tok, cal, range) {
 }
 
 // ---------- 1分ごとの本体 ----------
-export async function gcalRun(env, force) {
+export async function gcalRun(env, force, habitsNow) {
   if (!force && (await kvGet(env, 'gc_on')) !== '1') return { skipped: 'off' };
   const ctx = mkCtx(env);
   const st = { at: Date.now(), ok: false };
@@ -373,6 +490,8 @@ export async function gcalRun(env, force) {
     }
     st.pulled = await pullFromGoogle(ctx, tok, cal, range);
     st.pushed = await pushToGoogle(ctx, tok, cal, range);
+    // 日課は5分ごと（D1 の読み取りを抑える。書ききれなかった分があるときは毎分）。force（手動の「今すぐ」）・アプリの「今すぐ」のときも
+    if (force || habitsNow || new Date().getUTCMinutes() % 5 === 0 || (await kvGet(env, 'gc_h_more')) === '1') st.habits = await pushHabits(ctx, tok, cal, range);
     st.ok = true;
   } catch (e) {
     st.error = String(e && e.message || e);

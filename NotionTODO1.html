@@ -2644,6 +2644,22 @@
   .tl-task-card.past { opacity:.45; }
   .cvs-loc { background:#fff !important; box-shadow: inset 0 0 0 1px #c4e6d8; }
 </style>
+<style id="habit-row-v1">
+/* 日課の1行とチェックの形（2026-12-10）：タスク＝星、日課＝角の丸い四角（種類の色）。押しやすいよう34px */
+.habit-box{width:34px;height:34px;border-radius:9px;border:2px dashed var(--hb-fg,#4c9a50);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.habit-box svg{width:20px;height:20px;stroke:transparent;stroke-width:3}
+.habit-box.done{background:var(--hb-fg,#4c9a50);border-style:solid}
+.habit-box.done svg{stroke:#fff}
+.habit-box:active,.habit-star:active{transform:scale(.88)}
+.habit-box.sm{width:28px;height:28px;border-radius:8px;margin-left:auto}
+.habit-box.sm svg{width:17px;height:17px}
+.habit-star.sm{width:28px;height:28px;margin-left:auto}
+.tl-task-card.tl-habit{background:var(--hb-bg,#eaf6ea)!important;border-color:transparent!important;border-radius:14px!important}
+.tl-task-card.tl-habit::before{display:none!important}
+.tl-task-card.tl-habit .tl-task-name{color:#2a2730}
+.tl-habit-run{display:inline-block;margin-top:1px;font-size:11px;font-weight:600;color:var(--hb-fg,#4c9a50)}
+.allday-item.allday-habit{background:var(--hb-bg,#eaf6ea)!important;border-color:transparent!important}
+</style>
 </head>
 <body>
 
@@ -5902,9 +5918,9 @@
     // ── 終日エリア ──
     const _repeatAllDayOccurs = (t) => {
       if (t._type !== 'repeat') return false;
-      if (isRoutineKind(t)) return false; // 習慣はインスタンスで処理
       if (!(t._allDay || (t._repeatConfig && t._repeatConfig.allDay))) return false; // 終日のみ
       const cur = new Date(dayStr);
+      if (isRoutineKind(t)) return habitRowOn(t, cur);   // 日課は1行で（2026-12-10）
       const rc = t._repeatConfig || {};
       if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
       if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
@@ -5959,14 +5975,20 @@
       alldayLocalTasks.forEach(t => {
         const _shuruiOpt = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']);
         const badgeHTML = _shuruiOpt ? `<span class="allday-cal-badge" style="background:${_shuruiOpt.bg};color:${_shuruiOpt.color};">${_shuruiOpt.label}</span>` : '';
-        const _done = taskDisplayDone(t, currentDate);
+        // ひな型（繰り返し）は「表示している日」の分の完了を履歴から（以前は日付の書式が合わず、完了が出なかった）
+        const _done = t._type === 'repeat' ? isHabitDoneOn(t.id, ymd(currentDate)) : taskDisplayDone(t, currentDate);
+        const _isHb = isRoutineKind(t);
         const item = document.createElement('div');
-        item.className = 'allday-item allday-task' + (_done ? ' allday-task-done' : '');
-        item.innerHTML = `<span data-allday-check="${t.id}" style="width:18px;height:18px;border-radius:50%;border:2px solid ${_done?'#7cc47f':'#d1d1d6'};background:${_done?'#7cc47f':'white'};display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:white;flex-shrink:0;cursor:pointer;">${_done?'✓':''}</span>`
-          + `<span class="allday-title" style="color:${_done?'#9a94a0':'#2a2730'};${_done?'text-decoration:line-through;':''}">${t.name}</span>`
-          + badgeHTML;
-        item.addEventListener('click', e => { if (!e.target.dataset.alldayCheck) editTask(t.id); });
-        item.querySelector('[data-allday-check]').addEventListener('click', e => { e.stopPropagation(); toggleTaskDone(t.id, e.target); });
+        item.className = 'allday-item allday-task' + (_done ? ' allday-task-done' : '') + (_isHb ? ' allday-habit' : '');
+        if (_isHb && _shuruiOpt) { item.style.setProperty('--hb-bg', _shuruiOpt.bg); item.style.setProperty('--hb-fg', _shuruiOpt.color); }
+        // 2026-12-10：タスクは星、日課は角の丸い四角
+        const _ck = _isHb
+          ? `<span data-allday-check="${t.id}" class="habit-box sm${_done?' done':''}"><svg viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+          : `<span data-allday-check="${t.id}" class="habit-star sm${_done?' done':''}"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>`;
+        item.innerHTML = `<span class="allday-title" style="color:${_done?'#9a94a0':'#2a2730'};${_done?'text-decoration:line-through;':''}">${t.name}</span>`
+          + badgeHTML + _ck;
+        item.addEventListener('click', e => { if (!e.target.closest('[data-allday-check]')) editTask(t.id); });
+        item.querySelector('[data-allday-check]').addEventListener('click', e => { e.stopPropagation(); const ck = e.currentTarget; if (!_done) { try { spawnSparkles(ck); } catch (er) {} } toggleTaskDone(t.id, ck); });
         alldayArea.appendChild(item);
       });
       // 終日エリアをスティッキーコンテナに挿入
@@ -6000,11 +6022,11 @@
         return true; // 0:00開始でも時間帯タスクはタイムラインに表示
       }
       if (t._type === 'repeat') {
-        // 習慣テンプレートは個別インスタンスが表示されるので除外
-        if (isRoutineKind(t)) return false;
         // 終日の繰り返し（日課）は終日エリアで表示するのでタイムライン本体からは除外
         if (t._allDay || (t._repeatConfig && t._repeatConfig.allDay)) return false;
         const cur = new Date(dayStr);
+        // 日課はタスクを作らず、ひな型を1行で出す（2026-12-10）
+        if (isRoutineKind(t)) return habitRowOn(t, cur);
         // 実体化済み（この日にインスタンスがある）なら仮想は出さない（重複防止）
         if (hasInstanceForRepeat(t, ymd(cur))) return false;
         const rc = t._repeatConfig || {};
@@ -6022,8 +6044,8 @@
     });
     // 繰り返し（習慣以外）の仮想表示は、この日ぶんの完了を履歴から解決（日別完了）
     dayTasks = dayTasks.map(t => {
-      if (t._type === 'repeat' && !isRoutineKind(t) && !t._habitTemplateId) {
-        return Object.assign({}, t, { '(A)done': isHabitDoneOn(t.id, dayStr), _virtualRepeat: true, _virtualDate: dayStr });
+      if (t._type === 'repeat' && !t._habitTemplateId) {
+        return Object.assign({}, t, { '(A)done': isHabitDoneOn(t.id, ymd(new Date(dayStr))), _virtualRepeat: true, _virtualDate: dayStr });
       }
       return t;
     });
@@ -6597,21 +6619,24 @@
       }
 
       // チェックボタン（小さめ）
+      // 2026-12-10：タスクのチェックは星、日課のチェックは角の丸い四角（種類の色）で見分ける
       const checkEl = document.createElement('div');
+      checkEl.dataset.check = t.id;
       if (isHabit) {
-        checkEl.className = 'habit-star' + (_done?' done':'');
-        checkEl.dataset.check = t.id;
-        // サイズと塗りは .habit-star のCSSに任せる（インラインで上書きしない）
-        checkEl.innerHTML = '<svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg>';
+        checkEl.className = 'habit-box' + (_done?' done':'');
+        checkEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        card.classList.add('tl-habit');
+        if (_shuruiOpt) { card.style.setProperty('--hb-bg', _shuruiOpt.bg); card.style.setProperty('--hb-fg', _shuruiOpt.color); }
+        const _run = (t._type === 'repeat') ? habitRunCount(t) : 0;
+        if (_run >= 2) { const rn = document.createElement('span'); rn.className = 'tl-habit-run'; rn.textContent = _run + '回連続'; info.appendChild(rn); }
       } else {
-        checkEl.className = 'task-check' + (_done?' checked':'');
-        checkEl.dataset.check = t.id;
-        checkEl.style.cssText = 'width:18px;height:18px;flex-shrink:0;font-size:10px;';
-        checkEl.innerHTML = _done ? '✓' : '';
+        // サイズと塗りは .habit-star のCSSに任せる（インラインで上書きしない）
+        checkEl.className = 'habit-star' + (_done?' done':'');
+        checkEl.innerHTML = '<svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg>';
       }
       card.appendChild(info);
       card.appendChild(checkEl);
-      checkEl.addEventListener('click', e => { e.stopPropagation(); if (isHabit && !t['(A)done']) spawnSparkles(checkEl); toggleTaskDone(t.id, checkEl); });
+      checkEl.addEventListener('click', e => { e.stopPropagation(); if (!_done) spawnSparkles(checkEl); toggleTaskDone(t.id, checkEl); });
       card.addEventListener('click', () => editTask(t.id));
       timeline.appendChild(card);
       setupDrag(card, t);
@@ -11551,7 +11576,12 @@
   }
   window.isHabitSkipped = isHabitSkipped;
 
+  // 2026-12-10：日課はタスクとして作らない（終わらない日の未完了が溜まり続けたため）。
+  //  スケジュールにはひな型そのものを1行で出し（renderTimeline の仮想表示）、達成は habitHistory に入れる。
+  //  以前の作り方に戻すときは HABIT_AS_TASKS を true にする
+  const HABIT_AS_TASKS = false;
   function expandHabitTemplate(template) {
+    if (!HABIT_AS_TASKS) return [];
     if (!template || !isRoutineKind(template) || template._type !== 'repeat') return [];
     const rc = template._repeatConfig || {};
     const today = new Date(); today.setHours(0,0,0,0);
@@ -11890,8 +11920,43 @@
   }
   window.reconcileInstancesWithNotion = reconcileInstancesWithNotion;
 
+  // 2026-12-10 日課をタスクにしない形への移行（何度動いても同じ結果になる）：
+  //  ①以前のタスクで「完了」にした日課を、達成の記録（habitHistory）へ写す（連続回数を正しく数えるため。タスクは消さない）
+  //  ②ウィークリー／マンスリーレビュー（Google の繰り返し予定から来ていたもの）を日課のひな型として作る（IDは固定＝端末ごとに増えない）
+  function migrateHabitsV2() {
+    try {
+      const tpls = tasks.filter(t => t && (t._type === 'repeat' || t._type === 'repeat_ended') && isRoutineKind(t));
+      const byName = {}; tpls.forEach(t => { const n = String(t.name || '').trim(); if (n && !byName[n]) byName[n] = t.id; });
+      const h = getHabitHistory(); let changed = false;
+      tasks.forEach(t => {
+        if (!t || !t['(A)done'] || t._type !== 'time' || !isRoutineKind(t)) return;
+        const tid = t._habitTemplateId || byName[String(t.name || '').trim()];
+        const ds = t._habitDate || String((t['(A)実行日'] || {}).start || '').slice(0, 10);
+        if (!tid || !/^\d{4}-\d{2}-\d{2}$/.test(ds)) return;
+        if (!h[tid]) h[tid] = {};
+        if (!h[tid][ds]) { h[tid][ds] = true; changed = true; }
+      });
+      if (changed) saveHabitHistory(h);
+      if (localStorage.getItem('habitV2Seeded') !== '1') {
+        const seeds = [
+          { id: 'habit_weekly_review',  name: 'ウィークリーレビューを書く', rc: { type: 'weekly',  daysOfWeek: [0], allDay: true, time: '00:00', start: '2026-12-06' } },
+          { id: 'habit_monthly_review', name: 'マンスリーレビューを書く',   rc: { type: 'monthly', dayOfMonth: 'last', allDay: true, time: '00:00', start: '2026-12-31', daysOfWeek: [] } },
+        ];
+        seeds.forEach(sd => {
+          if (tasks.some(t => t && (t.id === sd.id || ((t._type === 'repeat' || t._type === 'repeat_ended') && String(t.name || '').trim() === sd.name)))) return;
+          tasks.push({ id: sd.id, _notionId: null, _type: 'repeat', _allDay: true, name: sd.name, '(A)done': false, '(A)実行日': { start: sd.rc.start, end: null },
+            '(B)種類': '習慣', '(B)実行期間': null, '(C)見込み/h': 0, '(e)memo': '', '(e)URL': '', _repeatConfig: sd.rc, _localLastEdited: new Date().toISOString() });
+          changed = true;
+        });
+        localStorage.setItem('habitV2Seeded', '1');
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+      }
+    } catch (e) { console.error('日課の移行', e); }
+  }
+
   // 全テンプレートを展開（起動時の補充用）し、新規分をNotionへPush
   function expandAllHabitsAndSync() {
+    migrateHabitsV2();
     const templates = getHabitTasks(false, ROUTINE_KINDS);
     let allCreated = [];
     templates.forEach(tpl => {
@@ -12427,12 +12492,28 @@
   function saveHabitHistory(h) {
     localStorage.setItem('habitHistory', JSON.stringify(h));
   }
-  // 完了判定: インスタンスがあればその(A)doneを優先、無ければ履歴
+  // 完了判定: 履歴（habitHistory）か、以前に作られたインスタンスの完了のどちらか（2026-12-10：日課はタスクを作らなくなったので履歴が正）
   function isHabitDoneOn(templateId, dateStr) {
-    const inst = findHabitInstance(templateId, dateStr);
-    if (inst) return !!inst['(A)done'];
     const h = getHabitHistory();
-    return !!(h[templateId] && h[templateId][dateStr]);
+    if (h[templateId] && h[templateId][dateStr]) return true;
+    const inst = findHabitInstance(templateId, dateStr);
+    return !!(inst && inst['(A)done']);
+  }
+  // 日課のひな型を、その日のスケジュールに1行で出すか（該当日・終了前・その日だけ削除していない・以前のタスクがその日に無い）
+  function habitRowOn(t, cur) {
+    if (!t || t._type !== 'repeat' || !isRoutineKind(t)) return false;
+    const d = new Date(cur); d.setHours(0,0,0,0);
+    const ds = ymd(d);
+    const endAt = getRoutineEndedAt(t.id);
+    if (endAt && ds >= endAt) return false;
+    if (!habitOccursOn(t, d)) return false;
+    if (isHabitSkipped(t.id, ds)) return false;
+    if (hasInstanceForRepeat(t, ds)) return false;   // 以前に作られたタスクが残っている日は、そちらを出す（二重にしない）
+    return true;
+  }
+  // 日課の連続回数（表示用。該当日を数える。今日の未達成は数えない）
+  function habitRunCount(t) {
+    try { return calcHabitStreak(t) || 0; } catch (e) { return 0; }
   }
 
   // 習慣の完了をトグル（インスタンスのdone + 履歴 + Notion双方向）
@@ -12442,46 +12523,16 @@
     const template = getHabitTasks().find(t => t.id === templateId);
 
     if (!inst && template && !template._pseudo) {
-      // 通常テンプレート: 該当日なら展開して生成
-      if (!habitOccursOn(template, new Date(dateStr))) return;
-      expandHabitTemplate(template);
-      inst = findHabitInstance(templateId, dateStr);
+      // 通常テンプレート: 該当日でなければ何もしない（2026-12-10〜タスクは作らず履歴だけ）
+      if (!habitOccursOn(template, new Date(dateStr + 'T00:00:00'))) return;
     }
 
+    // 疑似テンプレート（同名のタスクから推測した日課）も、タスクは作らず履歴だけ（2026-12-10）
     if (!inst && template && template._pseudo) {
-      // 疑似テンプレートで実タスクがない = パターン予測による今日の対象日
-      // → ローカルに新規タスクを作成してNotionにも登録する
-      if (!habitOccursOn(template, new Date(dateStr))) return;
-      const rc = template._pseudoMembers[0] || {};
-      const newTask = {
-        id: 'pseudo_inst_' + templateId + '_' + dateStr,
-        name: template.name,
-        '(B)種類': (template['(B)種類'] || '習慣'),
-        '(B)実行期間': rc['(B)実行期間'] || null,
-        '(C)見込み/h': rc['(C)見込み/h'] || 0,
-        '(A)done': false,
-        '(A)実行日': { start: dateStr, end: dateStr },
-        _type: 'time',
-        _allDay: true,
-        _notionId: null,
-        _source: null,
-        _habitTemplateId: null, // 疑似なのでテンプレートidは不要
-        _habitDate: null,
-        _localLastEdited: new Date().toISOString(),
-      };
-      tasks.push(newTask);
-      localStorage.setItem('tasks', JSON.stringify(tasks));
-      // Notionに登録
-      if ((notionSettings.token || notionSettings.managed) && notionSettings.dbId) {
-        pushNewTaskToNotion(newTask);
-      }
-      inst = newTask;
-      // 疑似テンプレートのメンバーにも追加（再描画で参照される）
-      template._pseudoMembers.push(newTask);
-      template._pseudoDates.add(dateStr);
+      if (!habitOccursOn(template, new Date(dateStr + 'T00:00:00'))) return;
     }
 
-    const newState = inst ? !inst['(A)done'] : true;
+    const newState = !isHabitDoneOn(templateId, dateStr);
 
     // 履歴も更新（インスタンスが将来削除されても記録が残る）
     const h = getHabitHistory();
@@ -16946,6 +16997,11 @@
     const task = tasks.find(t => t.id === id);
     if (!task) return;
     // 繰り返しテンプレ（習慣以外の仕事など）は、テンプレのdoneを触らず「表示している日」だけを日別完了に
+    if (task._type === 'repeat' && isRoutineKind(task) && !task._habitTemplateId) {
+      toggleHabitDone(id, ymd(currentDate));   // 日課（2026-12-10〜タスクを作らない）
+      try { notifyTasksChanged(); } catch (e) {}
+      return;
+    }
     if (task._type === 'repeat' && !isRoutineKind(task) && !task._habitTemplateId) {
       const h = getHabitHistory();
       const ds = ymd(currentDate);
