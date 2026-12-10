@@ -254,7 +254,18 @@ async function pushToGoogle(ctx, tok, cal, range) {
       last = r.s; continue;
     }
     const ev = eventFromTask(t, tid, range);
-    if (!ev) { last = r.s; continue; }                           // 日付なし・期間外・ひな型は何もしない（GAS と同じく、予定は残す）
+    if (!ev) {
+      // 2026-12-10：日付を外して「あとでやる」に戻したタスク・ひな型になったタスク・60日より先へ動かしたタスクは、Google に残った予定を消す
+      //  （以前は何もせず、カレンダーに古い予定が残って二重に見えた）。過去へ流れたもの（期間の前）は記録として残す
+      const st = String(((t && t['(A)実行日']) || {}).start || '');
+      const gone = !t || t._type === 'repeat' || t._type === 'repeat_ended' || !st || st.slice(0, 10) > range.to;
+      if (gm && gone) {
+        const d = await gapi(ctx, tok, 'DELETE', calPath(cal) + '/events/' + encodeURIComponent(gm.eid)); ctx.writes++;
+        if (d.status < 300 || d.status === 404 || d.status === 410) { await mapDel(env, tid); done++; }
+        else break;
+      }
+      last = r.s; continue;
+    }
     const h = fingerprint(ev);
     if (gm && gm.h === h) { last = r.s; continue; }              // 中身が同じ（自分が書いたものの戻りなど）
     let eid = (gm && gm.eid) || (t._gcEventId ? String(t._gcEventId) : null);
@@ -305,7 +316,10 @@ async function pullFromGoogle(ctx, tok, cal, range) {
     if (ev.status === 'cancelled') {
       if (tid) {
         const cur = await getTask(env, tid);
-        if (cur && cur.t && cur.t._type !== 'repeat' && cur.t._type !== 'repeat_ended') { await putTask(env, tid, null); changed++; }
+        // 2026-12-10：サーバーが自分で消した予定（タスクの日付を外した・60日より先へ動かした）の戻りでは、タスクは消さない
+        const cst = cur && cur.t ? String((cur.t['(A)実行日'] || {}).start || '') : '';
+        const offCal = !cst || cst.slice(0, 10) > range.to;
+        if (cur && cur.t && cur.t._type !== 'repeat' && cur.t._type !== 'repeat_ended' && !offCal) { await putTask(env, tid, null); changed++; }
         await mapDel(env, tid);
       }
       continue;

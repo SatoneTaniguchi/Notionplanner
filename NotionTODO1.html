@@ -3595,8 +3595,8 @@
       </div>
       <div class="modal-tabs">
         <button class="modal-tab active" onclick="switchTab('later', this)">あとで</button>
-        <button class="modal-tab" onclick="switchTab('time', this)">時間指定</button>
-        <button class="modal-tab" onclick="switchTab('repeat', this)">繰り返し</button>
+        <button class="modal-tab" onclick="switchTab('time', this, true)">時間指定</button>
+        <button class="modal-tab" onclick="switchTab('repeat', this, true)">繰り返し</button>
         <button class="modal-tab" onclick="switchTab('google', this)">Google</button>
       </div>
     </div>
@@ -6981,6 +6981,8 @@
   // 週1以上に間隔が空くもの（月1など）だけ、直近1週間以内の分に限って拾う。
   const LATE_ROUTINE_MIN_INTERVAL = 7;   // これ以上の間隔なら対象
   const LATE_ROUTINE_WINDOW_DAYS  = 7;   // 何日前までさかのぼるか
+  // 定期タスク（日課以外）のやり残しを「あとでやる」に残す日数：次の回が来るまで（月1なら約1か月、年1でも最大400日）
+  function lateRepeatWindow(iv) { return Math.min(400, Math.max(LATE_ROUTINE_WINDOW_DAYS, Math.ceil(iv || 0) + 1)); }
   // 期限切れ（時刻指定タスク）を「あとで」に載せる範囲。これより古い期限切れは出さない。
   // ※ iPhone版に合わせて数値を調整してください（直近だけ表示するための窓）。
   const LATE_OVERDUE_WINDOW_DAYS  = 14;
@@ -7039,11 +7041,13 @@
         //  → 出社(平日毎日)のような頻繁な繰り返しの過去やり残しが大量に出るのを防ぐ。
         const _tpl = _repeatTplForTimeTask(t);
         if (_tpl) {
-          if (repeatIntervalDays(_tpl._repeatConfig) < LATE_ROUTINE_MIN_INTERVAL) return false; // 週1より高頻度は出さない
+          const _iv = repeatIntervalDays(_tpl._repeatConfig);
+          if (_iv < LATE_ROUTINE_MIN_INTERVAL) return false; // 週1より高頻度は出さない
           try {
             const td = new Date(t['(A)実行日'].start); td.setHours(0,0,0,0);
             const daysAgo = Math.round((today0 - td) / 86400000);
-            if (daysAgo < 0 || daysAgo > LATE_ROUTINE_WINDOW_DAYS) return false;   // 未来 or 古すぎは出さない
+            // 2026-12-10：月1などは、終わらせないまま7日たつと黙って消えていた → 次の回が来るまで（間隔ぶん）は残す
+            if (daysAgo < 0 || daysAgo > lateRepeatWindow(_iv)) return false;   // 未来 or 古すぎは出さない
             return true;   // 最新1件だけ残すのは後段のdedupで
           } catch(e) { return false; }
         }
@@ -7057,8 +7061,9 @@
       if (t._type === 'repeat') {
         // 仕事などの繰り返しは実体が作られずテンプレートのまま。
         // 直近1週間に該当日があって未完了なら、やり残しとして拾う（毎日のものは除く）
-        if (repeatIntervalDays(t._repeatConfig) < LATE_ROUTINE_MIN_INTERVAL) return false;
-        const occ = lastRepeatOccurrence(t, today0, LATE_ROUTINE_WINDOW_DAYS);
+        const _iv2 = repeatIntervalDays(t._repeatConfig);
+        if (_iv2 < LATE_ROUTINE_MIN_INTERVAL) return false;
+        const occ = lastRepeatOccurrence(t, today0, lateRepeatWindow(_iv2));
         if (!occ) return false;
         // 実体化済み（その日にインスタンスがある）なら、実体側で扱うので仮想は出さない
         if (hasInstanceForRepeat(t, ymd(occ))) return false;
@@ -7070,10 +7075,12 @@
       //  対象: 日課種類 / 繰り返しテンプレを持つ実体 / 同名の過去 time タスクが複数（種類問わず）
       const nameOf = x => String(x.name || '').trim();
       const sameNameTimeCount = (nm) => arr.reduce((c, x) => c + (x._type === 'time' && nameOf(x) === nm ? 1 : 0), 0);
-      const isSeries = x => isRoutineKind(x) || !!_repeatTplForTimeTask(x) || (x._type === 'time' && sameNameTimeCount(nameOf(x)) > 1);
+      const isSeries = x => isRoutineKind(x) || x._type === 'repeat' || !!_repeatTplForTimeTask(x) || (x._type === 'time' && sameNameTimeCount(nameOf(x)) > 1);
       if (!isSeries(t)) return true;
-      const keyOf = x => x._habitTemplateId || nameOf(x);
+      // 同じ繰り返しは1つにまとめる：ひな型のIDでそろえる（ひも付けの無い同名の実体・ひな型そのものも同じ組に）
+      const keyOf = x => { if (x._habitTemplateId) return x._habitTemplateId; if (x._type === 'repeat' || x._type === 'repeat_ended') return x.id; const tp = _repeatTplForTimeTask(x); return tp ? tp.id : nameOf(x); };
       const dateOf = x => {
+        if (x._type === 'repeat') { const o = lastRepeatOccurrence(x, today0, lateRepeatWindow(repeatIntervalDays(x._repeatConfig))); return o ? ymd(o) : ''; }
         const src = x._habitDate || (x['(A)実行日'] && x['(A)実行日'].start) || '';
         return String(src).slice(0, 10);
       };
@@ -8337,7 +8344,17 @@
     modal.addEventListener('touchcancel', finish);
   })();
 
-  function switchTab(tab, btn) {
+  // 終日スイッチの見た目をそろえる（時間指定タブ・繰り返しタブ共通）
+  function _setAlldayUI(togId, areaId, on) {
+    const tog = document.getElementById(togId), area = document.getElementById(areaId);
+    if (!tog) return;
+    tog.classList.toggle('toggle-on', !!on); tog.classList.toggle('toggle-off', !on);
+    if (area) area.style.display = on ? 'none' : '';
+  }
+  // byUser: タブを指で押したとき。2026-12-10：以前は「時間指定」を押すたびに日付と時刻を「今日・今の時刻」に戻しており、
+  //  繰り返しタブ（終日ON）と時間指定タブ（終日OFF＋今の時刻）で食い違って見えた → 編集中のタスクの値、または隣のタブの値を引き継ぐ
+  function switchTab(tab, btn, byUser) {
+    const prevTab = currentTab;
     currentTab = tab;
     document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
@@ -8349,7 +8366,24 @@
     if (tab === 'google') gtabInit();
     const subtitles = { later: '・あとで', time: '・時間指定', repeat: '・繰り返し', google: '・Googleカレンダー' };
     document.getElementById('modalSubtitle').textContent = subtitles[tab];
-    if (tab === 'time') initTimeSelects(null, null);
+    if (!byUser) { if (tab === 'time') initTimeSelects(null, null); return; }
+    if (prevTab === tab) return;
+    const et = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
+    const rAllOn = () => { const g = document.getElementById('repeatAlldayToggle'); return !!(g && g.classList.contains('toggle-on')); };
+    if (tab === 'time') {
+      let d = (typeof currentDate !== 'undefined' && currentDate) ? currentDate.toDateString() : null, tm = null, ad = null;
+      if (et && et._type === 'time' && et['(A)実行日'] && et['(A)実行日'].start) {
+        d = new Date(et['(A)実行日'].start).toDateString(); ad = !!et._allDay; tm = ad ? null : (getStartTime(et) || null);
+      } else if (prevTab === 'repeat') {
+        ad = rAllOn(); tm = ad ? null : ((document.getElementById('repeatTimeSelect') || {}).value || null);
+      }
+      initTimeSelects(d, tm);
+      if (ad !== null) _setAlldayUI('alldayToggle', 'timePickerArea', ad);
+    } else if (tab === 'repeat' && prevTab === 'time' && !(et && et._type === 'repeat')) {
+      const ad = isAlldayOn();
+      if (!ad) initRepeatDrumPicker(getDrumTime());
+      _setAlldayUI('repeatAlldayToggle', 'repeatTimePickerArea', ad);
+    }
   }
 
 
@@ -10779,7 +10813,7 @@
   function endRoutineFromToday(templateId) {
     const habit = getHabitTasks(true).find(h => h.id === templateId);
     const name = habit ? (habit.name || 'この日課') : 'この日課';
-    if (!confirm(`「${name}」を今日以降終了します。\n今日以降の予定は削除され、過去の記録は残ります。よろしいですか？`)) return;
+    if (!confirm(`「${name}」を今日以降終了します。\n今日以降の予定と、過去の終わっていない分は削除されます。完了した記録は残ります。よろしいですか？`)) return;
 
     const todayStr = ymd(new Date());
     // Googleカレンダー側の繰り返しも止める（インスタンスを消す前にIDを集める）
@@ -10920,7 +10954,8 @@
       const d = new Date(String(src).length > 10 ? src : src + 'T00:00:00');
       if (isNaN(d)) return false;
       d.setHours(0, 0, 0, 0);
-      return d >= cutoff;
+      // 2026-12-10：起点より前でも、終わっていない分は片づける（記録として残すのは完了した分だけ。未完了が溜まり続けていたため）
+      return d >= cutoff || !t['(A)done'];
     });
 
     // Googleカレンダー側の繰り返しも止める（消すと再びNotionに孤児ページが作られ続けるため）
@@ -11284,7 +11319,7 @@
     const ended = t._type === 'repeat_ended';
     ['repDelDay', 'repDelWeek', 'repDelMonth'].forEach(i => { const b = document.getElementById(i); if (b) b.style.display = ended ? 'none' : ''; });
     const note = document.getElementById('repDelNote');
-    if (note) note.textContent = ended ? 'すでに終了している定期タスクです。「すべて削除」で一覧から完全に消えます。' : '「今日以降」などは、そこで終了にして「終了済み」に移します（過去の記録は残る）。一覧から完全に消すには、一番下の「すべて削除」を選んでください。';
+    if (note) note.textContent = ended ? 'すでに終了している定期タスクです。「すべて削除」で一覧から完全に消えます。' : '「今日以降」などは、そこで終了にして「終了済み」に移します（過去は完了した記録だけ残し、終わっていない分は片づける）。一覧から完全に消すには、一番下の「すべて削除」を選んでください。';
     document.getElementById('repDelPop').style.display = 'flex';
   }
   function closeRepeatDeletePop() {
@@ -11331,7 +11366,7 @@
     const toRemove = tasks.filter(t => {
       if (t._habitTemplateId !== templateId) return false;
       const d = new Date(t._habitDate); d.setHours(0,0,0,0);
-      return d >= today; // 今日含む以降
+      return d >= today || !t['(A)done']; // 今日含む以降＋過去の終わっていない分（2026-12-10。完了した分だけ記録に残す）
     });
     toRemove.forEach(t => {
       if (t._notionId && notionLinked()) {
