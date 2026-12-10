@@ -97,25 +97,25 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float dm=smoothstep(.24,.06,length(fc-jo*.45))*step(.38,h3);',
 '  float sp1=smoothstep(.93,.985,dot(reflect(rd,MN),normalize(vec3(0.,.42,.91))))+smoothstep(.95,.99,dot(reflect(rd,MN),normalize(vec3(-.18,.3,.94))))*.8;',
 '  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a)+pow(clamp(1.-n.z,0.,1.),2.5)*.18;',
-'  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.38;',
+'  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.1;',
 '  vec3 Lo=normalize(vec3(0.,.55,.84)*R);vec2 ld=normalize(vec2(0.,.35)+(Lo.xy-vec2(0.,.4))*3.+vec2(.0001,0.));',
 '  float rimS=smoothstep(.08,.6,sl)*smoothstep(.12,.4,q.b);float fa=dot(n.xy/max(length(n.xy),.001),ld);',
 // ボンドロ自体の光と影（ちゅるん）：照明の反対側の縁の内側は、樹脂を通って集まった光で明るく光る。照明側の縁の内側は厚みでかげる。真ん中は澄んだまま
 '  float glow=rimS*smoothstep(.0,.8,-fa);body=mix(body,min(vec3(1.),body*1.25+body*body*.6+vec3(.08)),glow*.75);ab=max(ab,glow*.55);',
-'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));body*=1.-shd*.45*on;',
+'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));body=mix(body,pow(body,vec3(1.35)),shd*.3*on);',
 '  float core=smoothstep(.3,.95,q.b)*(1.-sl);body*=mix(1.,.9,core*.5);',
 // ドーム全体の中の光と影：照明側はうす暗く、反対側へいくほど明るく澄む（傾けると向きが動く）
 '  vec2 pc=vec2(p.x/AX,p.y/AY)*2.;float gv=clamp(dot(pc,ld),-1.,1.);float ins=smoothstep(.05,.3,q.b);',
-'  body=mix(body,body*vec3(.8,.8,.86),ins*smoothstep(.0,.9,gv)*.55*on);body=mix(body,min(vec3(1.),body*1.15+vec3(.05)),ins*smoothstep(.0,.9,-gv)*.5*on);',
+'  body=mix(body,pow(body,vec3(1.3))*.96,ins*smoothstep(.0,.9,gv)*.45*on);body=mix(body,min(vec3(1.),body*1.15+vec3(.05)),ins*smoothstep(.0,.9,-gv)*.5*on);',
 '  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(0.,.8,.6))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
 '  float sheen=.4*pow(smoothstep(.55,1.,dot(N,normalize(vec3(0.,.38,.93)))),2.)*smoothstep(.1,.4,q.b)*.32;',
-'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,body*vec3(.62,.62,.68),dl2*.55);',
+'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,pow(body,vec3(1.5)),dl2*.35);',
 '  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(0.,1.))),0.,1.));',
 '  vec2 dT=T-vec2(0.,.139);vec2 hc=clamp(vec2(.5,.36)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.03)*.08;',
 '  vec2 hc2=clamp(vec2(.5,.8)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=0.;',
 '  float swm=smoothstep(.3,.6,q.a);',
 
-'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);body*=1.-dn*.38*on;',
+'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);body=mix(body,pow(body,vec3(1.4)),dn*.3*on);',
 '  Fk=Fc;vec3 refl=(E*Fc+rimW*.3)*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
@@ -335,7 +335,7 @@ function make(src){var img=new Image();img.onload=function(){
     gl.uniform1f(uOn,lightOn);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.max(.15,.38-ol*.005));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
+    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.max(.1,.24-ol*.004));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
   function step(){raf=0;var kS=down?0.3:0.13,dm=down?0.6:0.86,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
