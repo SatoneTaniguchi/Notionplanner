@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1038</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1039</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1038</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1039</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10945,9 +10945,10 @@
   return o;}
   var _STD_VS='attribute vec2 p;varying vec2 sp;void main(){sp=p;gl_Position=vec4(p,0.,1.);}';
   var _STD_FS=['precision highp float;varying vec2 sp;',
-'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;',
+'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;uniform vec2 T;',
 'float hAt(vec2 q){vec2 uv=vec2(q.x/AX+.5,.5-q.y/AY);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return -1.;vec4 t=texture2D(nm,uv);return t.a>.5?t.b*TH:-1.;}',
 'vec3 env(vec3 r){',
+'  r=normalize(vec3(r.xy+T*2.2,r.z));',
 '  float b=mix(.3,.95,smoothstep(-.4,.8,r.y))*mix(.7,1.,smoothstep(.1,.6,abs(r.x)));',                                     // 明るいパステルの部屋（暗い映り込みはやめる）
 '  float w1=smoothstep(.62,.93,dot(r,normalize(vec3(-.5,.62,.6))));',                  // 左上の大きな窓（くっきりした縁）
 '  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(-.5,.62,.6))))*.35;',             // 窓のまわりのにじみ
@@ -11005,7 +11006,11 @@
 '  float sheen=pow(smoothstep(.55,1.,dot(N,normalize(vec3(-.42,.55,.72)))),2.)*smoothstep(.1,.4,q.b)*.32;',
 '  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,body*vec3(.62,.62,.68),dl2*.55);',
 '  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(-.5,.62))),0.,1.));',
-'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.9)*on;',
+'  vec2 dT=T-vec2(.14,.17);vec2 hc=clamp(vec2(.36,.3)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.02)*.7+exp(-dot(hd,hd)/.0018)*1.4;',
+'  vec2 hc2=clamp(vec2(.68,.76)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=exp(-dot(hd2,hd2)/.004)*.35;',
+'  float swm=smoothstep(.3,.6,q.a);',
+'  float dkm=smoothstep(.18,.62,length((pu-hc)*vec2(1.,1.2)))*swm;body*=1.-dkm*.34;',
+'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.9+(sw+sw2)*swm*vec3(1.,1.,1.04))*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
@@ -11208,7 +11213,7 @@
     else{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,data);}
     gl.uniform1i(gl.getUniformLocation(pr,u),unit);}
   tex('im',0,cv);tex('nm',1,NB);tex('ln',2,cvL);tex('ec',3,EC);
-  var uR=gl.getUniformLocation(pr,'R'),uOn=gl.getUniformLocation(pr,'on');
+  var uR=gl.getUniformLocation(pr,'R'),uOn=gl.getUniformLocation(pr,'on'),uT=gl.getUniformLocation(pr,'T');
   var half=0.85,fov=Math.PI/7,D=half/Math.tan(fov/2);  // 0.85 = キャンバス半分の大きさ（物の単位）
   gl.uniform1f(gl.getUniformLocation(pr,'D'),D);gl.uniform1f(gl.getUniformLocation(pr,'TH'),TH);gl.uniform1f(gl.getUniformLocation(pr,'HALF'),half);gl.uniform1f(gl.getUniformLocation(pr,'AX'),ax);gl.uniform1f(gl.getUniformLocation(pr,'AY'),ay);
   gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);
@@ -11218,10 +11223,10 @@
   function render(){var a=Pp.rx*Math.PI/180,b=Pp.ry*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),s=Pp.s;
     // R = Rx(a)*Ry(b)*s （列ごと）
     gl.uniformMatrix3fv(uR,false,[cb,sa*sb,-ca*sb, 0,ca,sa, sb,-sa*cb,ca*cb]);
-    gl.uniform1f(uOn,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(uOn,1);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    sh.style.transform='translate3d('+(Pp.x*0.95-Pp.ry*0.7+6)+'px,'+(Pp.y*0.95+Pp.rx*0.7+10+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8)+')';}
+    sh.style.transform='translate3d('+(Pp.x*0.95-Pp.ry*1.6+6)+'px,'+(Pp.y*0.95+Pp.rx*1.6+10+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8)+')';}
   function step(){raf=0;var kS=down?0.3:0.1,dm=down?0.6:0.82,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
