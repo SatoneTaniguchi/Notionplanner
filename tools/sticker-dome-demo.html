@@ -40,6 +40,11 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float st=0.;',               // 右の細長い光
 '  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
 '  vec3 wd=normalize(vec3(0.,.72,.69));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.012,0.,max(abs(wq.x)-.11,abs(wq.y)-.035))*step(0.,wc);float sp=0.;sp+=smoothstep(.992,.997,dot(r,normalize(vec3(-.32,.62,.72))));sp+=smoothstep(.992,.997,dot(r,normalize(vec3(.34,.58,.74))));sp+=smoothstep(.993,.9975,dot(r,normalize(vec3(.05,.86,.5))))*.9;sp+=smoothstep(.994,.998,dot(r,normalize(vec3(-.55,.3,.78))))*.7;sp+=smoothstep(.994,.998,dot(r,normalize(vec3(.58,.25,.78))))*.7;return vec3(b*.9,b*.89,b*.96)+vec3(win*1.6+w1*.08+w3*.35+sp*1.6);}',
+'float box(vec3 r,vec3 c,vec2 sz,float sf){c=normalize(c);float k=dot(r,c);vec3 ax=normalize(cross(c,vec3(0.,0.,1.)+vec3(.0001,0.,0.))),ay=cross(ax,c);vec2 w=vec2(dot(r,ax),dot(r,ay));vec2 dd=abs(w)-sz;float e=length(max(dd,0.))+min(max(dd.x,dd.y),0.);return smoothstep(sf,-sf,e)*step(0.,k);}',
+'vec3 studio(vec3 r){',   // 撮影スタジオのような映り込み：暗めの床・明るい天井・大きなソフトボックス2つ・細い棒の照明（くっきりしたツヤが流れる）
+'  float g=mix(.06,.42,smoothstep(-.35,.55,r.y));',
+'  float b1=box(r,vec3(-.42,.72,.55),vec2(.2,.13),.05),b2=box(r,vec3(.45,.66,.6),vec2(.16,.1),.05),b3=box(r,vec3(0.,.97,.25),vec2(.36,.025),.02);',
+'  return vec3(g*.95,g*.95,g)+vec3(1.,.99,.97)*(b1*7.+b2*5.+b3*9.);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -75,7 +80,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
-'  vec3 E=env(rf);',
+'  vec3 E=studio(rf);float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
 '  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
 '  vec3 H=normalize(normalize(vec3(0.,.4,.92))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*2.4+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
 '  float kf=mix(.05,1.,smoothstep(.08,.4,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
@@ -94,8 +99,8 @@ var FS=['precision highp float;varying vec2 sp;',
 '  vec2 dT=T-vec2(0.,.139);vec2 hc=clamp(vec2(.5,.36)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.03)*.08;',
 '  vec2 hc2=clamp(vec2(.5,.8)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=0.;',
 '  float swm=smoothstep(.3,.6,q.a);',
-'  float dkm=smoothstep(.18,.62,length((pu-hc)*vec2(1.,1.2)))*swm;body*=1.-dkm*.26;',
-'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.6+(sw+sw2)*swm*vec3(1.,1.,1.04))*on;',
+
+'  Fk=Fc;vec3 refl=(E*Fc+rl*.25+rimW*.45)*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
@@ -158,7 +163,7 @@ function make(src){var img=new Image();img.onload=function(){
   for(i=0;i<n;i++){if(M[i]<=0.02){h[i]=0;continue;}var e=Math.min(1,DT[i]/LIP);e=Math.sqrt(e*(2-e));var hv=LH*e;
     var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);hv=LH+(1-LH)*(0.7*e2+0.3*pl);}
     h[i]=hv;}
-  var rb=Math.max(1,Math.round(S*0.011));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
+  var rb=Math.max(1,Math.round(S*0.02));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
   var hs=blur(h,W,H,1),TH=0.21;
   // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
   var id2=g2.createImageData(W,H),dd=id2.data;
@@ -304,7 +309,7 @@ function make(src){var img=new Image();img.onload=function(){
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
     var gx=-(Pp.ry-REST.ry),gy=(Pp.rx-REST.rx);sh.style.opacity=String(Math.max(.25,.55-Math.hypot(gx,gy)*.004));sh.style.transform='translate3d('+(Pp.x*0.9+gx*1.7)+'px,'+(Pp.y*0.9+gy*1.7+12+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+Math.hypot(gx,gy)*.004)+')';}
-  function step(){raf=0;var kS=down?0.3:0.1,dm=down?0.6:0.82,mv=false;
+  function step(){raf=0;var kS=down?0.3:0.13,dm=down?0.6:0.86,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
   function kick(){if(!raf)raf=requestAnimationFrame(step);}all.push(kick);
