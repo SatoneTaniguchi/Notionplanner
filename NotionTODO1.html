@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1026</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1027</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1026</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1027</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10941,7 +10941,7 @@
   return o;}
   var _STD_VS='attribute vec2 p;varying vec2 sp;void main(){sp=p;gl_Position=vec4(p,0.,1.);}';
   var _STD_FS=['precision highp float;varying vec2 sp;',
-'uniform sampler2D im,nm;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;',
+'uniform sampler2D im,nm,ln;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;',
 'float hAt(vec2 q){vec2 uv=vec2(q.x/AX+.5,.5-q.y/AY);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return -1.;vec4 t=texture2D(nm,uv);return t.a>.5?t.b*TH:-1.;}',
 'vec3 env(vec3 r){',
 '  float b=mix(.78,1.,smoothstep(-.6,.6,r.y));',                                     // 明るいパステルの部屋（暗い映り込みはやめる）
@@ -10965,7 +10965,7 @@
 // 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
 '  vec3 rr=refract(d,n,.85);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
 // 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
-'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.3;float wr=smoothstep(.55,.92,1.-n.z);vec2 dv=apR-apS;float dl=length(dv);if(dl>.025)dv*=.025/dl;vec2 ap=apS+dv*wr;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.32;float wr=smoothstep(.55,.92,1.-n.z);vec2 dv=apR-apS;float dl=length(dv);if(dl>.025)dv*=.025/dl;vec2 ap=apS+dv*wr;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));',
 // 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
 '  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
@@ -10973,6 +10973,7 @@
 '  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.)*(1.-.62*ws);'+
 '  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
 '  float sl0=1.-n.z;vec3 deep=art*art*1.08;art=mix(art,deep,smoothstep(.12,.7,sl0)*.6);'+
+'  vec4 lc=texture2D(ln,uv);art=mix(art,lc.rgb/max(lc.a,.001),lc.a);ab=max(ab,lc.a);'+
 '  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
@@ -11044,6 +11045,21 @@
   for(i=0;i<n;i++){var bv=(BB[i]-.35)/.3;bv=bv<0?0:bv>1?1:bv*bv*(3-2*bv);var a0=Math.max(d[i*4+3]/255,.02);
     for(var ch=0;ch<3;ch++)dd[i*4+ch]=Math.min(255,d[i*4+ch]/a0);
     dd[i*4+3]=Math.round(bv*M[i]*255);}
+  // 2層に分ける（本物のボンドロ：目・口・ほっぺの線は上のぷっくりした層の表面、体の色は下の層）
+  //  細くて暗い所（線・目）＝上の層。大きな暗い面（髪など）は下の層のまま。下の層の線の所はまわりの色で埋める
+  var LUM=new Float32Array(n),DK=new Float32Array(n);
+  for(i=0;i<n;i++)LUM[i]=.3*dd[i*4]+.59*dd[i*4+1]+.11*dd[i*4+2];var LMB=_stdBlur(_stdBlur(LUM,W,H,Math.max(2,Math.round(S*0.03))),W,H,2);
+  for(i=0;i<n;i++)DK[i]=(dd[i*4+3]>128&&(LUM[i]<100||(LUM[i]<185&&LMB[i]-LUM[i]>32)))?1:0;   // 暗い線＋まわりよりはっきり濃い線（ほっぺの線など）
+  var rT=Math.max(2,Math.round(S*0.035)),ER=_stdBlur(_stdBlur(DK,W,H,rT),W,H,1),BIGD=new Float32Array(n);for(i=0;i<n;i++)BIGD[i]=ER[i]>0.97?1:0;BIGD=_stdBlur(BIGD,W,H,Math.round(rT*1.8));
+  var LN=new Float32Array(n);for(i=0;i<n;i++)LN[i]=(DK[i]>0&&BIGD[i]<0.03)?1:0;
+  var LC=_stdBlur(LN,W,H,2);for(i=0;i<n;i++)LN[i]=LC[i]>0.3?1:0;LN=_stdBlur(LN,W,H,1);   // 目の中の白い光も線と一緒に上へ
+  var cvL=document.createElement('canvas');cvL.width=W;cvL.height=H;var gL=cvL.getContext('2d'),idL=gL.createImageData(W,H),dl=idL.data;
+  for(i=0;i<n;i++){dl[i*4]=dd[i*4];dl[i*4+1]=dd[i*4+1];dl[i*4+2]=dd[i*4+2];dl[i*4+3]=Math.round(Math.min(1,LN[i]*1.3)*(dd[i*4+3]/255)*255);}
+  gL.putImageData(idL,0,0);
+  (function(){var VA=new Float32Array(n);for(var j=0;j<n;j++)VA[j]=(LN[j]<0.05&&dd[j*4+3]>128)?1:0;
+    for(var pass=0;pass<3;pass++){var r=[3,8,16][pass],den=_stdBlur(VA,W,H,r);for(var ch=0;ch<3;ch++){var C=new Float32Array(n);for(j=0;j<n;j++)C[j]=dd[j*4+ch]*VA[j];C=_stdBlur(C,W,H,r);
+      for(j=0;j<n;j++)if(LN[j]>=0.05&&VA[j]<1&&den[j]>0.02){dd[j*4+ch]=C[j]/den[j];}}
+      for(j=0;j<n;j++)if(LN[j]>=0.05&&den[j]>0.02)VA[j]=1;}})();
   g2.putImageData(id2,0,0);  // 厚み（幅に対して）
   var k=S*TH;     // 高さ→傾き
   var NB=new Uint8Array(n*4);
@@ -11070,7 +11086,7 @@
     if(data.nodeName){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);}
     else{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,data);}
     gl.uniform1i(gl.getUniformLocation(pr,u),unit);}
-  tex('im',0,cv);tex('nm',1,NB);
+  tex('im',0,cv);tex('nm',1,NB);tex('ln',2,cvL);
   var uR=gl.getUniformLocation(pr,'R'),uOn=gl.getUniformLocation(pr,'on');
   var half=0.85,fov=Math.PI/7,D=half/Math.tan(fov/2);  // 0.85 = キャンバス半分の大きさ（物の単位）
   gl.uniform1f(gl.getUniformLocation(pr,'D'),D);gl.uniform1f(gl.getUniformLocation(pr,'TH'),TH);gl.uniform1f(gl.getUniformLocation(pr,'HALF'),half);gl.uniform1f(gl.getUniformLocation(pr,'AX'),ax);gl.uniform1f(gl.getUniformLocation(pr,'AY'),ay);
