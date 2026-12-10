@@ -242,7 +242,7 @@ async function pushToGoogle(ctx, tok, cal, range) {
   const env = ctx.env;
   const cur = Number(await kvGet(env, 'gc_push_s') || 0);
   const rows = (await env.DB.prepare("SELECT n, v, s FROM items WHERE g = 't' AND s > ?1 ORDER BY s LIMIT ?2").bind(cur, ROW_MAX).all()).results || [];
-  let last = cur, done = 0;
+  let last = cur, done = 0; const okRows = new Set();
   for (const r of rows) {
     if (ctx.writes >= WRITE_MAX || ctx.calls > 40) break;
     const tid = r.n, t = parse(r.v), gm = await mapByTid(env, tid);
@@ -252,7 +252,7 @@ async function pushToGoogle(ctx, tok, cal, range) {
         if (d.status < 300 || d.status === 404 || d.status === 410) { await mapDel(env, tid); done++; }
         else break;
       }
-      last = r.s; continue;
+      last = r.s; okRows.add(r.n); continue;
     }
     const ev = eventFromTask(t, tid, range);
     if (!ev) {
@@ -265,10 +265,10 @@ async function pushToGoogle(ctx, tok, cal, range) {
         if (d.status < 300 || d.status === 404 || d.status === 410) { await mapDel(env, tid); done++; }
         else break;
       }
-      last = r.s; continue;
+      last = r.s; okRows.add(r.n); continue;
     }
     const h = fingerprint(ev);
-    if (gm && gm.h === h) { last = r.s; continue; }              // 中身が同じ（自分が書いたものの戻りなど）
+    if (gm && gm.h === h) { last = r.s; okRows.add(r.n); continue; }              // 中身が同じ（自分が書いたものの戻りなど）
     let eid = (gm && gm.eid) || (t._gcEventId ? String(t._gcEventId) : null);
     let res = null;
     if (eid) {
@@ -292,8 +292,10 @@ async function pushToGoogle(ctx, tok, cal, range) {
       const now = await getTask(env, tid);
       if (now && now.t) { now.t._gcEventId = eid; await putTask(env, tid, now.t, now.u + 1); }
     }
-    done++; last = r.s;
+    done++; last = r.s; okRows.add(r.n);
   }
+  // 同じ s の行がまとめて来たとき（一括で消したなど）、途中で打ち切ると残りを読み飛ばしていた（2026-12-10）→ 1つ手前に戻す
+  if (rows.some(r => r.s === last && !okRows.has(r.n))) last = last - 1;
   if (last > cur) await kvSet(env, 'gc_push_s', last);
   return done;
 }
@@ -422,6 +424,7 @@ async function pullFromGoogle(ctx, tok, cal, range) {
   for (const ev of evs) {
     const pv = (ev.extendedProperties && ev.extendedProperties.private) || {};
     if (pv.habitId) continue;                                      // 日課の予定（サーバーが置いたもの）はタスクにしない
+    if (ev.recurringEventId && ev.status !== 'cancelled' && /^(5lee9b7bpl66o79d789bkul7th|629gil89heju38v9v4kip98873)$/.test(ev.recurringEventId)) continue;   // 日課に移したレビューの繰り返し（念のため）
     let gm = await mapByEid(env, ev.id);
     if (gm && String(gm.tid).startsWith('h:')) continue;
     let tid = gm ? gm.tid : null;
@@ -491,6 +494,20 @@ export async function gcalRun(env, force, habitsNow) {
     }
     st.pulled = await pullFromGoogle(ctx, tok, cal, range);
     st.pushed = await pushToGoogle(ctx, tok, cal, range);
+    // 日課に移した Google の繰り返し予定（親）を消す（kv gc_kill_series に予定IDの配列。済んだものから外す）
+    try {
+      const kill = parse(await kvGet(env, 'gc_kill_series')) || [];
+      if (kill.length) {
+        const left = [];
+        for (const id of kill) {
+          if (ctx.writes >= WRITE_MAX) { left.push(id); continue; }
+          const d = await gapi(ctx, tok, 'DELETE', calPath(cal) + '/events/' + encodeURIComponent(id)); ctx.writes++;
+          if (!(d.status < 300 || d.status === 404 || d.status === 410)) left.push(id);
+        }
+        await kvSet(env, 'gc_kill_series', left.length ? JSON.stringify(left) : null);
+        st.killed = kill.length - left.length;
+      }
+    } catch (e) {}
     // 日課は5分ごと（D1 の読み取りを抑える。書ききれなかった分があるときは毎分）。force（手動の「今すぐ」）・アプリの「今すぐ」のときも
     if (force || habitsNow || new Date().getUTCMinutes() % 5 === 0 || (await kvGet(env, 'gc_h_more')) === '1') st.habits = await pushHabits(ctx, tok, cal, range);
     st.ok = true;
