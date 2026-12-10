@@ -46,11 +46,12 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float b1=box(r,vec3(-.42,.72,.55),vec2(.2,.13),.05),b2=box(r,vec3(.45,.66,.6),vec2(.16,.1),.05),b3=box(r,vec3(0.,.97,.25),vec2(.36,.025),.02);',
 '  return vec3(g*.95,g*.95,g)+vec3(1.,.99,.97)*(b1*7.+b2*5.+b3*9.);}',
 'vec3 room(vec3 r){',   // 現実の部屋（上から照明）：明るい天井（HDR）・天井の照明・見ている人の頭（暗い）・暗めの床。光は部屋に固定、シールが傾くと映り込みが流れる
-'  float ce=mix(.04,.6,smoothstep(.02,.32,r.y))*mix(.8,1.,smoothstep(.0,.6,r.z));',
+'  float ce=mix(.03,.32,smoothstep(-.1,.5,r.y));',
+'  float wn=box(r,vec3(-.22,.62,.75),vec2(.3,.2),.17)*9.+box(r,vec3(.36,.5,.79),vec2(.08,.06),.07)*7.;',   // 窓（やわらかい四角）：部分ごとの白い光のかたまりになる
 '  vec3 Ld=normalize(vec3(0.,.55,.84));float lc=dot(r,Ld);',
 '  float lamp=smoothstep(.9965,.9985,lc)*20.+smoothstep(.985,.997,lc)*.6;',
 '  float head=1.-.6*smoothstep(.975,.99,dot(r,normalize(vec3(0.,-.12,1.))))*(1.-smoothstep(.9965,.9985,lc));',
-'  return vec3(.97,.97,1.)*ce*head+vec3(1.,.98,.95)*lamp;}',
+'  return vec3(.97,.97,1.)*ce*head+vec3(1.,.99,.97)*(lamp*.6+wn);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -279,6 +280,17 @@ function make(src){var img=new Image();img.onload=function(){
     if(a<0.06)continue;dl[i*4]=lr;dl[i*4+1]=lg;dl[i*4+2]=lb;dl[i*4+3]=Math.round(a*al*255);LN[i]=a;}
   gL.putImageData(idL,0,0);
   g2.putImageData(id2,0,0);  // 厚み（幅に対して）
+  // 本物のボンドロは、キャラクターの部分ごと（足・手・顔・リボン…）にぷっくり盛り上がっている（型に沿って樹脂が膨らむ）。
+  //  描かれた線と、はっきりした色の境目を「部分の境目」にして、そこを浅い谷にする → ツヤが部分ごとの小さな光のかたまりに分かれ、傾けると1つずつ流れる
+  if(!window.NOPARTS)(function(){var SEP=new Uint8Array(n),j,GL=new Float32Array(n);for(j=0;j<n;j++)GL[j]=.3*ORG[j*4]+.59*ORG[j*4+1]+.11*ORG[j*4+2];
+    for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){j=y*W+x;if(M[j]<0.5){SEP[j]=1;continue;}
+      var e=0;for(var c=0;c<3;c++){var gx=ORG[(j+1)*4+c]-ORG[(j-1)*4+c],gy=ORG[(j+W)*4+c]-ORG[(j-W)*4+c];e=Math.max(e,Math.abs(gx)+Math.abs(gy));}if(e>110&&B[j]>0&&!RG[j])SEP[j]=1;}
+    var DL=new Float32Array(n);for(j=0;j<n;j++)DL[j]=SEP[j]?0:1e9;
+    for(y=0;y<H;y++)for(x=0;x<W;x++){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x>0)v=Math.min(v,DL[j-1]+1);if(y>0){v=Math.min(v,DL[j-W]+1);if(x>0)v=Math.min(v,DL[j-W-1]+1.4142);if(x<W-1)v=Math.min(v,DL[j-W+1]+1.4142);}DL[j]=v;}
+    for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x<W-1)v=Math.min(v,DL[j+1]+1);if(y<H-1){v=Math.min(v,DL[j+W]+1);if(x<W-1)v=Math.min(v,DL[j+W+1]+1.4142);if(x>0)v=Math.min(v,DL[j+W-1]+1.4142);}DL[j]=v;}
+    var Rp=S*((window.PRT&&window.PRT[0])||0.07),dep=(window.PRT&&window.PRT[1])||0.22;
+    for(j=0;j<n;j++){if(M[j]<0.5)continue;var u=Math.min(1,DL[j]/Rp),hp=Math.sqrt(u*(2-u));var inn=Math.min(1,Math.max(0,(DT[j]-RIM)/(S*0.04)));h[j]=h[j]*(1-dep*inn*(1-hp));}
+    var hb2=blur(blur(h,W,H,Math.max(1,Math.round(S*0.008))),W,H,Math.max(1,Math.round(S*0.008)));for(j=0;j<n;j++)hs[j]=hb2[j];})();
   var k=S*TH;     // 高さ→傾き
   var NB=new Uint8Array(n*4);
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;
