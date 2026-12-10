@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1043</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1044</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1043</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1044</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3599,6 +3599,9 @@
         <div style="display:flex;align-items:center;gap:8px;">
           <button class="modal-ai" id="modalHeaderSplit" onclick="openSplitPop()" title="AIで細かく分ける" style="display:none;" aria-label="AIで分解">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
+          </button>
+          <button class="modal-del" id="modalHeaderTimer" onclick="openTimerForEditingTask()" title="このタスクでタイマー" style="display:none;background:#f4f1ff;color:#6a5ae0;" aria-label="タイマー">
+            <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
           </button>
           <button class="modal-del" id="modalHeaderDelete" onclick="deleteTask()" title="削除" style="display:none;" aria-label="削除">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7M10 11v6M14 11v6"/></svg>
@@ -4355,6 +4358,7 @@
         <button class="delete-btn" id="modalDoneBtn" onclick="toggleModalDone()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg> 完了にする</button>
         <button class="delete-btn" onclick="copyTask()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> コピー</button>
         <button class="delete-btn danger" onclick="deleteTask()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> 削除</button>
+        <button class="delete-btn" id="modalTimerBtn" onclick="openTimerForEditingTask()" style="grid-column:1 / -1"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg> このタスクでタイマー</button>
       </div>
     </div>
   </div>
@@ -7706,7 +7710,7 @@
       if (!task) return;
       document.getElementById('taskNameInput').value = task.name;
       document.getElementById('editActions').style.display = 'flex';
-      { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'flex';
+      { const _ht = document.getElementById('modalHeaderTimer'); if (_ht) _ht.style.display = 'flex'; } { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'flex';
         const _hs = document.getElementById('modalHeaderSplit'); if (_hs) _hs.style.display = 'flex'; }
       timerRenderForTask(editingTaskId);
       updateActualBadge();
@@ -7789,7 +7793,7 @@
     } else {
       document.getElementById('taskNameInput').value = '';
       document.getElementById('editActions').style.display = 'none';
-      { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'none';
+      { const _ht = document.getElementById('modalHeaderTimer'); if (_ht) _ht.style.display = 'none'; } { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'none';
         const _hs = document.getElementById('modalHeaderSplit'); if (_hs) _hs.style.display = 'none'; }
       { const _tp = document.getElementById('timerPanel'); if (_tp) _tp.style.display = 'none'; }
       { const _sp = document.getElementById('subtaskPanel'); if (_sp) _sp.style.display = 'none'; }
@@ -8996,6 +9000,12 @@
     if (currentScreen === 'routine') renderRoutineScreen();
   }
 
+  // 2026-12-11 タスクの編集シートから集中タイマーを開く（開いたタスクを自動で選ぶ）
+  function openTimerForEditingTask() {
+    const id = editingTaskId; if (!id) return;
+    try { closeModal(); } catch(e) {}
+    setTimeout(function(){ if (typeof window.mzOpenWithTask === 'function') window.mzOpenWithTask(id); }, 60);
+  }
   function copyTask() {
     if (!editingTaskId) return;
     const task = tasks.find(t => t.id === editingTaskId);
@@ -26513,6 +26523,18 @@
 
   function open(){ $('mzOverlay').classList.add('open'); rebuildSelect(); applyTheme(); renderSteppers(); updateRecBtn(); updateTotalLabel(); mzUpdatePushUI(); paint(); var _fw=$('mzFillMode'); if(_fw){ [].forEach.call(_fw.querySelectorAll('.mz-fill'),function(b){ b.className='mz-fill'+(b.dataset.fill===mzFillMode?' on':''); }); } }
   function close(){ $('mzOverlay').classList.remove('open'); relWake(); }
+  // 2026-12-11 タスクを指定してタイマーを開く（編集シートの「このタスクでタイマー」から）。計測中に別のタスクなら切り替えない
+  window.mzOpenWithTask=function(id){
+    var all=load('tasks',[])||[];var t=null;for(var i=0;i<all.length;i++){if(all[i]&&all[i].id===id){t=all[i];break;}}
+    open(); if(!t) return;
+    if(running && task && task.localId!==id){ setStatus('','計測中のタスクがあるので切り替えていません'); return; }
+    var tmrS=(function(){var d=new Date();d.setDate(d.getDate()+1);return ymdLocal(d);})();
+    var want=(taskYmd(t)===tmrS)?'tmr':'today';
+    if(want!==dayMode){ dayMode=want; $('mzSegToday').classList.toggle('on',want==='today'); $('mzSegTmr').classList.toggle('on',want==='tmr'); rebuildSelect(); }
+    var sel=$('mzSelect');
+    if(!mzTaskMap[id]){ mzTaskMap[id]=t; var o=document.createElement('option'); o.value=id; o.textContent=t.name||'(無題)'; sel.insertBefore(o, sel.firstChild?sel.firstChild.nextSibling:null); }
+    sel.value=id; onPick();
+  };
 
   function init(){
     buildSwatches(); applyTheme(); renderSteppers(); paint();
