@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1005</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1006</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1005</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1006</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10511,7 +10511,7 @@
       const ok = o.sheets.filter(sh => sh && typeof sh.id === 'string' && /^[a-z0-9_-]{1,40}$/i.test(sh.id) && Array.isArray(sh.p))
         .map(sh => ({ id: sh.id, name: String(sh.name || sh.id).slice(0, 40), ar: Number(sh.ar) || 1, bg: /^#[0-9a-f]{3,8}$/i.test(sh.bg || '') ? sh.bg : '#f3f2f6',
           p: sh.p.filter(p => p && typeof p.src === 'string' && /^data:image\/(webp|png|jpeg);base64,/.test(p.src))
-            .map(p => ({ k: String(p.k).slice(0, 20), name: String(p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, p.rar | 0)), x: +p.x || 0, y: +p.y || 0, w: +p.w || .1, h: +p.h || .1, src: p.src })) }))
+            .map(p => Object.assign({ k: String(p.k).slice(0, 20), name: String(p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, p.rar | 0)), x: +p.x || 0, y: +p.y || 0, w: +p.w || .1, h: +p.h || .1, src: p.src }, p.deco ? { deco: 1 } : {})) }))
         .filter(sh => sh.p.length);
       if (!ok.length) { alert('読み込めるシートがありませんでした'); return; }
       Promise.all(ok.map(stPackPut)).then(stPackLoad).then(function () {
@@ -10525,7 +10525,8 @@
   // 2026-12-10 端末間同期：読み込んだシートも同期サーバー（D1）でほかの端末へ（グループ sp・名前 <シートID>:<k>・1シール1件）
   //  同期サーバーは持ち主の Google ログインでしか読めないので、公開のリポジトリ・ページには載らない
   function stPackItem(sh, p) {
-    return JSON.stringify({ s: { id: sh.id, name: sh.name, ar: sh.ar, bg: sh.bg }, p: { k: p.k, name: p.name, rar: p.rar, x: p.x, y: p.y, w: p.w, h: p.h, src: p.src } });
+    const pp = { k: p.k, name: p.name, rar: p.rar, x: p.x, y: p.y, w: p.w, h: p.h, src: p.src }; if (p.deco) pp.deco = 1;   // deco＝台紙の飾り（シールではない）
+    return JSON.stringify({ s: { id: sh.id, name: sh.name, ar: sh.ar, bg: sh.bg }, p: pp });
   }
   window._stPackReady = false;
   window._stPackItems = function () {   // { 名前: 値の文字列 }。読み込みが終わる前は null（消したと誤解されないように）
@@ -10541,7 +10542,7 @@
       const id = o.s.id;
       if (!by[id]) { const cur = ST_PACK.find(z => z.id === id); by[id] = cur ? { id: id, name: cur.name, ar: cur.ar, bg: cur.bg, p: cur.p.slice() } : { id: id, name: '', ar: 1, bg: '#f3f2f6', p: [] }; }
       const sh = by[id]; sh.name = String(o.s.name || id).slice(0, 40); sh.ar = Number(o.s.ar) || 1; sh.bg = /^#[0-9a-f]{3,8}$/i.test(o.s.bg || '') ? o.s.bg : '#f3f2f6';
-      const p = { k: String(o.p.k).slice(0, 20), name: String(o.p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, o.p.rar | 0)), x: +o.p.x || 0, y: +o.p.y || 0, w: +o.p.w || .1, h: +o.p.h || .1, src: o.p.src };
+      const p = { k: String(o.p.k).slice(0, 20), name: String(o.p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, o.p.rar | 0)), x: +o.p.x || 0, y: +o.p.y || 0, w: +o.p.w || .1, h: +o.p.h || .1, src: o.p.src }; if (o.p.deco) p.deco = 1;
       const i = sh.p.findIndex(z => z.k === p.k); if (i >= 0) sh.p[i] = p; else sh.p.push(p);
     });
     const ids = Object.keys(by); if (!ids.length) return Promise.resolve(ST_PACK.reduce((n, sh) => n + sh.p.length, 0));
@@ -10662,7 +10663,7 @@
     //  引いたレア度に一番近いレア度の絵から選ぶ
     //  2026-12-10 読み込んだシート（ST_PACK）のシールも同じように混ぜる
     const pool = ST_IMG.map(x => ({ id: 'j:' + x.k, rar: x.rar }));
-    ST_PACK.forEach(sh => sh.p.forEach(p => pool.push({ id: 'p:' + sh.id + ':' + p.k, rar: p.rar })));
+    ST_PACK.forEach(sh => sh.p.forEach(p => { if (!p.deco) pool.push({ id: 'p:' + sh.id + ':' + p.k, rar: p.rar }); }));   // 台紙の飾りは出さない
     if (pool.length) {
       const best = Math.min(...pool.map(x => Math.abs(x.rar - rar)));
       const js = pool.filter(x => Math.abs(x.rar - rar) === best);
@@ -10815,17 +10816,18 @@
     const L = ST_SHEETS.map(sh => ({ id: sh.id, name: sh.name, ar: sh.ar, bg: '#fbf8ff', sq: true,
       p: sh.p.map(q => ({ id: 'j:' + q[0], x: q[1], y: q[2], w: q[3] })) }));
     ST_PACK.forEach(sh => L.push({ id: sh.id, name: sh.name, ar: sh.ar, bg: sh.bg, sq: false,
-      p: sh.p.map(q => ({ id: 'p:' + sh.id + ':' + q.k, x: q.x, y: q.y, w: q.w, h: q.h })) }));
+      p: sh.p.map(q => ({ id: 'p:' + sh.id + ':' + q.k, x: q.x, y: q.y, w: q.w, h: q.h, deco: !!q.deco })) }));
     return L;
   }
   function stSheetHTML(sh, col) {
-    const kinds = Array.from(new Set(sh.p.map(q => q.id))), got = kinds.filter(i => col[i]).length;
+    const kinds = Array.from(new Set(sh.p.filter(q => !q.deco).map(q => q.id))), got = kinds.filter(i => col[i]).length;
     const cells = sh.p.map(q => {
       const src = q.id.indexOf('j:') === 0 ? (stImgOf(q.id) || {}).src : ((stPackPiece(q.id) || {}).p || {}).src;
       if (!src) return '';
       const n = col[q.id] || 0;
       const st = sh.sq ? `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;aspect-ratio:1`
                        : `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%`;
+      if (q.deco) return `<img class="st-sh-deco" style="${st}" src="${src}" alt="">`;   // 台紙の飾り：いつも表示・押せない
       return `<img class="st-sh-pc${n ? '' : ' off'}" style="${st}" src="${src}" alt="" data-id="${stampEsc(q.id)}">`;
     }).join('');
     return `<div class="st-sh-h"><b>${stampEsc(sh.name)}</b><span>${got} / ${kinds.length}${got === kinds.length ? ' 🎉コンプリート' : ''}</span></div>
@@ -10845,14 +10847,14 @@
           const all = ids.slice(), seen = {}; ids.forEach(i => { seen[i] = 1; });
           const rest = [];
           ST_IMG.forEach(x => { const i = 'j:' + x.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } });
-          ST_PACK.forEach(sh => sh.p.forEach(p => { const i = 'p:' + sh.id + ':' + p.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } }));
+          ST_PACK.forEach(sh => sh.p.forEach(p => { if (p.deco) return; const i = 'p:' + sh.id + ':' + p.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } }));
           rest.sort((a, b) => stickerInfo(b).rar - stickerInfo(a).rar);
           return `<div class="st-bk-grid">${all.concat(rest).map(i => `<div class="st-bk-cell${st.collection[i] ? '' : ' off'}" title="${stampEsc(stickerInfo(i).name)}">${stickerHTML(i, 62)}${st.collection[i] > 1 ? '<i>×' + st.collection[i] + '</i>' : ''}</div>`).join('')}</div>`;
         })();
     ov.innerHTML = `<div class="st-bk-box">
       <div class="st-bk-head"><b>📖 シール図鑑</b><span>${ids.length}種類ゲット</span><button onclick="document.getElementById('stampBookOv').remove()">とじる</button></div>
       <div class="st-bk-sum">${ST_RAR.map((r, i) => `<span style="color:${r.color}">${r.k} ${counts[i]}</span>`).join('　')}</div>
-      <div class="st-bk-pack">読み込んだシート ${ST_PACK.length}枚（${ST_PACK.reduce((n, sh) => n + sh.p.length, 0)}種類）${(function () { try { const e = localStorage.getItem('stPackErr'); return e ? '<br><span style="color:#d2445c">⚠️ ' + stampEsc(e) + '</span>' : ''; } catch (e) { return ''; } })()}<button onclick="stampRefetchSheets(this)">シートを取り直す</button></div>
+      <div class="st-bk-pack">読み込んだシート ${ST_PACK.length}枚（${ST_PACK.reduce((n, sh) => n + sh.p.filter(p => !p.deco).length, 0)}種類）${(function () { try { const e = localStorage.getItem('stPackErr'); return e ? '<br><span style="color:#d2445c">⚠️ ' + stampEsc(e) + '</span>' : ''; } catch (e) { return ''; } })()}<button onclick="stampRefetchSheets(this)">シートを取り直す</button></div>
       <div class="st-bk-tabs"><button class="${_stBookTab === 'sheet' ? 'on' : ''}" onclick="stampOpenBook('sheet')">シートで見る</button><button class="${_stBookTab === 'all' ? 'on' : ''}" onclick="stampOpenBook('all')">ぜんぶ</button></div>
       ${body}
     </div>`;
@@ -10961,6 +10963,7 @@
     .st-sh{position:relative;width:100%;border-radius:16px;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 1px 4px rgba(0,0,0,.06)}
     .st-sh-pc{position:absolute;display:block;object-fit:contain;filter:drop-shadow(0 1.5px 2px rgba(80,60,90,.25));cursor:pointer;-webkit-user-drag:none}
     .st-sh-pc.off{filter:grayscale(1);opacity:.22}
+    .st-sh-deco{position:absolute;display:block;object-fit:contain;pointer-events:none;opacity:.85}
     .st-bk-cell.off > *{filter:grayscale(1);opacity:.25}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
