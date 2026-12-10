@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1021</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1022</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1021</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1022</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10963,7 +10963,9 @@
 '  vec2 nxy=q.rg*2.-1.;vec3 n=vec3(nxy,sqrt(max(0.,1.-dot(nxy,nxy))));',
 '  float edge=smoothstep(.3,.7,q.a);',                                        // 輪郭をなめらかに
 // 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
-'  vec3 rr=refract(d,n,.62);float tt=-p.z/min(rr.z,-.15);vec2 ap=p.xy+rr.xy*tt;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec3 rr=refract(d,n,.85);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
+// 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
+'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.3;float wr=smoothstep(.5,.9,1.-n.z);vec2 ap=mix(apS,apR,wr);vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
 '  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
 '  float sl0=1.-n.z;vec3 deep=art*art*1.08;art=mix(art,deep,smoothstep(.12,.7,sl0)*.6);'+
