@@ -45,6 +45,12 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float g=mix(.06,.42,smoothstep(-.35,.55,r.y));',
 '  float b1=box(r,vec3(-.42,.72,.55),vec2(.2,.13),.05),b2=box(r,vec3(.45,.66,.6),vec2(.16,.1),.05),b3=box(r,vec3(0.,.97,.25),vec2(.36,.025),.02);',
 '  return vec3(g*.95,g*.95,g)+vec3(1.,.99,.97)*(b1*7.+b2*5.+b3*9.);}',
+'vec3 room(vec3 r){',   // 現実の部屋（上から照明）：明るい天井（HDR）・天井の照明・見ている人の頭（暗い）・暗めの床。光は部屋に固定、シールが傾くと映り込みが流れる
+'  float ce=mix(.04,1.15,smoothstep(.02,.32,r.y))*mix(.8,1.,smoothstep(.0,.6,r.z));',
+'  vec3 Ld=normalize(vec3(0.,.55,.84));float lc=dot(r,Ld);',
+'  float lamp=smoothstep(.9965,.9985,lc)*45.+smoothstep(.985,.997,lc)*2.;',
+'  float head=1.-.6*smoothstep(.975,.99,dot(r,normalize(vec3(0.,-.12,1.))))*(1.-smoothstep(.9965,.9985,lc));',
+'  return vec3(.97,.97,1.)*ce*head+vec3(1.,.98,.95)*lamp;}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -80,7 +86,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
-'  vec3 E=studio(rf);float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
+'  vec3 E=room(rf);float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
 '  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
 '  vec3 H=normalize(normalize(vec3(0.,.4,.92))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*2.4+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
 '  float kf=mix(.05,1.,smoothstep(.08,.4,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
@@ -91,7 +97,12 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float sp1=smoothstep(.93,.985,dot(reflect(rd,MN),normalize(vec3(0.,.42,.91))))+smoothstep(.95,.99,dot(reflect(rd,MN),normalize(vec3(-.18,.3,.94))))*.8;',
 '  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a)+pow(clamp(1.-n.z,0.,1.),2.5)*.18;',
 '  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.38;',
-'  vec2 ld=normalize(vec2(0.,1.));float glow=smoothstep(.15,.7,sl)*smoothstep(0.,.6,dot(-n.xy,ld))*smoothstep(.2,.5,q.b);body=mix(body,min(vec3(1.),body*body*1.6+body*.25),glow*.6);ab=max(ab,glow*.4);',
+'  vec3 Lo=normalize(vec3(0.,.55,.84)*R);vec2 ld=normalize(Lo.xy+vec2(0.,.0001));',
+'  float rimS=smoothstep(.08,.6,sl)*smoothstep(.12,.4,q.b);float fa=dot(n.xy/max(length(n.xy),.001),ld);',
+// ボンドロ自体の光と影（ちゅるん）：照明の反対側の縁の内側は、樹脂を通って集まった光で明るく光る。照明側の縁の内側は厚みでかげる。真ん中は澄んだまま
+'  float glow=rimS*smoothstep(.0,.8,-fa);body=mix(body,min(vec3(1.),body*1.25+body*body*.6+vec3(.08)),glow*.75);ab=max(ab,glow*.55);',
+'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));body*=1.-shd*.45*on;',
+'  float core=smoothstep(.3,.95,q.b)*(1.-sl);body*=mix(1.,.9,core*.5);',
 '  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(0.,.8,.6))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
 '  float sheen=.4*pow(smoothstep(.55,1.,dot(N,normalize(vec3(0.,.38,.93)))),2.)*smoothstep(.1,.4,q.b)*.32;',
 '  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,body*vec3(.62,.62,.68),dl2*.55);',
@@ -100,7 +111,8 @@ var FS=['precision highp float;varying vec2 sp;',
 '  vec2 hc2=clamp(vec2(.5,.8)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=0.;',
 '  float swm=smoothstep(.3,.6,q.a);',
 
-'  Fk=Fc;vec3 refl=(E*Fc+rl*.25+rimW*.45)*on;',
+'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);body*=1.-dn*.38*on;',
+'  Fk=Fc;vec3 refl=(E*Fc+rimW*.3)*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
@@ -161,7 +173,7 @@ function make(src){var img=new Image();img.onload=function(){
   // 横から見た形（本物のボンドロ）：透明な平らな台（薄い板・ふちは丸く落ちる）の上に、キャラクターの形のぷっくりしたドームがのる
   var LH=0.08,LIP=Math.max(2,RIM*0.45),DW=S*0.10,din0=Math.max(1,dmax-RIM);
   for(i=0;i<n;i++){if(M[i]<=0.02){h[i]=0;continue;}var e=Math.min(1,DT[i]/LIP);e=Math.sqrt(e*(2-e));var hv=LH*e;
-    var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);hv=LH+(1-LH)*(0.7*e2+0.3*pl);}
+    var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.max(0,1-(1-xv)*(1-xv));hv=LH+(1-LH)*(0.45*e2+0.55*pl);}
     h[i]=hv;}
   var rb=Math.max(1,Math.round(S*0.02));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
   var hs=blur(h,W,H,1),TH=0.21;
@@ -308,7 +320,7 @@ function make(src){var img=new Image();img.onload=function(){
     gl.uniform1f(uOn,lightOn);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    var gx=-(Pp.ry-REST.ry),gy=(Pp.rx-REST.rx);sh.style.opacity=String(Math.max(.25,.55-Math.hypot(gx,gy)*.004));sh.style.transform='translate3d('+(Pp.x*0.9+gx*1.7)+'px,'+(Pp.y*0.9+gy*1.7+12+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+Math.hypot(gx,gy)*.004)+')';}
+    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.max(.15,.38-ol*.005));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
   function step(){raf=0;var kS=down?0.3:0.13,dm=down?0.6:0.86,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
