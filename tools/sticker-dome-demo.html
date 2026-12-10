@@ -54,11 +54,15 @@ var FS=['precision highp float;varying vec2 sp;',
 // 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
 '  vec3 rr=refract(d,n,.85);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
 // 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
-'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.3;float wr=smoothstep(.5,.9,1.-n.z);vec2 ap=mix(apS,apR,wr);vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
-'  vec4 c=texture2D(im,clamp(auv,0.,1.));vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
+'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.3;float wr=smoothstep(.55,.92,1.-n.z);vec2 dv=apR-apS;float dl=length(dv);if(dl>.025)dv*=.025/dl;vec2 ap=apS+dv*wr;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec4 c=texture2D(im,clamp(auv,0.,1.));',
+// 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
+'  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
+'  if(ws>0.){vec4 c1=texture2D(im,clamp(uv+inw*.05,0.,1.)),c2=texture2D(im,clamp(uv+inw*.09,0.,1.)),c3=texture2D(im,clamp(uv+inw*.13,0.,1.));vec4 cs=(c1+c2+c3)/3.;c=mix(c,cs,ws);}',
+'  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
 '  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
 '  float sl0=1.-n.z;vec3 deep=art*art*1.08;art=mix(art,deep,smoothstep(.12,.7,sl0)*.6);'+
-'  vec3 glass=vec3(.95,.95,.985)*mix(1.,.76,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
+'  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
@@ -95,27 +99,26 @@ function make(src){var img=new Image();img.onload=function(){
     var lab=new Int32Array(n),sz=[0],cur=0;for(j=0;j<n;j++){if(!B[j]||lab[j])continue;cur++;var c2=0;st=[j];lab[j]=cur;while(st.length){var k2=st.pop();c2++;var kx=k2%W,ky=(k2-kx)/W;
       if(kx>0&&B[k2-1]&&!lab[k2-1]){lab[k2-1]=cur;st.push(k2-1);}if(kx<W-1&&B[k2+1]&&!lab[k2+1]){lab[k2+1]=cur;st.push(k2+1);}if(ky>0&&B[k2-W]&&!lab[k2-W]){lab[k2-W]=cur;st.push(k2-W);}if(ky<H-1&&B[k2+W]&&!lab[k2+W]){lab[k2+W]=cur;st.push(k2+W);}}sz.push(c2);}
     var mx=Math.max.apply(null,sz);for(j=0;j<n;j++)if(B[j]&&sz[lab[j]]<mx*0.03)B[j]=0;})();
+  // 写真のシールの白っぽいフチ（ざらざら）は色の部分から外し、きれいな透明のフチに置きかえる：色の部分を少し内側へ削る
+  (function(){var rE=Math.max(1,Math.round(S*0.012)),Be=blur(blur(B,W,H,rE),W,H,rE);for(var j=0;j<n;j++)B[j]=Be[j]>0.93?1:0;})();
   // 輪郭＝色の部分から一定の幅の透明なフチ。ズバッとなめらかに切る（1画素だけのなめらかな境目）
   var DO=new Float32Array(n),BIG0=1e9;for(i=0;i<n;i++)DO[i]=B[i]>0?0:BIG0;
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x>0)v=Math.min(v,DO[i-1]+1);if(y>0){v=Math.min(v,DO[i-W]+1);if(x>0)v=Math.min(v,DO[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DO[i-W+1]+1.4142);}DO[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x<W-1)v=Math.min(v,DO[i+1]+1);if(y<H-1){v=Math.min(v,DO[i+W]+1);if(x<W-1)v=Math.min(v,DO[i+W+1]+1.4142);if(x>0)v=Math.min(v,DO[i+W-1]+1.4142);}DO[i]=v;}
-  var RIM=S*0.05,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
+  var RIM=S*0.028,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
   M=blur(blur(M,W,H,Math.max(1,Math.round(S*.006))),W,H,1);for(i=0;i<n;i++){var v=(M[i]-.5)*3+.5;M[i]=v<0?0:v>1?1:v;}
-  // 形の内側までの距離（縁からどれだけ内側か）→ まくらのように全体が丸い高さ
+  // 高さ：シール全体（透明なフチも含む）を、端っこまでぷっくり。縁は丸く立ち上がり（細く平らな所を作らない）、全体はまくら形
   var DT=new Float32Array(n),BIG=1e9,q1=1,q2=1.4142;
-  for(i=0;i<n;i++)DT[i]=B[i]>0?BIG:0;   // ドームは色の部分だけ
+  for(i=0;i<n;i++)DT[i]=M[i]>0.5?BIG:0;
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DT[i])continue;var v=DT[i];
     if(x>0)v=Math.min(v,DT[i-1]+q1);if(y>0){v=Math.min(v,DT[i-W]+q1);if(x>0)v=Math.min(v,DT[i-W-1]+q2);if(x<W-1)v=Math.min(v,DT[i-W+1]+q2);}
     if(x==0||y==0||x==W-1||y==H-1)v=Math.min(v,1);DT[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DT[i])continue;var v=DT[i];
     if(x<W-1)v=Math.min(v,DT[i+1]+q1);if(y<H-1){v=Math.min(v,DT[i+W]+q1);if(x<W-1)v=Math.min(v,DT[i+W+1]+q2);if(x>0)v=Math.min(v,DT[i+W-1]+q2);}DT[i]=v;}
-  var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];var cap=dmax;
-  var hd=new Float32Array(n);for(i=0;i<n;i++){var xv=Math.min(1,DT[i]/cap);hd[i]=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);}
-  var rb=Math.max(2,Math.round(S*0.025));hd=blur(blur(hd,W,H,rb),W,H,rb);var Bs=blur(B,W,H,Math.max(1,Math.round(S*.006)));for(i=0;i<n;i++)hd[i]*=Bs[i];
-  // ふっくらした透明のフチ（ボンドロの縁取り）：外側から丸く盛り上がる。ドームはその上に乗る
-  var FL=0.24,LR=RIM*1.0,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.pow(tt*(2-tt),0.6);}  // フチもふっくら（外側から丸く盛り上がる）
-  hf=blur(hf,W,H,Math.max(1,Math.round(S*.004)));
-  var h=new Float32Array(n);for(i=0;i<n;i++)h[i]=(hf[i]+(1-FL)*hd[i])*(M[i]>0.02?1:0);
+  var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];
+  var EW=S*0.055,h=new Float32Array(n);
+  for(i=0;i<n;i++){var e=Math.min(1,DT[i]/EW);e=Math.sqrt(e*(2-e));var xv=Math.min(1,DT[i]/dmax);var pl=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);h[i]=(0.55*e+0.45*pl)*(M[i]>0.02?1:0);}
+  var rb=Math.max(1,Math.round(S*0.008));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
   var hs=blur(h,W,H,1),TH=0.21;
   // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
   var id2=g2.createImageData(W,H),dd=id2.data;
