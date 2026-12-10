@@ -28938,6 +28938,15 @@
     var c = cfg(), m = meta();
     if (!c.on) el.textContent = '同期はオフです';
     else el.textContent = (m.msg === 'OK' || !m.msg ? '同期オン' : '⚠️ ' + m.msg) + ' ／ 最終同期 ' + fmt(m.last) + storeLine();
+    try{
+      var st = JSON.parse(localStorage.getItem('devSyncStore') || 'null');
+      if (c.on && st && st.warn){
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = '⚠️ 容量の対処法を見る';
+        b.style.cssText = 'display:block;margin-top:6px;padding:6px 10px;border-radius:8px;border:1px solid #f29a5b;background:#fff0e5;color:#c46a2e;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer';
+        b.onclick = function(){ storeWarnShow(st); };
+        el.appendChild(b);
+      }
+    }catch(e){}
   }
   // ===== 保存容量と毎日の自動バックアップ（2026-12-10） =====
   //  サーバーが毎朝4時以降にバックアップ（30日分）を作り、DB の大きさを測る。上限（無料枠 500MB）の70%を超えたら1日1回知らせる。
@@ -28949,11 +28958,50 @@
         if (localStorage.getItem('devSyncStoreWarned') !== today){
           rawSet('devSyncStoreWarned', today);
           var pct = st.limit ? Math.round(Math.max(st.size || 0, st.bkSize || 0) / st.limit * 100) : 0;
-          if (typeof showToast === 'function') showToast('⚠️ 同期サーバーの保存容量が ' + pct + '% になりました。Claude に「容量の移行」を頼んでください');
+          storeWarnShow(st);
         }
       }
     }catch(e){}
   }
+  // 容量が上限に近づいたときのお知らせ。何をすればいいか忘れていても分かるよう、対処法と Claude への頼み方を一緒に出す
+  function storeWarnShow(st){
+    try{
+      var old = document.getElementById('storeWarnOv'); if (old) old.remove();
+      var big = Math.max(st.size || 0, st.bkSize || 0), pct = st.limit ? Math.round(big / st.limit * 100) : 0;
+      var mb = function(b){ return Math.round(b / 1048576) + 'MB'; };
+      var which = (st.bkSize || 0) > (st.size || 0) ? 'バックアップ用の DB（notiontodo-backup）' : '本体の DB（notiontodo-sync）';
+      var ask = 'NotionTODO の同期サーバーの保存容量が ' + pct + '%（' + which + '・' + mb(big) + '／上限 ' + mb(st.limit || 0) + '）になったとアプリに出ました。'
+        + 'リポジトリ Notionplanner の CLAUDE.md と sync-worker/src/backup.js を読んで、無料のまま続けられるように対処してください'
+        + '（例：古いデータを別の D1 データベースに分ける、バックアップの残す日数を減らす）。データは消さないでください。';
+      var ov = document.createElement('div'); ov.id = 'storeWarnOv';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(42,39,48,.45);display:flex;align-items:center;justify-content:center;padding:18px';
+      ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:86vh;overflow:auto;padding:18px 18px 14px;position:relative;color:#2a2730;font-size:14px;line-height:1.6">'
+        + '<button type="button" class="sw-x" aria-label="閉じる" style="position:absolute;top:8px;right:8px;width:36px;height:36px;border:none;background:none;font-size:20px;color:#716b78;cursor:pointer">✕</button>'
+        + '<div style="font-size:16px;font-weight:800;color:#c46a2e;margin-bottom:6px">⚠️ 保存容量が ' + pct + '% になりました</div>'
+        + '<div>同期サーバー（Cloudflare D1）の無料枠は1つの DB あたり ' + mb(st.limit || 0) + ' です。いっぱいになると、その日は同期・保存ができなくなります（データは消えません）。</div>'
+        + '<div style="margin-top:10px;font-weight:700">やること</div>'
+        + '<ol style="margin:4px 0 0;padding-left:20px">'
+        + '<li><b>Claude に頼む（おすすめ・無料のまま）</b><br>下の文をコピーして、Claude（Claude Code）に送るだけ。古いデータを別の DB に分けるなどして対処します。</li>'
+        + '<li style="margin-top:6px"><b>急ぐとき</b>：Cloudflare の有料プラン（Workers Paid・月5ドル）にすると、上限が 10GB に増えてすぐ直ります。移行作業は要りません。</li>'
+        + '</ol>'
+        + '<div class="selectable" style="margin-top:10px;background:#f4f1ff;border-radius:10px;padding:10px;font-size:12.5px;color:#2a2730;user-select:text;-webkit-user-select:text">' + ask.replace(/</g, '&lt;') + '</div>'
+        + '<div style="display:flex;gap:8px;margin-top:10px">'
+        + '<button type="button" class="sw-copy" style="flex:1;padding:10px;border:none;border-radius:10px;background:#8b7cf6;color:#fff;font:inherit;font-weight:700;cursor:pointer">頼む文をコピー</button>'
+        + '<button type="button" class="sw-close" style="flex:none;white-space:nowrap;padding:10px 14px;border:1px solid #e5e1ea;border-radius:10px;background:#fff;color:#716b78;font:inherit;cursor:pointer">閉じる</button>'
+        + '</div>'
+        + '<div style="margin-top:8px;font-size:11.5px;color:#716b78">このお知らせは1日1回出ます。同期の状態欄の「容量の対処法を見る」からいつでも開けます。</div>'
+        + '</div>';
+      var close = function(){ ov.remove(); };
+      ov.querySelector('.sw-x').onclick = close; ov.querySelector('.sw-close').onclick = close;
+      ov.querySelector('.sw-copy').onclick = function(){
+        var btn = this;
+        var done = function(){ btn.textContent = 'コピーしました'; };
+        try{ navigator.clipboard.writeText(ask).then(done, function(){ btn.textContent = '上の文を長押しでコピーしてください'; }); }catch(e){ btn.textContent = '上の文を長押しでコピーしてください'; }
+      };
+      document.body.appendChild(ov);
+    }catch(e){}
+  }
+  window.storeWarnShow = storeWarnShow;
   function storeLine(){
     try{
       var st = JSON.parse(localStorage.getItem('devSyncStore') || 'null'); if (!st || !st.backup) return '';
