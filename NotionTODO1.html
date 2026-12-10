@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1013</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1014</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1013</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1014</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10869,7 +10869,7 @@
     else if (id.indexOf('j:') === 0) src = (stImgOf(id) || {}).src || '';
     let ov = document.getElementById('stampZoomOv'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'stampZoomOv';
-    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}">` : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
+    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}" onload="this.style.width=Math.min(this.naturalWidth*2,this.parentNode.clientWidth-28)+'px'">`   // 2026-12-10 元の画素の2倍までにして荒さを目立たせない（絵は加工しない） : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
     ov.innerHTML = `<div class="st-zm-box"><button class="st-shv-x" aria-label="閉じる" onclick="document.getElementById('stampZoomOv').remove()">×</button>
       <div class="st-zm-pic">${pic}</div>
       <div class="st-zm-name">${stampEsc(inf.name)}</div>
@@ -11056,7 +11056,7 @@
     #stampZoomOv{position:fixed;inset:0;background:rgba(30,20,60,.6);z-index:4800;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
     .st-zm-box{position:relative;background:#fff;border-radius:22px;padding:22px 18px 18px;width:100%;max-width:340px;text-align:center}
     .st-zm-pic{display:flex;align-items:center;justify-content:center;min-height:200px;background:#f6f3fb;border-radius:16px;padding:14px}
-    .st-zm-pic img{max-width:100%;max-height:56vh;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(80,60,90,.18))}
+    .st-zm-pic img{max-width:100%;max-height:56vh;height:auto;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(80,60,90,.18))}
     .st-zm-pic .off{filter:grayscale(1);opacity:.3}
     .st-zm-name{font-size:16px;font-weight:800;color:#2a2730;margin-top:12px}
     .st-zm-meta{font-size:12px;color:#716b78;margin-top:4px;font-weight:700}
