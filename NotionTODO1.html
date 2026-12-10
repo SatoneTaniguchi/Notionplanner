@@ -10520,7 +10520,35 @@
     rd.readAsText(file);
   }
   window.stampImportSheets = stampImportSheets;
-  stPackLoad();
+  // 2026-12-10 端末間同期：読み込んだシートも同期サーバー（D1）でほかの端末へ（グループ sp・名前 <シートID>:<k>・1シール1件）
+  //  同期サーバーは持ち主の Google ログインでしか読めないので、公開のリポジトリ・ページには載らない
+  function stPackItem(sh, p) {
+    return JSON.stringify({ s: { id: sh.id, name: sh.name, ar: sh.ar, bg: sh.bg }, p: { k: p.k, name: p.name, rar: p.rar, x: p.x, y: p.y, w: p.w, h: p.h, src: p.src } });
+  }
+  window._stPackReady = false;
+  window._stPackItems = function () {   // { 名前: 値の文字列 }。読み込みが終わる前は null（消したと誤解されないように）
+    if (!window._stPackReady) return null;
+    const o = {}; ST_PACK.forEach(sh => sh.p.forEach(p => { o[sh.id + ':' + p.k] = stPackItem(sh, p); })); return o;
+  };
+  window._stPackApply = function (list) {   // list: [{ n, v(文字列 or null) }]
+    const by = {};
+    list.forEach(function (x) {
+      if (x.v == null) return;
+      let o = null; try { o = JSON.parse(x.v); } catch (e) { return; }
+      if (!o || !o.s || !o.p || !/^[a-z0-9_-]{1,40}$/i.test(String(o.s.id)) || !/^data:image\/(webp|png|jpeg);base64,/.test(String(o.p.src))) return;
+      const id = o.s.id;
+      if (!by[id]) { const cur = ST_PACK.find(z => z.id === id); by[id] = cur ? { id: id, name: cur.name, ar: cur.ar, bg: cur.bg, p: cur.p.slice() } : { id: id, name: '', ar: 1, bg: '#f3f2f6', p: [] }; }
+      const sh = by[id]; sh.name = String(o.s.name || id).slice(0, 40); sh.ar = Number(o.s.ar) || 1; sh.bg = /^#[0-9a-f]{3,8}$/i.test(o.s.bg || '') ? o.s.bg : '#f3f2f6';
+      const p = { k: String(o.p.k).slice(0, 20), name: String(o.p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, o.p.rar | 0)), x: +o.p.x || 0, y: +o.p.y || 0, w: +o.p.w || .1, h: +o.p.h || .1, src: o.p.src };
+      const i = sh.p.findIndex(z => z.k === p.k); if (i >= 0) sh.p[i] = p; else sh.p.push(p);
+    });
+    const ids = Object.keys(by); if (!ids.length) return Promise.resolve();
+    ids.forEach(id => { const sh = by[id]; sh.p.sort((a, b) => (+a.k - +b.k) || String(a.k).localeCompare(String(b.k))); });
+    return Promise.all(ids.map(id => stPackPut(by[id]))).then(stPackLoad).then(function () {
+      try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
+    }).catch(function () {});
+  };
+  stPackLoad().then(function () { window._stPackReady = true; });
   function stMix(hex, to, t) {   // hex と to を t の割合で混ぜる（ゼリーの明るい芯・濃い縁に使う）
     const p = h => [1,3,5].map(i => parseInt(String(h).slice(i, i + 2), 16));
     const a = p(hex), b = p(to);
@@ -28877,6 +28905,8 @@
       if (o && typeof o === 'object') Object.keys(o).forEach(function(d){ out.att[d] = JSON.stringify(o[d]); }); else ok.att = false;
     }catch(e){ ok.att = false; }
     LS_KEYS.forEach(function(k){ var v = localStorage.getItem(k); if (v != null) out.ls[k] = JSON.stringify(v); });
+    // 2026-12-10 読み込んだシールのシート（端末の IndexedDB）。同期サーバー（worker）のときだけ。読み込み前なら送らない
+    if (withTasks){ try{ var sp = window._stPackItems ? window._stPackItems() : null; if (sp) out.sp = sp; }catch(e){} }
     MAP_KEYS.forEach(function(k){
       try{
         var raw = localStorage.getItem(k);
@@ -28898,7 +28928,7 @@
   }
 
   function applyItems(list){
-    var att = null, lsw = {}, maps = {}, tk = null, fo = null;
+    var att = null, lsw = {}, maps = {}, tk = null, fo = null, sp = null;
     list.forEach(function(x){
       var val = null;
       try{ val = (x.v == null) ? null : JSON.parse(x.v); }catch(e){ return; }
@@ -28912,6 +28942,7 @@
         }
         return;
       }
+      if (x.g === 'sp'){ (sp = sp || []).push(x); return; }
       if (x.g === 'att'){ if (att === null) att = jget('attendanceRecords', {}) || {}; if (val === null) delete att[x.n]; else att[x.n] = val; }
       else if (x.g === 'ls'){ lsw[x.n] = val; }
       else if (x.g.indexOf('m_') === 0){ var k = x.g.slice(2); if (!maps[k]) maps[k] = jget(k, {}) || {}; if (val === null) delete maps[k][x.n]; else maps[k][x.n] = val; }
@@ -28930,6 +28961,7 @@
       rawSet('tasks', JSON.stringify(arr));
       try{ if (window._devSyncSetTasks) window._devSyncSetTasks(arr); }catch(e){}
     }
+    if (sp){ try{ if (window._stPackApply) window._stPackApply(sp); }catch(e){} }
     if (fo){ var now = Date.now(); Object.keys(fo).forEach(function(k){ if (now - fo[k] > FOREIGN_MS) delete fo[k]; }); rawSet(FOREIGN_KEY, JSON.stringify(fo)); }
     return { att: att !== null, t: tk !== null };
   }

@@ -51,16 +51,22 @@ export async function backupTick(env) {
   if (job.t < TABLES.length) {
     const [tbl, cols] = TABLES[job.t];
     // JSON にするのは D1（SQLite）の中でやる。Worker は出来上がった文字列を受け渡すだけなので CPU をほぼ使わない
-    const r = await env.DB.prepare(
-      `SELECT count(*) AS c, json_group_array(json_array(${cols})) AS j FROM (SELECT ${cols} FROM ${tbl} ORDER BY rowid LIMIT ?1 OFFSET ?2)`
-    ).bind(CHUNK, job.off).first();
+    //  2026-12-10：シールの絵（1行10KBほど）も入るので、1つの塊が 1行の上限（2MB）を超えそうなら行数を減らして取り直す
+    let lim = CHUNK, r = null;
+    for (let tries = 0; tries < 6; tries++) {
+      r = await env.DB.prepare(
+        `SELECT count(*) AS c, json_group_array(json_array(${cols})) AS j FROM (SELECT ${cols} FROM ${tbl} ORDER BY rowid LIMIT ?1 OFFSET ?2)`
+      ).bind(lim, job.off).first();
+      if (!r || String(r.j || '').length <= 1800000 || lim <= 1) break;
+      lim = Math.max(1, Math.floor(lim / 4));
+    }
     const c = (r && r.c) || 0;
     if (c) {
       await env.BK.prepare('INSERT OR REPLACE INTO snaps (day, tbl, part, rows, data) VALUES (?1, ?2, ?3, ?4, ?5)')
         .bind(day, tbl, job.part, c, r.j).run();
-      job.rows += c; job.bytes += String(r.j).length; job.off += CHUNK; job.part++;
+      job.rows += c; job.bytes += String(r.j).length; job.off += lim; job.part++;
     }
-    if (c < CHUNK) { job.t++; job.off = 0; job.part = 0; }
+    if (c < lim) { job.t++; job.off = 0; job.part = 0; }
     await kvSet(env, 'bk_job', JSON.stringify(job));
     return;
   }
