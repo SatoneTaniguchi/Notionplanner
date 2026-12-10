@@ -84,20 +84,26 @@ async function getSince(env, since) {
 // 分けて受け取る（タスクが多いと1回の返事が大きくなり、無料枠のCPU時間を超えるため）。
 //  並びは (s, g, n)。cur={s,g,n} の続きから lim 件。
 async function getSincePaged(env, since, cur, lim, g) {
-  // 2026-12-10：g を指定したらそのグループだけ（シールのシートの取り直しなど）
-  if (g) {
-    const q = cur
-      ? await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?6 AND s > ?1 AND (s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4)))) ORDER BY s, g, n LIMIT ?5')
-          .bind(since || 0, cur.s, String(cur.g), String(cur.n), lim, String(g)).all()
-      : await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?3 AND s > ?1 ORDER BY s, g, n LIMIT ?2').bind(since || 0, lim, String(g)).all();
-    return q.results || [];
-  }
-  const r = cur
-    ? await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE s > ?1 AND (s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4)))) ORDER BY s, g, n LIMIT ?5')
-        .bind(since || 0, cur.s, String(cur.g), String(cur.n), lim).all()
-    : await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE s > ?1 ORDER BY s, g, n LIMIT ?2').bind(since || 0, lim).all();
-  return r.results || [];
+  // 並びは (s, g, n)。cur={s,g,n} の続きから lim 件。g を指定したらそのグループだけ（シールのシートの取り直しなど）。
+  // 2026-12-10：シールの絵（1件8KBほど）が入ったので、1回の返事は中身の合計がおよそ MAX_BYTES までにする
+  //  （大きすぎると無料枠の CPU 時間を超えて同期ごと失敗するため）。入りきらない行は v を読まずに返し、呼んだ側で切る。
+  const where = ['s > ?1'], args = [since || 0];
+  if (cur) { where.push('(s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4))))'); args.push(cur.s, String(cur.g), String(cur.n)); }
+  if (g) { args.push(String(g)); where.push('g = ?' + args.length); }
+  args.push(lim); const L = '?' + args.length;
+  args.push(MAX_BYTES); const M = '?' + args.length;
+  const r = await env.DB.prepare(
+    `SELECT g, n, u, s, CASE WHEN COALESCE(b, 0) < ${M} THEN v END AS v, COALESCE(b, 0) AS b FROM (
+       SELECT g, n, u, s, v, SUM(COALESCE(length(v), 0)) OVER (ORDER BY s, g, n ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS b FROM (
+         SELECT g, n, u, s, v FROM items WHERE ${where.join(' AND ')} ORDER BY s, g, n LIMIT ${L}
+       )
+     ) ORDER BY s, g, n`
+  ).bind(...args).all();
+  const rows = r.results || [];
+  const k = rows.findIndex(x => x.b >= MAX_BYTES);
+  return { rows: k < 0 ? rows : rows.slice(0, Math.max(1, k)), cut: k >= 0 };
 }
+const MAX_BYTES = 300000;
 async function getOne(env, g, n) {
   return await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?1 AND n = ?2').bind(g, n).first();
 }
@@ -125,10 +131,11 @@ async function handleSync(req, env) {
   if (body.lim) {
     // 新しいアプリ：分けて返す。more=true なら cur を付けてもう一度呼ぶ
     const lim = Math.min(Math.max(Number(body.lim) || 500, 50), 1000);
-    const rows = await getSincePaged(env, Number(body.since) || 0, body.cur || null, lim, typeof body.g === 'string' ? body.g : '');
+    const got = await getSincePaged(env, Number(body.since) || 0, body.cur || null, lim, typeof body.g === 'string' ? body.g : '');
+    const rows = got.rows;
     rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
     const last = rows[rows.length - 1];
-    const more = rows.length >= lim;
+    const more = got.cut || rows.length >= lim;
     const out = { now, groups, more, cur: more && last ? { s: last.s, g: last.g, n: last.n } : null };
     if (!body.cur) out.store = await storeStatus(env);   // 保存容量とバックアップの状態（最初の1回だけ付ける）
     return json(out);
