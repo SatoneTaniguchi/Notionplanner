@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1004</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1005</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1004</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1005</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10478,8 +10478,10 @@
     return new Promise(function (res, rej) {
       if (!window.indexedDB) return rej(new Error('IndexedDBが使えません'));
       const r = indexedDB.open('stickerSheets', 1);
+      const to = setTimeout(function () { rej(new Error('端末の保存場所（IndexedDB）が応答しません')); }, 8000);   // iPhone でまれに開けないまま止まるため
       r.onupgradeneeded = function () { r.result.createObjectStore('sheets', { keyPath: 'id' }); };
-      r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); };
+      r.onsuccess = function () { clearTimeout(to); res(r.result); }; r.onerror = function () { clearTimeout(to); rej(r.error || new Error('IndexedDB を開けません')); };
+      r.onblocked = function () { clearTimeout(to); rej(new Error('IndexedDB がほかの画面で使用中です（アプリを閉じて開き直してください）')); };
     });
   }
   function stPackLoad() {
@@ -10542,11 +10544,13 @@
       const p = { k: String(o.p.k).slice(0, 20), name: String(o.p.name || '').slice(0, 30), rar: Math.max(0, Math.min(3, o.p.rar | 0)), x: +o.p.x || 0, y: +o.p.y || 0, w: +o.p.w || .1, h: +o.p.h || .1, src: o.p.src };
       const i = sh.p.findIndex(z => z.k === p.k); if (i >= 0) sh.p[i] = p; else sh.p.push(p);
     });
-    const ids = Object.keys(by); if (!ids.length) return Promise.resolve();
+    const ids = Object.keys(by); if (!ids.length) return Promise.resolve(ST_PACK.reduce((n, sh) => n + sh.p.length, 0));
     ids.forEach(id => { const sh = by[id]; sh.p.sort((a, b) => (+a.k - +b.k) || String(a.k).localeCompare(String(b.k))); });
     return Promise.all(ids.map(id => stPackPut(by[id]))).then(stPackLoad).then(function () {
+      try { localStorage.removeItem('stPackErr'); } catch (e) {}
       try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
-    }).catch(function () {});
+      return ST_PACK.reduce((n, sh) => n + sh.p.length, 0);
+    }).catch(function (e) { try { localStorage.setItem('stPackErr', String(e && e.message || e)); } catch (_) {} throw e; });
   };
   stPackLoad().then(function () { window._stPackReady = true; });
   function stMix(hex, to, t) {   // hex と to を t の割合で混ぜる（ゼリーの明るい芯・濃い縁に使う）
@@ -10848,6 +10852,7 @@
     ov.innerHTML = `<div class="st-bk-box">
       <div class="st-bk-head"><b>📖 シール図鑑</b><span>${ids.length}種類ゲット</span><button onclick="document.getElementById('stampBookOv').remove()">とじる</button></div>
       <div class="st-bk-sum">${ST_RAR.map((r, i) => `<span style="color:${r.color}">${r.k} ${counts[i]}</span>`).join('　')}</div>
+      <div class="st-bk-pack">読み込んだシート ${ST_PACK.length}枚（${ST_PACK.reduce((n, sh) => n + sh.p.length, 0)}種類）${(function () { try { const e = localStorage.getItem('stPackErr'); return e ? '<br><span style="color:#d2445c">⚠️ ' + stampEsc(e) + '</span>' : ''; } catch (e) { return ''; } })()}<button onclick="stampRefetchSheets(this)">シートを取り直す</button></div>
       <div class="st-bk-tabs"><button class="${_stBookTab === 'sheet' ? 'on' : ''}" onclick="stampOpenBook('sheet')">シートで見る</button><button class="${_stBookTab === 'all' ? 'on' : ''}" onclick="stampOpenBook('all')">ぜんぶ</button></div>
       ${body}
     </div>`;
@@ -10860,6 +10865,19 @@
     });
   }
   window.stampOpenBook = stampOpenBook;
+  function stampRefetchSheets(btn) {
+    if (!window._stPackRefetch) { alert('同期の準備ができていません'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '取り直し中…'; }
+    window._stPackRefetch().then(function (r) {
+      alert('サーバーから ' + r.got + '件 届きました。この端末に ' + (r.saved || 0) + '種類 入っています。');
+      stampOpenBook('sheet');
+    }).catch(function (e) {
+      alert('取り直せませんでした：' + (e && e.message || e));
+      try { localStorage.setItem('stPackErr', String(e && e.message || e)); } catch (_) {}
+      stampOpenBook('sheet');
+    });
+  }
+  window.stampRefetchSheets = stampRefetchSheets;
 
   // ---- 自分の画像（ちいかわ等を好きに追加）----
   function stampAddCustom(file) {
@@ -10937,6 +10955,7 @@
     .st-bk-sum{font-size:12px;font-weight:800;margin-bottom:10px}
     .st-bk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
     .st-bk-cell{position:relative;display:flex;justify-content:center;align-items:center;background:#faf8ff;border-radius:14px;padding:6px}
+    .st-bk-pack{font-size:12px;color:#716b78;margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.st-bk-pack button{margin-left:auto;border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;font-family:inherit;background:#f4f1ff;color:#6a5ae0;cursor:pointer}
     .st-bk-tabs{display:flex;gap:6px;margin-bottom:12px}.st-bk-tabs button{flex:1;border:none;border-radius:10px;padding:8px;font-size:13px;font-weight:800;font-family:inherit;background:#f4f1f1;color:#716b78;cursor:pointer}.st-bk-tabs button.on{background:#8b7cf6;color:#fff}
     .st-sh-h{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 6px}.st-sh-h b{font-size:14px;color:#2a2730}.st-sh-h span{font-size:12px;font-weight:800;color:#8b7cf6}
     .st-sh{position:relative;width:100%;border-radius:16px;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 1px 4px rgba(0,0,0,.06)}
@@ -28970,7 +28989,7 @@
       rawSet('tasks', JSON.stringify(arr));
       try{ if (window._devSyncSetTasks) window._devSyncSetTasks(arr); }catch(e){}
     }
-    if (sp){ try{ if (window._stPackApply) window._stPackApply(sp); }catch(e){} }
+    if (sp){ try{ if (window._stPackApply) window._stPackApply(sp).catch(function(){}); }catch(e){} }
     if (fo){ var now = Date.now(); Object.keys(fo).forEach(function(k){ if (now - fo[k] > FOREIGN_MS) delete fo[k]; }); rawSet(FOREIGN_KEY, JSON.stringify(fo)); }
     return { att: att !== null, t: tk !== null };
   }
@@ -29479,6 +29498,20 @@
     else if (el && r) el.textContent = '同期しました（送信 ' + r.pushed + ' / 受信 ' + r.pulled + '）／ 最終同期 ' + fmt(meta().last);
   };
   window.devSyncOnce = syncOnce;   // テスト用
+  // 2026-12-10 シールのシートをサーバーから直接取り直す（図鑑の「シートを取り直す」）。届いた数・保存できた数・失敗の理由を返す
+  window._stPackRefetch = async function(){
+    var tr = transport(); if (!tr) throw new Error('同期がオフです');
+    var got = [], cp = null, gd = 0;
+    do {
+      var rs = await post(tr.c, { since: 0, push: {}, lim: 200, g: 'sp', cur: cp });
+      flatten(rs.groups).forEach(function(x){ if (x.g === 'sp' && x.v != null) got.push(x); });
+      cp = rs.more ? rs.cur : null;
+    } while (cp && ++gd < 50);
+    if (!got.length) return { got: 0, saved: 0 };
+    var saved = await window._stPackApply(got);
+    var m = meta(); got.forEach(function(x){ var id = 'sp|' + x.n; m.u[id] = x.u; m.h[id] = hash(x.v); }); m.spAt = Date.now(); m.spOk = 1; saveMeta(m);
+    return { got: got.length, saved: saved };
+  };
   // 「今すぐ同期」は1つにまとめた（2026-12-09）：Notion との同期（Notion連携があるとき）と、同期サーバーとの同期を続けて行う
   window.syncEverythingNow = async function(){
     var el = $('devSyncStatus'); if (el) el.textContent = '同期中…';
