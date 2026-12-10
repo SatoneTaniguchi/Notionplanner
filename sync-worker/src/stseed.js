@@ -6,7 +6,7 @@
 import { kvGet, kvSet } from './gcal.js';
 
 const SEED_URL = 'https://raw.githubusercontent.com/SatoneTaniguchi/Notionplanner/main/sync-worker/seed/';
-const SEED_FILES = ['chiikawa4', 'tamagotchi4'];   // 2026-12-10 v4：元の画素のまま切り抜き（加工なし・透明なフチごと）
+const SEED_FILES = ['chiikawa5', 'tamagotchi5'];   // 2026-12-10 v5：元の画素のまま＋欠けの修正（灰色の丸の上・ハートの羽・7の上・金の星）
 
 function hexBytes(h) { const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
 
