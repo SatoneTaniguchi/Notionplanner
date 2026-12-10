@@ -10679,7 +10679,7 @@
     .st-row{display:flex;gap:8px}.st-row .st-btn{flex:1}
     .st-empty{color:#9a94a0;font-size:13px;padding:14px;text-align:center}
     .st-red{font-size:13px;color:#3a3640;line-height:1.8}
-    #stampBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:9650;border:none;border-radius:22px;padding:12px 18px;background:linear-gradient(135deg,#ff8fc0,#a98bff);color:#fff;font-weight:800;font-size:14px;font-family:inherit;box-shadow:0 6px 18px rgba(120,80,200,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:48px}
+    #stampBanner{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 148px);z-index:9650;white-space:nowrap;max-width:92vw;border:none;border-radius:22px;padding:12px 18px;background:linear-gradient(135deg,#ff8fc0,#a98bff);color:#fff;font-weight:800;font-size:14px;font-family:inherit;box-shadow:0 6px 18px rgba(120,80,200,.35);touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:48px;animation:stBob 1.6s ease-in-out infinite}
     @keyframes stBob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
     #stampRevealOv,#stampTicketOv,#stampBookOv{position:fixed;inset:0;background:rgba(30,20,60,.55);z-index:4600;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
     .st-rv-box{background:#fff;border-radius:28px;padding:22px 20px 20px;width:100%;max-width:330px;text-align:center;animation:stPop .55s cubic-bezier(.2,1.4,.4,1)}
