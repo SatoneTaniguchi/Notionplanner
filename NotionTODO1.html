@@ -2644,6 +2644,15 @@
   .tl-task-card.past { opacity:.45; }
   .cvs-loc { background:#fff !important; box-shadow: inset 0 0 0 1px #c4e6d8; }
 </style>
+<style id="type-scale-v1">
+/* 文字の階層をそろえる（2026-12-10）：時刻＝11.5px の灰、名前＝14px 太め、タグ＝10.5px。予定（Google）もタスクと同じ */
+#timeline .tl-event-title{font-size:14px!important;font-weight:650!important;color:var(--text,#2a2730)!important;letter-spacing:.01em}
+#timeline .tl-event-time{color:var(--text-2,#716b78)!important;font-weight:500!important;font-size:11.5px!important;letter-spacing:.02em}
+#timeline .tl-event-time span,#timeline .tl-task-time span{font-size:10.5px!important}
+#timeline .tl-event .tl-row1 .tl-task-time{color:var(--text-2,#716b78)!important}
+.allday-title{font-size:14px;font-weight:600}
+.allday-cal-badge{font-size:10.5px!important}
+</style>
 <style id="habit-row-v1">
 /* 日課の1行とチェックの形（2026-12-10）：タスク＝星、日課＝角の丸い四角（種類の色）。押しやすいよう34px */
 .habit-box{width:34px;height:34px;border-radius:9px;border:2px dashed var(--hb-fg,#4c9a50);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s}
@@ -6293,6 +6302,27 @@
       if (bps[0] !== lo) bps.unshift(lo);
       if (bps[bps.length-1] !== hi) bps.push(hi);
 
+      // 2026-12-10：未来の長い空き時間は、1時間ごとに190pxずつ取っていて4時間で画面の半分以上を占めた
+      //  → 続いている空きの区間をひとまとめにして、合計の高さを 190〜260px に収める（各区間は長さの比で分ける）
+      const _freeRunH = {};
+      if (!window._dragExpandMode) {
+        const isFreeSeg = (a, b) => {
+          if (isPastDay || (isToday && nowMin >= 0 && b <= nowMin)) return false;
+          if (cardItems.some(it => it.startMin >= a && it.startMin < b)) return false;
+          if (cardItems.some(it => (it.endMin - it.startMin) >= 60 && it.startMin <= a && it.endMin >= b)) return false;
+          return true;
+        };
+        let run = [];
+        const flush = () => {
+          const tot = run.reduce((x, r) => x + (r[1] - r[0]), 0);
+          if (tot >= 60) { const H = Math.min(260, 190 + (tot - 60) / 60 * 24); run.forEach(r => { _freeRunH[r[0]] = H * (r[1] - r[0]) / tot; }); }
+          run = [];
+        };
+        for (let i = 0; i < bps.length - 1; i++) {
+          if (isFreeSeg(bps[i], bps[i+1])) run.push([bps[i], bps[i+1]]); else flush();
+        }
+        flush();
+      }
       const mins = [], ys = [];
       // 最上端のカードは開始時刻線からOVERHANG分上にはみ出すため、
       // 全体を最初からOVERHANG分下げて、上端での食い込み（切れ）を防ぐ
@@ -6328,7 +6358,8 @@
               segH = Math.max(off + 8, atStart.every(it => it._compact) ? 0 : SLOT_H + 16);
               segH = Math.max(segH, segMin / 60 * SLOT_H);
             } else {
-              segH = SLOT_H + 16;
+              // 過ぎた時間のカードは1行で控えめに（2026-12-10）
+              segH = isPastSeg ? 44 : SLOT_H + 16;
             }
           } else if (window._dragExpandMode) {
             // ドラッグ中は空き時間を広げ、どの時間帯でも15分刻みで落とせるようにする。
@@ -6339,6 +6370,8 @@
           } else if (isPastSeg) {
             // 過去の空き区間 → ほぼ詰める（ラベルも消えるので最小限）
             segH = Math.min(8, segMin / 60 * SLOT_H);
+          } else if (_freeRunH[segStart] != null) {
+            segH = _freeRunH[segStart];   // ひとまとめにした空き時間（上限つき）
           } else if (segMin >= 60) {
             // 未来の空き区間（60分以上）→ 空き時間カードが入る高さ
             segH = Math.max(190, segMin / 60 * SLOT_H);
@@ -6549,6 +6582,8 @@
       const nsy = nextSlotY(endMin);
       const finalH = Math.max(40, Math.min(rawH, nsy - cardTopBase - 12));
       const isPast = isPastDay || (isToday && endMin < nowMin);
+      // 過ぎたカードは1行に縮めて控えめに（2026-12-10。横に並ぶ・縦に積むときはそのまま）
+      if (isPast && item._totalCols <= 1 && !item._stacked) item._compact = true;
       const _done = taskDisplayDone(t, currentDate);
       const _shuruiOpt = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']);
       const isHabit = isRoutineKind(t);
@@ -7774,6 +7809,8 @@
       repeatYearlyMonth = new Date().getMonth() + 1; repeatYearlyDay = new Date().getDate();
       if (typeof syncRepeatMonthlyYearlyUI === 'function') syncRepeatMonthlyYearlyUI();
     }
+    // メモ欄に、開いたタスクのメモを入れる（2026-12-10：以前は読み込みも保存もしておらず、書いたメモが消えていた）
+    setModalMemo(editingTaskId ? ((tasks.find(t => t.id === editingTaskId) || {})['(e)memo'] || '') : '');
     // 所要時間のボタンを、開いたタスクの値に合わせる（2026-12-10：以前は合わせておらず、見込み1時間のタスクでも「なし」が選ばれて見えた。
     //  新規のときも前回の値が残っていた）
     try {
@@ -7787,6 +7824,19 @@
     try { initTaskAlarmUI(editingTaskId ? tasks.find(t => t.id === editingTaskId) : null); } catch(e){}
     setTimeout(() => document.getElementById('taskNameInput').focus(), 100);
   }
+
+  // 編集画面のメモ欄（あとで／時間指定／繰り返し の3タブに1つずつある。書いたら3つとも同じにしておく）
+  function setModalMemo(v) { document.querySelectorAll('#modalOverlay .modal-memo').forEach(el => { el.value = v || ''; }); }
+  function getModalMemo() {
+    const els = [...document.querySelectorAll('#modalOverlay .modal-memo')];
+    if (!els.length) return null;
+    const act = document.querySelector('#' + ({ later:'tabLater', time:'tabTime', repeat:'tabRepeat' }[currentTab] || 'tabLater') + ' .modal-memo');
+    return String((act || els[0]).value || '').replace(/\s+$/, '');
+  }
+  document.addEventListener('input', e => {
+    const el = e.target; if (!el || !el.classList || !el.classList.contains('modal-memo')) return;
+    document.querySelectorAll('#modalOverlay .modal-memo').forEach(x => { if (x !== el) x.value = el.value; });
+  });
 
   // モーダル内の完了状態管理
   let modalDoneState = false;
@@ -8618,6 +8668,7 @@
         task['(B)種類']     = currentShurui;
         task['(B)実行期間'] = currentKikan;
         { const _u = document.getElementById('taskUrlInput'); if (_u) task['(e)URL'] = normalizeUrl(_u.value); }
+        { const _m = getModalMemo(); if (_m !== null) task['(e)memo'] = _m; }
         if (currentTab === 'time') {
           task._type = 'time';
           // 繰り返しインスタンスは「日付」を変えさせない（別日への移動は増殖バグの原因）。
@@ -8695,7 +8746,7 @@
         '(B)種類': currentShurui,
         '(B)実行期間': currentKikan,
         '(C)見込み/h': minToH(drumSelectedMin),
-        '(e)memo': '',
+        '(e)memo': getModalMemo() || '',
         '(e)URL': (function(){ const _u = document.getElementById('taskUrlInput'); return _u ? normalizeUrl(_u.value) : ''; })(),
         _repeatConfig: null,
         _legacyTags: []
