@@ -2661,14 +2661,15 @@
 .hd7.dn{background:var(--hc)}
 .hd7.td{outline:1.5px solid #cfc9d2;outline-offset:1.5px}
 /* 日課の1行とチェックの形（2026-12-10）：タスク＝星、日課＝角の丸い四角（種類の色）。押しやすいよう34px */
-.habit-box{position:relative;width:24px;height:24px;border-radius:7px;border:1.6px solid var(--hb-fg,#4c9a50);background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .15s;margin-right:4px}
+.habit-box{position:relative;width:26px;height:26px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .15s;margin-right:2px}
 .habit-box::after{content:"";position:absolute;inset:-10px}  /* 見た目は小さく、押せる範囲は広く */
-.habit-box svg{width:15px;height:15px;stroke:transparent;stroke-width:3}
-.habit-box.done{background:var(--hb-fg,#4c9a50)}
-.habit-box.done svg{stroke:#fff}
+/* 2026-12-10：日課のチェックも星。押す前は種類の色の点線、押したら種類の色で塗る（タスクの星は灰の実線→金色） */
+.habit-box svg{width:24px;height:24px;fill:none;stroke:var(--hb-fg,#4c9a50);stroke-width:1.7;stroke-dasharray:2.4 2.2;stroke-linecap:round}
+.habit-box.done svg{fill:var(--hb-fg,#4c9a50);stroke-dasharray:none;stroke-width:1.2}
+.habit-box.done{animation:starPop .3s ease}
 .habit-box:active,.habit-star:active{transform:scale(.88)}
-.habit-box.sm{width:22px;height:22px;border-radius:6px;margin-left:auto}
-.habit-box.sm svg{width:14px;height:14px}
+.habit-box.sm{width:24px;height:24px;margin-left:auto}
+.habit-box.sm svg{width:21px;height:21px}
 .habit-star.sm{width:28px;height:28px;margin-left:auto}
 .tl-task-card.tl-habit{background:var(--hb-bg,#eaf6ea)!important;border-color:transparent!important;border-radius:14px!important}
 .tl-task-card.tl-habit::before{display:none!important}
@@ -5999,7 +6000,7 @@
         if (_isHb && _shuruiOpt) { item.style.setProperty('--hb-bg', _shuruiOpt.bg); item.style.setProperty('--hb-fg', _shuruiOpt.color); }
         // 2026-12-10：タスクは星、日課は角の丸い四角
         const _ck = _isHb
-          ? `<span data-allday-check="${t.id}" class="habit-box sm${_done?' done':''}"><svg viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
+          ? `<span data-allday-check="${t.id}" class="habit-box sm${_done?' done':''}"><svg viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>`
           : `<span data-allday-check="${t.id}" class="habit-star sm${_done?' done':''}"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>`;
         item.innerHTML = `<span class="allday-title" style="color:${_done?'#9a94a0':'#2a2730'};${_done?'text-decoration:line-through;':''}">${t.name}</span>`
           + badgeHTML + _ck;
@@ -6666,7 +6667,7 @@
       checkEl.dataset.check = t.id;
       if (isHabit) {
         checkEl.className = 'habit-box' + (_done?' done':'');
-        checkEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        checkEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg>';
         card.classList.add('tl-habit');
         if (_shuruiOpt) { card.style.setProperty('--hb-bg', _shuruiOpt.bg); card.style.setProperty('--hb-fg', _shuruiOpt.color); }
         const _run = (t._type === 'repeat') ? habitRunCount(t) : 0;
@@ -15191,7 +15192,7 @@
         return '<div class="rt-item' + (i.done ? ' done' : '') + '" onclick="' + act + '">'
           // 2026-12-10：スケジュールとそろえる（日課＝角の丸い四角・種類の色／定期＝星）
           + (i.h
-            ? (function(){ const so = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']); return '<span class="habit-box' + (i.done ? ' done' : '') + '" style="--hb-fg:' + (so ? so.color : '#4c9a50') + ';margin-right:4px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'; })()
+            ? (function(){ const so = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']); return '<span class="habit-box' + (i.done ? ' done' : '') + '" style="--hb-fg:' + (so ? so.color : '#4c9a50') + ';margin-right:4px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>'; })()
             : '<span class="habit-star' + (i.done ? ' done' : '') + '" style="margin-right:4px"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>')
           + '<div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
           + (side ? '<span class="rt-side">' + side + '</span>' : '')
