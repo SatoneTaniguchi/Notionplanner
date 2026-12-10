@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1022</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1023</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1022</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1023</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11029,8 +11029,8 @@
   var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];var cap=dmax;
   var hd=new Float32Array(n);for(i=0;i<n;i++){var xv=Math.min(1,DT[i]/cap);hd[i]=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);}
   var rb=Math.max(2,Math.round(S*0.025));hd=_stdBlur(_stdBlur(hd,W,H,rb),W,H,rb);var Bs=_stdBlur(B,W,H,Math.max(1,Math.round(S*.006)));for(i=0;i<n;i++)hd[i]*=Bs[i];
-  // 平らな透明のフチ（ボンドロの縁取り）：外側の角だけ丸く落とす。ドームはその上に乗る
-  var FL=0.12,LR=RIM*0.55,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.sqrt(tt*(2-tt));}
+  // ふっくらした透明のフチ（ボンドロの縁取り）：外側から丸く盛り上がる。ドームはその上に乗る
+  var FL=0.24,LR=RIM*1.0,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.pow(tt*(2-tt),0.6);}  // フチもふっくら（外側から丸く盛り上がる）
   hf=_stdBlur(hf,W,H,Math.max(1,Math.round(S*.004)));
   var h=new Float32Array(n);for(i=0;i<n;i++)h[i]=(hf[i]+(1-FL)*hd[i])*(M[i]>0.02?1:0);
   var hs=_stdBlur(h,W,H,1),TH=0.21;

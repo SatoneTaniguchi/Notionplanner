@@ -112,8 +112,8 @@ function make(src){var img=new Image();img.onload=function(){
   var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];var cap=dmax;
   var hd=new Float32Array(n);for(i=0;i<n;i++){var xv=Math.min(1,DT[i]/cap);hd[i]=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);}
   var rb=Math.max(2,Math.round(S*0.025));hd=blur(blur(hd,W,H,rb),W,H,rb);var Bs=blur(B,W,H,Math.max(1,Math.round(S*.006)));for(i=0;i<n;i++)hd[i]*=Bs[i];
-  // 平らな透明のフチ（ボンドロの縁取り）：外側の角だけ丸く落とす。ドームはその上に乗る
-  var FL=0.12,LR=RIM*0.55,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.sqrt(tt*(2-tt));}
+  // ふっくらした透明のフチ（ボンドロの縁取り）：外側から丸く盛り上がる。ドームはその上に乗る
+  var FL=0.24,LR=RIM*1.0,hf=new Float32Array(n);for(i=0;i<n;i++){var tt=Math.max(0,Math.min(1,(RIM-DO[i])/LR));hf[i]=FL*Math.pow(tt*(2-tt),0.6);}  // フチもふっくら（外側から丸く盛り上がる）
   hf=blur(hf,W,H,Math.max(1,Math.round(S*.004)));
   var h=new Float32Array(n);for(i=0;i<n;i++)h[i]=(hf[i]+(1-FL)*hd[i])*(M[i]>0.02?1:0);
   var hs=blur(h,W,H,1),TH=0.21;
