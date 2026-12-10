@@ -10836,7 +10836,15 @@
     const counts = [0, 0, 0, 0]; ids.forEach(i => { counts[stickerInfo(i).rar]++; });
     const body = _stBookTab === 'sheet'
       ? stSheetList().map(sh => stSheetHTML(sh, st.collection)).join('')
-      : `<div class="st-bk-grid">${ids.length ? ids.map(i => `<div class="st-bk-cell" title="${stampEsc(stickerInfo(i).name)}">${stickerHTML(i, 62)}${st.collection[i] > 1 ? '<i>×' + st.collection[i] + '</i>' : ''}</div>`).join('') : '<div class="st-empty">まだシールがありません</div>'}</div>`;
+      : (function () {
+          // 2026-12-10「ぜんぶ」は出る可能性のあるシールを全部（持っているもの→まだのもの〈薄く〉の順、それぞれレア度の高い順）
+          const all = ids.slice(), seen = {}; ids.forEach(i => { seen[i] = 1; });
+          const rest = [];
+          ST_IMG.forEach(x => { const i = 'j:' + x.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } });
+          ST_PACK.forEach(sh => sh.p.forEach(p => { const i = 'p:' + sh.id + ':' + p.k; if (!seen[i]) { seen[i] = 1; rest.push(i); } }));
+          rest.sort((a, b) => stickerInfo(b).rar - stickerInfo(a).rar);
+          return `<div class="st-bk-grid">${all.concat(rest).map(i => `<div class="st-bk-cell${st.collection[i] ? '' : ' off'}" title="${stampEsc(stickerInfo(i).name)}">${stickerHTML(i, 62)}${st.collection[i] > 1 ? '<i>×' + st.collection[i] + '</i>' : ''}</div>`).join('')}</div>`;
+        })();
     ov.innerHTML = `<div class="st-bk-box">
       <div class="st-bk-head"><b>📖 シール図鑑</b><span>${ids.length}種類ゲット</span><button onclick="document.getElementById('stampBookOv').remove()">とじる</button></div>
       <div class="st-bk-sum">${ST_RAR.map((r, i) => `<span style="color:${r.color}">${r.k} ${counts[i]}</span>`).join('　')}</div>
@@ -10934,6 +10942,7 @@
     .st-sh{position:relative;width:100%;border-radius:16px;overflow:hidden;margin-bottom:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05),0 1px 4px rgba(0,0,0,.06)}
     .st-sh-pc{position:absolute;display:block;object-fit:contain;filter:drop-shadow(0 1.5px 2px rgba(80,60,90,.25));cursor:pointer;-webkit-user-drag:none}
     .st-sh-pc.off{filter:grayscale(1);opacity:.22}
+    .st-bk-cell.off > *{filter:grayscale(1);opacity:.25}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
     `;
@@ -29186,6 +29195,26 @@
           if (withT && first.some(function(x){ return x.g === 't'; })) dropStaleTasks(first.filter(function(x){ return x.g === 't'; }), m);
         }
         m.init = true; m.ti = withT; m.rc = 1; m.since = res.now || 0; saveMeta(m);
+      }
+      // 2026-12-10 シールのシート：受け取った記録はあるのに手元（IndexedDB）に無いもの（古い版のアプリで受け取って読み飛ばした等）は、sp だけ最初から取り直す
+      if (withT && window._stPackReady && window._stPackItems && Date.now() - (m.spAt || 0) > 10 * 60 * 1000){
+        var have = window._stPackItems() || {}, miss = Object.keys(m.h).some(function(id){ return id.indexOf('sp|') === 0 && have[id.slice(3)] === undefined; });
+        if (miss || !m.spChk){
+          m.spAt = Date.now(); m.spChk = 1;
+          var got = [], cp = null, gd = 0;
+          do {
+            var rs = await post(tr.c, { since: 0, push: {}, lim: 200, g: 'sp', cur: cp });
+            flatten(rs.groups).forEach(function(x){ if (x.g === 'sp') got.push(x); });
+            cp = rs.more ? rs.cur : null;
+          } while (cp && ++gd < 50);
+          var need = got.filter(function(x){ return x.v != null && have[x.n] === undefined; });
+          if (need.length){
+            applyItems(need);
+            need.forEach(function(x){ var id = 'sp|' + x.n; m.u[id] = x.u; m.h[id] = hash(x.v); });
+            pulled += need.length; applied = applied.concat(need);
+          }
+          saveMeta(m);
+        }
       }
       // この端末で変わったものを送る
       var now = Date.now(), cur = collect(withT), push = {};

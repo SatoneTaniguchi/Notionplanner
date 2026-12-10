@@ -83,7 +83,15 @@ async function getSince(env, since) {
 }
 // 分けて受け取る（タスクが多いと1回の返事が大きくなり、無料枠のCPU時間を超えるため）。
 //  並びは (s, g, n)。cur={s,g,n} の続きから lim 件。
-async function getSincePaged(env, since, cur, lim) {
+async function getSincePaged(env, since, cur, lim, g) {
+  // 2026-12-10：g を指定したらそのグループだけ（シールのシートの取り直しなど）
+  if (g) {
+    const q = cur
+      ? await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?6 AND s > ?1 AND (s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4)))) ORDER BY s, g, n LIMIT ?5')
+          .bind(since || 0, cur.s, String(cur.g), String(cur.n), lim, String(g)).all()
+      : await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE g = ?3 AND s > ?1 ORDER BY s, g, n LIMIT ?2').bind(since || 0, lim, String(g)).all();
+    return q.results || [];
+  }
   const r = cur
     ? await env.DB.prepare('SELECT g, n, u, s, v FROM items WHERE s > ?1 AND (s > ?2 OR (s = ?2 AND (g > ?3 OR (g = ?3 AND n > ?4)))) ORDER BY s, g, n LIMIT ?5')
         .bind(since || 0, cur.s, String(cur.g), String(cur.n), lim).all()
@@ -117,7 +125,7 @@ async function handleSync(req, env) {
   if (body.lim) {
     // 新しいアプリ：分けて返す。more=true なら cur を付けてもう一度呼ぶ
     const lim = Math.min(Math.max(Number(body.lim) || 500, 50), 1000);
-    const rows = await getSincePaged(env, Number(body.since) || 0, body.cur || null, lim);
+    const rows = await getSincePaged(env, Number(body.since) || 0, body.cur || null, lim, typeof body.g === 'string' ? body.g : '');
     rows.forEach(r => { (groups[r.g] = groups[r.g] || {})[r.n] = { u: r.u, v: r.v }; });
     const last = rows[rows.length - 1];
     const more = rows.length >= lim;
