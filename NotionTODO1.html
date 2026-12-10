@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1011</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1012</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1011</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1012</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10549,11 +10549,39 @@
     ids.forEach(id => { const sh = by[id]; sh.p.sort((a, b) => (+a.k - +b.k) || String(a.k).localeCompare(String(b.k))); });
     return Promise.all(ids.map(id => stPackPut(by[id]))).then(stPackLoad).then(function () {
       try { localStorage.removeItem('stPackErr'); } catch (e) {}
+      stampReplaceOld();
       try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
       return ST_PACK.reduce((n, sh) => n + sh.p.length, 0);
     }).catch(function (e) { try { localStorage.setItem('stPackErr', String(e && e.message || e)); } catch (_) {} throw e; });
   };
-  stPackLoad().then(function () { window._stPackReady = true; });
+  // 2026-12-10 組み立てて描く古いシール（ID が「数.数.数.数.数」）を、読み込んだシートのシールに置き換える（ユーザーの希望）
+  //  レア度の一番近いものから、古いIDで決まる1枚を選ぶ（どの端末でも同じ結果になり、同期で食い違わない）
+  function stampReplaceOld() {
+    try {
+      if (!ST_PACK.length) return;
+      const st = stampLoad(), isOld = id => /^\d+(\.\d+){2,}$/.test(String(id));
+      const olds = new Set(); Object.keys(st.collection).forEach(i => { if (isOld(i)) olds.add(i); });
+      st.slots.forEach(x => { if (x && isOld(x.id)) olds.add(x.id); }); st.pending.forEach(i => { if (isOld(i)) olds.add(i); });
+      st.completed.forEach(c => (c.stickers || []).forEach(i => { if (isOld(i)) olds.add(i); }));
+      if (!olds.size) return;
+      const pool = []; ST_PACK.forEach(sh => sh.p.forEach(p => { if (!p.deco) pool.push({ id: 'p:' + sh.id + ':' + p.k, rar: p.rar }); }));
+      pool.sort((a, b) => a.id < b.id ? -1 : 1);
+      const used = new Set(Object.keys(st.collection)), map = {};
+      Array.from(olds).sort().forEach(function (o) {
+        const rar = stickerParse(o).rar, best = Math.min(...pool.map(x => Math.abs(x.rar - rar)));
+        let c = pool.filter(x => Math.abs(x.rar - rar) === best); const fresh = c.filter(x => !used.has(x.id)); if (fresh.length) c = fresh;
+        let h = 0; for (const ch of o) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        map[o] = c[h % c.length].id; used.add(map[o]);
+      });
+      const col = {}; Object.keys(st.collection).forEach(i => { const k = map[i] || i; col[k] = (col[k] || 0) + st.collection[i]; }); st.collection = col;
+      st.slots.forEach(x => { if (x && map[x.id]) x.id = map[x.id]; });
+      st.pending = st.pending.map(i => map[i] || i);
+      st.completed.forEach(c => { if (c.stickers) c.stickers = c.stickers.map(i => map[i] || i); });
+      stampSave(st);
+      try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
+    } catch (e) {}
+  }
+  stPackLoad().then(function () { window._stPackReady = true; stampReplaceOld(); });
   function stMix(hex, to, t) {   // hex と to を t の割合で混ぜる（ゼリーの明るい芯・濃い縁に使う）
     const p = h => [1,3,5].map(i => parseInt(String(h).slice(i, i + 2), 16));
     const a = p(hex), b = p(to);
