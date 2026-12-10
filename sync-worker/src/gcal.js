@@ -427,7 +427,8 @@ async function pullFromGoogle(ctx, tok, cal, range) {
     let tid = gm ? gm.tid : null;
     if (!tid && pv.taskId) { const x = await getTask(env, pv.taskId); if (x && x.t) tid = pv.taskId; }
     if (!tid && pv.notionPageId) {
-      const x = await env.DB.prepare("SELECT n FROM items WHERE g = 't' AND v LIKE ?1 LIMIT 1").bind('%"_notionId":"' + pv.notionPageId + '"%').first();
+      // D1 は LIKE の型が50バイトまで（NotionID 入りの型は超えて「too complex」で同期全体が止まった・2026-12-10）→ json_extract で比べる
+      const x = await env.DB.prepare("SELECT n FROM items WHERE g = 't' AND v IS NOT NULL AND json_extract(v, '$._notionId') = ?1 LIMIT 1").bind(String(pv.notionPageId)).first();
       if (x) tid = x.n;
     }
     if (ev.status === 'cancelled') {
