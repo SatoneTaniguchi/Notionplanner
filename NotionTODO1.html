@@ -10533,8 +10533,13 @@
     if (customs.length && Math.random() < 0.18) return 'c:' + customs[Math.floor(Math.random() * customs.length)].id;
     let roll = Math.random() * ST_RAR.reduce((s, r) => s + r.w, 0), rar = 0;
     for (let i = 0; i < ST_RAR.length; i++) { if ((roll -= ST_RAR[i].w) < 0) { rar = i; break; } }
-    // スーパーレア以上の半分は、ゼリーの絵のシール（同じレア度のものから）
-    if (rar >= 2 && Math.random() < 0.5) { const js = ST_IMG.filter(x => x.rar === rar); if (js.length) return 'j:' + js[Math.floor(Math.random() * js.length)].k; }
+    // 2026-12-10：新しく出るのは絵のシール（ST_IMG）だけ（ユーザーの希望。組み立てて描くシールは出さない。すでに持っている分は表示だけ残す）
+    //  引いたレア度に一番近いレア度の絵から選ぶ
+    if (ST_IMG.length) {
+      const best = Math.min(...ST_IMG.map(x => Math.abs(x.rar - rar)));
+      const js = ST_IMG.filter(x => Math.abs(x.rar - rar) === best);
+      return 'j:' + js[Math.floor(Math.random() * js.length)].k;
+    }
     const pick = a => a[Math.floor(Math.random() * a.length)];
     return [Math.floor(Math.random() * ST_SP.length), Math.floor(Math.random() * ST_PAL.length), Math.floor(Math.random() * 6), pick(ST_ACC_BY_RAR[rar]), rar].join('.');
   }
