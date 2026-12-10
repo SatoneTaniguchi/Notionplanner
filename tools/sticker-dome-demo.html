@@ -181,7 +181,17 @@ function make(src){var img=new Image();img.onload=function(){
   var LN=new Float32Array(n);for(i=0;i<n;i++)LN[i]=(DK[i]>0&&BIGD[i]<0.03)?1:0;
   // 顔の線だけを上の層に：目（とても暗い・小さめの塊が横に2つ並んだもの）を見つけ、その顔のまわりの線だけ残す。
   //  目が見つからないシール（星・ハート・ステッキ・数字など）は線を上に出さない
-  (function(){var lab=new Int32Array(n),cs=[];
+  // 顔の範囲をシールごとに手で決めてあるとき（_FHM[src]＝[[x0,y0,x1,y1],…]、元の絵の大きさを10とした範囲。[]＝顔なし）は、
+  //  その範囲にほぼ収まる線の塊だけを上の層に。無ければ下の自動判定
+  var FHx=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:undefined;
+  if(FHx!==undefined){(function(){var bx=(FHx||[]).map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];});
+    var lab=new Uint8Array(n),j,t;
+    for(j=0;j<n;j++){if(!LN[j]||lab[j])continue;var st=[j],pix=[];lab[j]=1;
+      while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=1;st.push(q);}}}
+      var keep=false;if(pix.length>=3)for(var r=0;r<bx.length&&!keep;r++){var B4=bx[r],inn=0;for(t=0;t<pix.length;t++){var px=pix[t]%W,py=(pix[t]-px)/W;if(px>=B4[0]&&px<=B4[2]&&py>=B4[1]&&py<=B4[3])inn++;}if(inn>=pix.length*0.75)keep=true;}
+      if(!keep)for(t=0;t<pix.length;t++)LN[pix[t]]=0;}})();}
+  else (function(){var lab=new Int32Array(n),cs=[];
     for(var j=0;j<n;j++){if(!LN[j]||lab[j])continue;var id=cs.length+1,st=[j],pix=[];lab[j]=id;
       while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
         for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=id;st.push(q);}}}

@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1033</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1034</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1033</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1034</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10807,9 +10807,13 @@
       </div>`;
     document.body.appendChild(ov);
     // 2026-12-10 出たシールも立体（ガラスのドーム）で見せる。指で動かせる
-    try { const sv = stSrcOf(id); if (sv) stDomeMount(ov.querySelector('.st-rv-sticker'), sv, 190); } catch (e) {}
+    try { const sv = stSrcOf(id); if (sv) stDomeMount(ov.querySelector('.st-rv-sticker'), sv, 190, stFaceOf(id)); } catch (e) {}
   }
   // シールの絵のURL（立体表示用）。組み立てて描く古いシールは無し
+  // 2026-12-11 シールごとの顔の範囲（立体表示で目・口・ほっぺの線を表面に出す所）。全シールを1枚ずつ目で確かめて決めた。
+  //  値＝元の絵の幅・高さを10とした四角 [x0,y0,x1,y1] の並び。[]＝顔なし（線を表面に出さない）。表に無いシールは自動で判定
+  const ST_FACE = {"p:chiikawa:1":[],"p:chiikawa:2":[],"p:chiikawa:3":[[1.3,3.3,7.7,7.3]],"p:chiikawa:4":[[1.8,2.4,7.8,6.2]],"p:chiikawa:5":[],"p:chiikawa:6":[],"p:chiikawa:7":[[2.0,2.2,3.8,3.8],[5.4,2.0,6.9,3.8],[8.2,1.3,9.6,2.9]],"p:chiikawa:8":[[3.1,2.3,6.8,5.6]],"p:chiikawa:9":[],"p:chiikawa:10":[[2.0,3.5,7.6,5.4]],"p:chiikawa:11":[],"p:chiikawa:12":[],"p:chiikawa:13":[[2.0,5.0,6.6,8.0]],"p:chiikawa:14":[[3.8,3.0,6.4,5.8]],"p:chiikawa:15":[[1.8,3.0,6.8,6.8]],"p:chiikawa:16":[[3.4,3.3,7.0,5.3]],"p:chiikawa:17":[],"p:chiikawa:18":[[3.2,3.6,7.0,5.4]],"p:chiikawa:19":[[3.2,3.8,7.3,5.5]],"p:chiikawa:20":[],"p:chiikawa:21":[[2.8,2.6,6.8,4.7]],"p:chiikawa:22":[[4.1,3.5,6.4,5.3]],"p:chiikawa:23":[],"p:chiikawa:24":[],"p:chiikawa:25":[],"p:chiikawa:26":[],"p:chiikawa:27":[],"p:tamagotchi:1":[[1.5,3.5,7.8,6.9]],"p:tamagotchi:2":[[2.6,3.7,7.8,5.2]],"p:tamagotchi:3":[[2.4,2.8,7.4,6.4]],"p:tamagotchi:4":[[2.4,2.0,8.0,6.2],[3.8,6.2,6.8,7.3]],"p:tamagotchi:7":[[2.5,1.8,6.4,4.9]],"p:tamagotchi:8":[],"p:tamagotchi:9":[[1.5,3.4,8.5,6.6]],"p:tamagotchi:10":[],"p:tamagotchi:11":[[3.0,3.4,8.3,5.9]],"p:tamagotchi:13":[[1.8,3.8,7.6,7.2]],"p:tamagotchi:14":[[2.2,2.8,7.9,7.4],[3.8,7.3,6.8,8.4]],"p:tamagotchi:15":[[2.5,4.5,7.0,5.8]],"p:tamagotchi:17":[[2.2,4.95,8.8,8.6]],"p:tamagotchi:18":[[2.4,1.8,7.7,7.0],[3.8,7.0,6.8,8.0]],"p:tamagotchi:19":[[2.0,4.75,8.3,7.9]],"p:tamagotchi:21":[],"p:tamagotchi:23":[[2.6,4.6,7.8,7.0]],"p:tamagotchi:24":[[3.5,4.9,7.6,6.0]],"p:tamagotchi:25":[[2.5,3.4,7.6,6.4]],"p:tamagotchi:26":[[2.5,4.1,7.2,5.5]],"p:tamagotchi:28":[[1.2,3.6,7.9,7.0]],"p:tamagotchi:29":[],"p:tamagotchi:32":[[1.5,4.15,8.2,7.2]],"p:tamagotchi:33":[],"p:tamagotchi:34":[[1.6,3.0,7.4,6.7]],"p:tamagotchi:35":[],"p:tamagotchi:36":[[3.8,2.9,7.3,5.6]],"p:tamagotchi:39":[[2.6,4.3,7.6,5.8]],"p:tamagotchi:40":[[2.2,5.0,8.6,8.1]],"p:tamagotchi:41":[[2.5,2.0,7.6,7.6]],"p:tamagotchi:42":[[2.2,3.6,8.9,7.0]],"p:tamagotchi:43":[[1.3,5.5,8.3,8.6]],"p:tamagotchi:44":[[2.4,3.8,7.7,7.4]],"p:tamagotchi:45":[[2.0,5.0,8.2,8.3]],"p:tamagotchi:46":[[2.5,4.4,8.2,6.9]],"p:tamagotchi:47":[[2.2,5.55,9.1,8.9]],"p:tamagotchi:50":[],"p:tamagotchi:51":[],"p:tamagotchi:52":[],"p:tamagotchi:53":[],"p:tamagotchi:54":[],"p:tamagotchi2:1":[[2.0,4.4,7.0,7.0]],"p:tamagotchi2:2":[[2.6,4.3,6.8,6.3]],"p:tamagotchi2:3":[[3.3,3.0,6.9,5.5]],"p:tamagotchi2:4":[[3.0,4.4,7.4,6.3]],"p:tamagotchi2:5":[],"p:tamagotchi2:6":[[4.8,3.3,6.4,5.3]],"p:tamagotchi2:7":[],"p:tamagotchi2:8":[[3.2,4.6,7.2,7.0]],"p:tamagotchi2:9":[],"p:tamagotchi2:10":[[3.0,5.2,7.0,7.9]],"p:tamagotchi2:11":[[2.8,5.1,7.0,8.1]],"p:tamagotchi2:12":[[3.8,3.5,7.6,6.0]],"p:tamagotchi2:13":[[3.0,3.5,7.0,5.8]],"p:tamagotchi2:14":[[4.0,2.0,7.2,4.0]],"p:tamagotchi2:15":[[3.4,3.3,7.4,6.8]],"p:tamagotchi2:16":[[3.8,5.4,8.0,7.5]],"p:tamagotchi2:17":[[3.4,5.0,7.5,7.6]],"p:tamagotchi2:18":[[4.3,4.3,7.7,6.2]],"p:tamagotchi2:19":[[2.6,4.55,7.1,6.6]],"p:tamagotchi2:20":[[3.2,3.2,7.2,5.8]],"p:tamagotchi2:21":[[3.3,5.1,7.8,7.1]],"p:tamagotchi2:22":[[3.4,5.1,7.4,8.0]],"p:tamagotchi2:23":[],"p:tamagotchi2:24":[[2.6,5.1,6.3,7.4]],"p:tamagotchi2:25":[],"p:tamagotchi2:26":[[4.0,5.0,7.2,6.8]],"p:tamagotchi2:27":[],"p:tamagotchi2:28":[[4.5,2.6,7.6,4.5]],"p:tamagotchi2:29":[[3.0,3.5,6.8,6.5]],"p:tamagotchi2:30":[[3.0,5.6,7.1,8.5]],"p:tamagotchi2:31":[[3.4,5.9,8.2,8.2]],"p:tamagotchi2:32":[[2.0,5.7,7.8,8.6]],"p:tamagotchi2:33":[[3.4,4.6,7.2,6.7]],"p:tamagotchi2:34":[[2.6,3.8,7.6,6.6]],"p:tamagotchi2:35":[[3.9,2.4,7.0,4.4]],"p:tamagotchi2:36":[[3.8,5.9,8.0,8.3]],"p:tamagotchi2:37":[[3.6,4.8,5.6,6.6]],"p:tamagotchi2:38":[],"p:tamagotchi2:39":[],"p:tamagotchi2:40":[[3.2,5.7,7.4,8.6]],"p:tamagotchi2:41":[],"p:tamagotchi2:42":[],"p:chiikawaclinic:1":[[2.0,3.0,8.5,6.6]],"p:chiikawaclinic:2":[[2.4,3.5,8.9,6.8]],"p:chiikawaclinic:3":[],"p:chiikawaclinic:4":[[2.4,3.6,8.3,6.0]],"p:chiikawaclinic:5":[[2.3,3.3,9.0,5.9]],"p:chiikawaclinic:6":[],"p:chiikawaclinic:7":[[1.6,5.25,7.6,7.6]],"p:chiikawaclinic:8":[[2.2,4.4,8.3,7.0]],"p:chiikawaclinic:9":[[2.8,3.2,8.7,6.4]],"p:chiikawaclinic:10":[[2.0,4.0,8.6,7.3]],"p:chiikawaclinic:11":[],"p:chiikawaclinic:12":[[4.0,2.6,8.0,6.0]],"p:chiikawaclinic:13":[],"p:chiikawaclinic:14":[[2.2,4.05,8.4,6.0]],"p:chiikawaclinic:15":[[2.4,3.9,8.4,5.7]],"p:chiikawaclinic:16":[[3.6,2.9,6.4,5.4]],"p:chiikawaclinic:17":[[2.2,2.7,8.4,5.9]],"p:chiikawaclinic:18":[[4.5,3.2,8.6,6.0]],"p:chiikawaclinic:19":[[2.0,2.2,8.4,6.4]],"p:chiikawaclinic:20":[[2.8,4.3,6.2,6.8]],"p:chiikawaclinic:21":[],"p:chiikawaclinic:22":[[2.2,4.2,8.2,6.4]],"p:chiikawaclinic:23":[[2.2,3.6,8.5,6.7]],"p:chiikawaclinic:24":[[2.2,2.9,8.6,6.4]],"p:chiikawaclinic:25":[[1.8,4.1,8.8,6.9]],"p:chiikawaclinic:26":[],"p:chiikawaclinic:27":[[1.3,4.2,8.0,7.0]],"p:chiikawaclinic:28":[[2.6,3.7,8.0,6.3]],"p:chiikawaclinic:29":[[2.0,5.6,8.4,7.4]],"p:chiikawaclinic:30":[[2.4,5.2,8.4,7.2]],"p:chiikawaclinic:31":[[1.8,5.0,7.6,8.3]],"p:chiikawaclinic:32":[[2.6,5.3,8.0,7.7]],"p:chiikawaclinic:33":[[1.0,4.45,5.0,7.0],[5.8,4.35,9.5,7.0]],"p:chiikawaclinic:34":[[1.8,4.6,8.6,7.2]],"p:chiikawaclinic:35":[[3.8,2.0,7.0,5.5]],"p:chiikawaclinic:36":[[2.8,4.45,7.6,7.4]],"p:chiikawaclinic:37":[[3.2,3.5,7.4,5.3]],"p:chiikawaclinic:38":[[1.0,3.8,5.2,7.2]],"p:chiikawaclinic:39":[[2.0,5.0,7.6,7.6]],"p:chiikawaclinic:40":[[2.4,3.4,7.4,5.1]],"p:chiikawaclinic:41":[],"p:chiikawaclinic:42":[[0.8,5.7,3.2,7.2],[3.8,5.6,6.2,7.4],[6.7,5.7,9.3,7.4]],"p:chiikawaclinic:43":[[0.8,4.8,6.0,7.0]],"p:chiikawaclinic:44":[[2.8,2.9,7.4,4.4]],"p:chiikawaclinic:45":[[2.2,5.0,8.0,7.3]],"p:chiikawaclinic:46":[[1.6,5.2,8.4,7.4]],"p:chiikawaclinic:47":[[2.4,5.0,7.8,7.4]],"p:chiikawaclinic2:1":[[2.4,3.6,8.5,5.9]],"p:chiikawaclinic2:2":[[1.9,3.0,8.0,6.0]],"p:chiikawaclinic2:3":[[1.8,4.0,5.4,5.9]],"p:chiikawaclinic2:4":[[2.4,3.95,8.0,5.8]],"p:chiikawaclinic2:5":[[4.0,3.1,6.7,5.4]],"p:chiikawaclinic2:6":[[2.0,4.5,8.4,7.4]],"p:chiikawaclinic2:7":[[2.0,3.9,7.4,6.4]],"p:chiikawaclinic2:8":[[1.4,5.0,8.2,7.8]],"p:chiikawaclinic2:9":[[2.6,4.0,7.3,5.6]],"p:chiikawaclinic2:10":[[2.0,3.5,7.6,6.2]],"p:chiikawaclinic2:11":[[2.4,3.7,7.2,7.6]],"p:chiikawaclinic2:12":[[2.4,4.1,8.0,5.8]],"p:chiikawaclinic2:13":[[3.2,5.2,7.0,7.0]],"p:chiikawaclinic2:14":[[1.8,3.7,6.4,5.6]],"p:chiikawaclinic2:15":[[1.6,2.6,8.3,5.7]],"p:chiikawaclinic2:16":[[2.0,4.2,7.8,7.5]],"p:chiikawaclinic2:17":[[2.6,3.75,7.1,5.6]],"p:chiikawaclinic2:18":[[1.6,5.45,8.4,7.2]],"p:chiikawaclinic2:19":[[1.8,3.9,8.0,6.6]],"p:chiikawaclinic2:20":[[1.4,3.2,8.2,5.9]],"p:chiikawaclinic2:21":[[3.2,4.4,7.3,6.0]],"p:chiikawaclinic2:22":[[2.2,3.9,8.0,6.2]],"p:chiikawaclinic2:23":[[2.0,5.4,8.2,7.6]],"p:chiikawaclinic2:24":[[2.0,4.4,7.4,6.2]],"p:chiikawaclinic2:25":[[1.5,4.0,6.6,5.8]],"p:chiikawaclinic2:26":[[2.0,4.6,7.4,6.8]],"p:chiikawaclinic2:27":[[1.8,4.75,8.2,6.6]],"p:chiikawaclinic2:28":[],"p:chiikawaclinic2:29":[[1.3,4.2,7.1,6.9]],"p:chiikawaclinic2:30":[[2.4,5.3,8.4,7.6]],"p:chiikawaclinic2:31":[[1.6,3.5,7.3,5.9]],"p:chiikawaclinic2:32":[[2.0,3.4,6.6,6.2]],"p:chiikawaclinic2:33":[[1.8,3.8,5.8,6.1]],"p:chiikawaclinic2:34":[[1.8,3.6,8.3,5.9]],"j:usa":[[2.8,3.8,7.4,5.4]],"j:neko":[[2.2,3.4,7.4,4.8]],"j:kuma":[[3.5,3.5,6.6,4.8]],"j:hiyo":[[3.2,4.1,6.5,5.4]],"j:shirokuma":[[3.2,2.2,6.8,3.4],[2.6,4.8,7.4,6.3]],"j:shizuku_nemu":[[2.3,5.0,7.0,7.2]],"j:shizuku_clover":[[1.8,4.6,7.0,6.8]],"j:shizuku_niji":[[2.3,5.6,7.2,8.9]],"j:shizuku_hana":[[2.0,6.8,7.6,9.1]],"j:hoshi_pink":[],"j:shizuku_wink":[[1.2,5.0,7.2,7.8]],"j:shizuku_kin":[[2.4,5.6,7.0,7.6]],"j:hoshi_ao":[],"j:shizuku_murasaki":[[2.4,5.0,6.6,7.0]],"j:shizuku_ao":[[2.0,6.2,7.5,8.7]],"j:shizuku_gin":[[2.7,5.0,8.0,8.1]],"j:tsuki_usa":[[5.0,2.7,7.4,3.6]],"j:wakusei_usa":[[3.2,5.0,6.6,6.2]],"j:heart_toro":[],"j:hoshi_usa":[[2.6,4.8,5.0,6.0]],"j:glass_heart_usa":[[3.4,4.2,5.9,6.0]],"j:glass_wakusei":[],"j:glass_hoshi":[],"j:wakusei_heart":[],"j:wakusei_pink":[],"j:tsuki_usa2":[[3.0,1.9,4.8,3.0]],"j:mikazuki":[],"j:kumo_hoshi":[],"j:tenshi_usa":[[3.8,5.3,6.6,6.4]],"j:glass_heart":[],"j:glass_kumo":[],"j:hane_kumo":[],"j:chou":[],"j:kumo_tsuki":[],"j:kumo":[],"j:ribbon_pink":[],"j:ribbon_ao":[]};
+  function stFaceOf(id) { id = String(id || ''); return Object.prototype.hasOwnProperty.call(ST_FACE, id) ? ST_FACE[id] : undefined; }
   function stSrcOf(id) {
     id = String(id || '');
     if (id.indexOf('p:') === 0) return ((stPackPiece(id) || {}).p || {}).src || '';
@@ -10922,7 +10926,7 @@
       <div class="st-zm-name">${stampEsc(inf.name)}</div>
       <div class="st-zm-meta"><span style="color:${r.color}">${r.k}・${r.label}</span>　${n ? '×' + n + ' 持っています' : '🔒 まだ持っていません'}</div></div>`;
     document.body.appendChild(ov);    // 2026-12-10 持っているシールは立体（ガラスのドーム）で。指で動かすと光が流れる
-    if (n && src) { try { stDomeMount(ov.querySelector('.st-zm-pic'), src); } catch (e) {} }
+    if (n && src) { try { stDomeMount(ov.querySelector('.st-zm-pic'), src, undefined, stFaceOf(id)); } catch (e) {} }
   }
   window.stampZoom = stampZoom;
 
@@ -11004,8 +11008,10 @@
 '  float A=clamp(ba+min(1.,dot(refl,vec3(.333)))*edge*(1.-ba),0.,1.);',
 '  pm=min(pm/(1.+max(pm-1.,0.)*.6),vec3(A));vec3 col=pm;float al=A;',
 '  if(!(col.r==col.r&&col.g==col.g&&col.b==col.b)||!(al==al)){col=body*ba;al=ba;}gl_FragColor=vec4(clamp(col,0.,1.),al);}'].join('\n');
-  function stDomeMount(host, src, size) {
+  function stDomeMount(host, src, size, face) {
     if (!host || !src) return false;
+    // 顔の線の範囲（シールごとに手で決めた表 ST_FACE）。無いシールは自動で判定
+    window._FHM = {}; if (face !== undefined) window._FHM[src] = face;
     try { const t = document.createElement('canvas'); if (!t.getContext('webgl')) return false; } catch (e) { return false; }
     if (window._stDomeCur) { try { window._stDomeCur(); } catch (e) {} window._stDomeCur = null; }
     var img = new Image(); var alive = true;
@@ -11098,7 +11104,17 @@
   var LN=new Float32Array(n);for(i=0;i<n;i++)LN[i]=(DK[i]>0&&BIGD[i]<0.03)?1:0;
   // 顔の線だけを上の層に：目（とても暗い・小さめの塊が横に2つ並んだもの）を見つけ、その顔のまわりの線だけ残す。
   //  目が見つからないシール（星・ハート・ステッキ・数字など）は線を上に出さない
-  (function(){var lab=new Int32Array(n),cs=[];
+  // 顔の範囲をシールごとに手で決めてあるとき（_FHM[src]＝[[x0,y0,x1,y1],…]、元の絵の大きさを10とした範囲。[]＝顔なし）は、
+  //  その範囲にほぼ収まる線の塊だけを上の層に。無ければ下の自動判定
+  var FHx=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:undefined;
+  if(FHx!==undefined){(function(){var bx=(FHx||[]).map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];});
+    var lab=new Uint8Array(n),j,t;
+    for(j=0;j<n;j++){if(!LN[j]||lab[j])continue;var st=[j],pix=[];lab[j]=1;
+      while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=1;st.push(q);}}}
+      var keep=false;if(pix.length>=3)for(var r=0;r<bx.length&&!keep;r++){var B4=bx[r],inn=0;for(t=0;t<pix.length;t++){var px=pix[t]%W,py=(pix[t]-px)/W;if(px>=B4[0]&&px<=B4[2]&&py>=B4[1]&&py<=B4[3])inn++;}if(inn>=pix.length*0.75)keep=true;}
+      if(!keep)for(t=0;t<pix.length;t++)LN[pix[t]]=0;}})();}
+  else (function(){var lab=new Int32Array(n),cs=[];
     for(var j=0;j<n;j++){if(!LN[j]||lab[j])continue;var id=cs.length+1,st=[j],pix=[];lab[j]=id;
       while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
         for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=id;st.push(q);}}}
