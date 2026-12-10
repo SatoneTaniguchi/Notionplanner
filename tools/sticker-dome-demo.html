@@ -8,7 +8,7 @@ p.s{font-size:12px;color:#716b78;margin:0 16px 8px}
 .wrap{display:flex;flex-direction:column;align-items:center;gap:56px;padding:40px 0 80px}
 .st{position:relative;touch-action:none}
 .st canvas{position:absolute;pointer-events:none;will-change:transform}
-.sh{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform;pointer-events:none;opacity:.35}
+.sh{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform;pointer-events:none;opacity:.5}
 .tg{display:flex;gap:8px;justify-content:center;margin:4px 0 0}
 .tg button{border:1.5px solid #e6e1ea;background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;color:#716b78}
 .tg button.on{background:#f4f1ff;border-color:#8b7cf6;color:#6a5ae0}
@@ -38,7 +38,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(-.5,.62,.6))))*.35;',             // 窓のまわりのにじみ
 '  float st=smoothstep(.14,.03,abs(r.x-.45))*smoothstep(-.1,.4,r.y);',               // 右の細長い光
 '  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
-'  vec3 wd=normalize(vec3(-.5,.62,.6));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.012,0.,max(abs(wq.x)-.2,abs(wq.y)-.13))*step(0.,wc);float dot2=smoothstep(.985,.995,dot(r,normalize(vec3(.35,.55,.76))));return vec3(b*.93,b*.92,b)+vec3(win*4.+w1*.25+st*.35+w3*.6+dot2*4.);}',
+'  vec3 wd=normalize(vec3(-.5,.62,.6));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.022,0.,max(abs(wq.x)-.2,abs(wq.y)-.13))*step(0.,wc);float dot2=smoothstep(.985,.995,dot(r,normalize(vec3(.35,.55,.76))));return vec3(b*.93,b*.92,b)+vec3(win*4.+w1*.25+st*.35+w3*.6+dot2*4.);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -87,7 +87,10 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.38;',
 '  vec2 ld=normalize(vec2(-.5,.62));float glow=smoothstep(.15,.7,sl)*smoothstep(0.,.6,dot(-n.xy,ld))*smoothstep(.2,.5,q.b);body=mix(body,min(vec3(1.),body*body*1.6+body*.25),glow*.6);ab=max(ab,glow*.4);',
 '  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(-.35,.75,.55))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
-'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1)*on;',
+'  float sheen=pow(smoothstep(.55,1.,dot(N,normalize(vec3(-.42,.55,.72)))),2.)*smoothstep(.1,.4,q.b)*.32;',
+'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,body*vec3(.62,.62,.68),dl2*.55);',
+'  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(-.5,.62))),0.,1.));',
+'  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1+sheen+rimW*.9)*on;',
 
 '  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
 '  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
@@ -260,7 +263,12 @@ function make(src){var img=new Image();img.onload=function(){
   var ax=W/S,ay=H/S;
   var st=document.createElement('div');st.className='st';var w=Math.min(250,innerWidth*0.64),hh=w*H/W;st.style.width=w+'px';st.style.height=hh+'px';
   var SR=0,SG=0,SB=0,SN=0;for(i=0;i<n;i+=7){if(d[i*4+3]>200){SR+=d[i*4];SG+=d[i*4+1];SB+=d[i*4+2];SN++;}}if(SN){SR=SR/SN*.55|0;SG=SG/SN*.5|0;SB=SB/SN*.6|0;}else{SR=90;SG=70;SB=120;}
-  var sh=document.createElement('canvas');sh.className='sh';sh.width=W;sh.height=H;(function(){var sg=sh.getContext('2d'),SM=blur(blur(M,W,H,Math.round(S*.025)),W,H,Math.round(S*.025)),id=sg.createImageData(W,H);for(var j=0;j<n;j++){id.data[j*4]=SR;id.data[j*4+1]=SG;id.data[j*4+2]=SB;id.data[j*4+3]=SM[j]*110;}sg.putImageData(id,0,0);})();var c=document.createElement('canvas');
+  var sh=document.createElement('canvas');sh.className='sh';sh.width=W;sh.height=H;(function(){   // 影：すぐ下のくっきりした影＋広いやわらかい影、影の中にドームを通って集まった光（明るいところ）
+    var sg=sh.getContext('2d'),r1=Math.max(1,Math.round(S*.008)),r2=Math.round(S*.03),C1=blur(blur(M,W,H,r1),W,H,r1),C2=blur(blur(M,W,H,r2),W,H,r2);
+    var EM=new Float32Array(n),ox=Math.round(S*.05),oy=Math.round(S*.06);for(var y2=0;y2<H;y2++)for(var x2=0;x2<W;x2++){var sx2=x2-ox,sy2=y2-oy;if(sx2>=0&&sy2>=0&&sx2<W&&sy2<H)EM[y2*W+x2]=DT[sy2*W+sx2]>S*.09?1:0;}
+    var rc=Math.round(S*.05),CA=blur(blur(EM,W,H,rc),W,H,rc),id=sg.createImageData(W,H);
+    for(var j=0;j<n;j++){var a1=Math.min(1,C1[j]*0.55+C2[j]*0.5)*(1-0.75*CA[j]*C1[j]);id.data[j*4]=SR;id.data[j*4+1]=SG;id.data[j*4+2]=SB;id.data[j*4+3]=Math.round(a1*150);}
+    sg.putImageData(id,0,0);})();var c=document.createElement('canvas');
   var big=Math.max(w,hh)*1.7,dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(big*dpr);
   c.style.width=c.style.height=big+'px';c.style.left=(w-big)/2+'px';c.style.top=(hh-big)/2+'px';
   st.appendChild(sh);st.appendChild(c);document.getElementById('wrap').appendChild(st);
@@ -290,7 +298,7 @@ function make(src){var img=new Image();img.onload=function(){
     gl.uniform1f(uOn,lightOn);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    sh.style.transform='translate3d('+(Pp.x*0.95-Pp.ry*0.25+4)+'px,'+(Pp.y*0.95+Pp.rx*0.25+8+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8)+')';}
+    sh.style.transform='translate3d('+(Pp.x*0.95-Pp.ry*0.7+6)+'px,'+(Pp.y*0.95+Pp.rx*0.7+10+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8)+')';}
   function step(){raf=0;var kS=down?0.3:0.1,dm=down?0.6:0.82,mv=false;
     ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
     render();if(mv||down)raf=requestAnimationFrame(step);}
