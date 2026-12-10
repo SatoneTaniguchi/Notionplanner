@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1044</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1045</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1044</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1045</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -9003,8 +9003,7 @@
   // 2026-12-11 タスクの編集シートから集中タイマーを開く（開いたタスクを自動で選ぶ）
   function openTimerForEditingTask() {
     const id = editingTaskId; if (!id) return;
-    try { closeModal(); } catch(e) {}
-    setTimeout(function(){ if (typeof window.mzOpenWithTask === 'function') window.mzOpenWithTask(id); }, 60);
+    if (typeof window.mzOpenWithTask === 'function') window.mzOpenWithTask(id);
   }
   function copyTask() {
     if (!editingTaskId) return;
@@ -25769,6 +25768,13 @@
   radial-gradient(140% 110% at 50% 4%, #F3F2EF 0%, #E8E7E2 60%, #DEDDD7 100%);
   font-family:'Manrope',-apple-system,BlinkMacSystemFont,sans-serif;color:#3a3640;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 #mzOverlay.open{display:block}
+/* 2026-12-11 タスクから開いたときはポップアップ（外側か×で閉じる。下のタスクのシートはそのまま） */
+#mzOverlay.as-pop{bottom:0;z-index:9800;background:rgba(38,30,48,.42);overflow:hidden}
+#mzOverlay.as-pop.open{display:flex;align-items:center;justify-content:center}
+#mzOverlay.as-pop .mz-wrap{width:min(92vw,410px);box-sizing:border-box;margin:0 auto;padding:12px 16px 22px;border-radius:24px;
+  background:radial-gradient(140% 110% at 50% 4%, #F3F2EF 0%, #E8E7E2 60%, #DEDDD7 100%);box-shadow:0 24px 60px -20px rgba(30,20,40,.55);animation:mzPopIn .22s ease-out;max-height:min(78vh,640px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#mzOverlay.as-pop .mz-stage{width:min(62vw,240px)}
+@keyframes mzPopIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .mz-wrap{max-width:430px;margin:0 auto;padding:14px 20px 60px;display:flex;flex-direction:column;align-items:center}
 .mz-head{width:100%;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .mz-logo{font-weight:600;font-size:18px}
@@ -26522,11 +26528,11 @@
   // 繰り返し通知は、タイマーを次へ進める/一時停止/リセットした時に自然に停止する。
 
   function open(){ $('mzOverlay').classList.add('open'); rebuildSelect(); applyTheme(); renderSteppers(); updateRecBtn(); updateTotalLabel(); mzUpdatePushUI(); paint(); var _fw=$('mzFillMode'); if(_fw){ [].forEach.call(_fw.querySelectorAll('.mz-fill'),function(b){ b.className='mz-fill'+(b.dataset.fill===mzFillMode?' on':''); }); } }
-  function close(){ $('mzOverlay').classList.remove('open'); relWake(); }
+  function close(){ $('mzOverlay').classList.remove('open'); $('mzOverlay').classList.remove('as-pop'); relWake(); }
   // 2026-12-11 タスクを指定してタイマーを開く（編集シートの「このタスクでタイマー」から）。計測中に別のタスクなら切り替えない
   window.mzOpenWithTask=function(id){
     var all=load('tasks',[])||[];var t=null;for(var i=0;i<all.length;i++){if(all[i]&&all[i].id===id){t=all[i];break;}}
-    open(); if(!t) return;
+    $('mzOverlay').classList.add('as-pop'); open(); if(!t) return;
     if(running && task && task.localId!==id){ setStatus('','計測中のタスクがあるので切り替えていません'); return; }
     var tmrS=(function(){var d=new Date();d.setDate(d.getDate()+1);return ymdLocal(d);})();
     var want=(taskYmd(t)===tmrS)?'tmr':'today';
@@ -26540,6 +26546,7 @@
     buildSwatches(); applyTheme(); renderSteppers(); paint();
     $('mzLaunch').onclick=open;
     $('mzClose').onclick=close;
+    $('mzOverlay').addEventListener('click',function(e){ if(e.target===this && this.classList.contains('as-pop')) close(); });
     $('mzDevice').onclick=toggle;
     $('mzDevice').onkeydown=function(e){ if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();} };
     $('mzReset').onclick=reset;
