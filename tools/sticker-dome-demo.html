@@ -38,7 +38,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(-.5,.62,.6))))*.35;',             // 窓のまわりのにじみ
 '  float st=smoothstep(.14,.03,abs(r.x-.45))*smoothstep(-.1,.4,r.y);',               // 右の細長い光
 '  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
-'  return vec3(b*.93,b*.92,b)+vec3(w1*2.2+w1s+st*.8+w3*1.);}',
+'  vec3 wd=normalize(vec3(-.5,.62,.6));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.03,0.,max(abs(wq.x)-.2,abs(wq.y)-.13))*step(0.,wc);float dot2=smoothstep(.985,.995,dot(r,normalize(vec3(.35,.55,.76))));return vec3(b*.93,b*.92,b)+vec3(win*3.2+w1*.7+w1s+st*.6+w3*1.+dot2*2.5);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -54,7 +54,7 @@ var FS=['precision highp float;varying vec2 sp;',
 // 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
 '  vec3 rr=refract(d,n,.9);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
 // 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
-'  vec2 apS=p.xy+d.xy*(-p.z/min(d.z,-.2))*.32;float wr=smoothstep(.55,.92,1.-n.z);vec2 dv=apR-apS;float dl=length(dv);if(dl>.035)dv*=.035/dl;vec2 ap=apS+dv*wr;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec2 ap=p.xy+d.xy*(-p.z/min(d.z,-.12))*.42;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));',
 // 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
 '  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
@@ -70,14 +70,14 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float sl0=1.-n.z;vec3 deep=pow(art,vec3(1.6))*1.02;art=mix(art,deep,smoothstep(.2,.8,sl0)*.5);'+
 '  vec4 lc=texture2D(ln,uv);art=mix(art,lc.rgb/max(lc.a,.001),lc.a);ab=max(ab,lc.a);'+
 '  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
-'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.7);ab=max(ab,cz*.35);float fz=foot*cz;body=mix(body,rimC,fz*.85);ab=max(ab,fz*mix(.6,.9,colw));ab=mix(ab,min(ab,.1),ledge);body=mix(body,body*aur*.9,wall*.5);'+
+'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.35);ab=max(ab,cz*.1);float fz=foot*cz;body=mix(body,rimC,fz*.85);ab=max(ab,fz*mix(.25,.45,colw));ab=mix(ab,min(ab,.1),ledge);body=mix(body,body*aur*.95,wall*.2);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
 '  vec3 E=env(rf);',
 '  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
 '  vec3 H=normalize(normalize(vec3(-.45,.6,.65))+V);float spc=pow(clamp(dot(N,H),0.,1.),400.)*2.2+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
-'  float kf=mix(.4,1.,smoothstep(.02,.2,sl));float Fk=F*kf*(1.-.45*ws);E*=mix(1.,.5,ws);',
+'  float kf=mix(.4,1.,smoothstep(.02,.2,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
 '  vec2 gg=uv*vec2(AX,AY)*38.;vec2 ce=floor(gg),fc=fract(gg)-.5;',
 '  float h1=fract(sin(dot(ce,vec2(127.1,311.7)))*43758.55),h2=fract(sin(dot(ce,vec2(269.5,183.3)))*43758.55),h3=fract(sin(dot(ce,vec2(419.2,371.9)))*43758.55);',
 '  vec2 jo=vec2(h2,h1)-.5;vec3 mn=normalize(n+vec3((h1-.5)*1.1,(h2-.5)*1.1,0.));vec3 MN=normalize(R*mn);',
@@ -85,6 +85,7 @@ var FS=['precision highp float;varying vec2 sp;',
 '  float sp1=smoothstep(.93,.985,dot(reflect(rd,MN),normalize(vec3(-.5,.62,.6))))+smoothstep(.95,.99,dot(reflect(rd,MN),normalize(vec3(.45,.1,.89))))*.8;',
 '  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a)+pow(clamp(1.-n.z,0.,1.),2.5)*.18;',
 '  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.38;',
+'  vec2 ld=normalize(vec2(-.5,.62));float glow=smoothstep(.15,.7,sl)*smoothstep(0.,.6,dot(-n.xy,ld))*smoothstep(.2,.5,q.b);body=mix(body,min(vec3(1.),body*1.35+.12),glow*.7);ab=max(ab,glow*.4);',
 '  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(-.35,.75,.55))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
 '  vec3 refl=(E*Fk+spc+rl*.8+crest*1.1)*on;',
 
@@ -194,20 +195,27 @@ function make(src){var img=new Image();img.onload=function(){
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DE[i])continue;var v=DE[i];if(x>0)v=Math.min(v,DE[i-1]+1);if(y>0){v=Math.min(v,DE[i-W]+1);if(x>0)v=Math.min(v,DE[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DE[i-W+1]+1.4142);}DE[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DE[i])continue;var v=DE[i];if(x<W-1)v=Math.min(v,DE[i+1]+1);if(y<H-1){v=Math.min(v,DE[i+W]+1);if(x<W-1)v=Math.min(v,DE[i+W+1]+1.4142);if(x>0)v=Math.min(v,DE[i+W-1]+1.4142);}DE[i]=v;}
   var rimD=Math.max(2.5,S*0.03);
+  // 手で決めた顔の範囲の中は、まわり（顔の地の色）よりはっきり暗い所も線（ぼやけた写真の目など）
+  (function(){var F0=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:null,bb=F0?(F0.o||F0.b||(F0.map?F0:null)):null;if(!bb)return;
+    bb.forEach(function(r){var x0=Math.round(PD+r[0]*W0/10),y0=Math.round(PD+r[1]*H0/10),x1=Math.round(PD+r[2]*W0/10),y1=Math.round(PD+r[3]*H0/10),v=[],xx,yy;
+      for(yy=y0;yy<=y1;yy++)for(xx=x0;xx<=x1;xx++){var j=yy*W+xx;if(j>=0&&j<n&&inB[j])v.push(LUM[j]);}if(v.length<20)return;v.sort(function(p,q){return p-q;});var med=v[v.length>>1];
+      for(yy=y0;yy<=y1;yy++)for(xx=x0;xx<=x1;xx++){var j=yy*W+xx;if(j>=0&&j<n&&inB[j]&&LUM[j]<med-55&&sat(j)<0.5)LN[j]=1;}});})();
   var LN0=LN.slice();
   // 線をシールごとに手で直す表（_FHM[src]）：0＝線を上に出さない／[[x0,y0,x1,y1],…]＝その四角にほぼ入っている線は上に出さない（元の絵の大きさを10とした範囲）
   var FHx=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:undefined;
   //  配列＝顔の範囲（手で確かめた四角。中の線はうすくても上へ、外は自動の判定）。{x:[…]}＝その四角にほぼ入っている線は外す
   //  {o:[…]}＝その四角の中の線だけ上へ（写真のツヤが強いシート。外は描かれた線と見分けにくいので出さない）
   //  {b:[…],t:数}＝顔の範囲＋うすい線の目安（線のきれいなシートは小さく＝服などのうすい線も上へ）
-  (function(){var only=!!(FHx&&FHx.o),inc=!!(FHx&&(FHx.map||FHx.o||FHx.b)),fT=(FHx&&FHx.t)||48,bl=FHx&&FHx.o?FHx.o:(FHx&&FHx.b?FHx.b:(inc?FHx:((FHx&&FHx.x)||[]))),bx=bl.map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];});
+  (function(){var only=!!(FHx&&FHx.o),inc=!!(FHx&&(FHx.map||FHx.o||FHx.b)),fT=(FHx&&FHx.t)||48,bl=FHx&&FHx.o?FHx.o:(FHx&&FHx.b?FHx.b:(inc?FHx:[])),exB=((FHx&&FHx.x)||[]).map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];}),bx=bl.map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];});
     var lab=new Uint8Array(n),j,t,minN=Math.max(5,Math.round(S*S*0.00004));
     for(j=0;j<n;j++){if(!LN[j]||lab[j])continue;var st=[j],pix=[];lab[j]=1;
       while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
         for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=1;st.push(q);}}}
+      var exh=false;for(var r2=0;r2<exB.length&&!exh;r2++){var E4=exB[r2],ie=0;for(t=0;t<pix.length;t++){var px3=pix[t]%W,py3=(pix[t]-px3)/W;if(px3>=E4[0]&&px3<=E4[2]&&py3>=E4[1]&&py3<=E4[3])ie++;}if(ie>=pix.length*0.5)exh=true;}
+      if(exh){for(t=0;t<pix.length;t++)LN[pix[t]]=0;continue;}   // 手で「これは描かれた線ではない」とした所
       var hit=false;for(var r=0;r<bx.length&&!hit;r++){var B4=bx[r],inn=0;for(t=0;t<pix.length;t++){var px=pix[t]%W,py=(pix[t]-px)/W;if(px>=B4[0]&&px<=B4[2]&&py>=B4[1]&&py<=B4[3])inn++;}if(inn>=pix.length*(inc?0.75:0.5))hit=true;}
       if(inc&&hit&&pix.length>=3&&FHx!==0)continue;   // 手で確かめた顔の範囲の線は、うすくても上へ（顔の線）
-      var drop=FHx===0||only||pix.length<minN||(!inc&&hit),nr=0,sb=0,sl=0;for(t=0;t<pix.length;t++){if(DE[pix[t]]<=rimD)nr++;sb+=BHv[pix[t]];sl+=LUM[pix[t]];}if(nr>=pix.length*0.6)drop=true;
+      var drop=FHx===0||only||pix.length<Math.max(minN,S*S*0.00016)||(!inc&&hit),nr=0,sb=0,sl=0;for(t=0;t<pix.length;t++){if(DE[pix[t]]<=rimD)nr++;sb+=BHv[pix[t]];sl+=LUM[pix[t]];}if(nr>=pix.length*0.6)drop=true;
       if(sb/pix.length<fT&&sl/pix.length>95)drop=true;
       if(!drop&&pix.length>S*S*0.004){var per=0;for(t=0;t<pix.length;t++){var pp=pix[t],px2=pp%W;if(px2==0||px2==W-1||!LN[pp-1]||!LN[pp+1]||!LN[pp-W]||!LN[pp+W])per++;}if(2*pix.length/Math.max(1,per)>S*0.02)drop=true;}   // 大きくて太い暗い面（髪・帽子の塗り）は色塗りなので下   // うすい線（写真の映り込み・ドームのふちのかげ）は描かれた線ではない。目のような黒い所は残す
 
