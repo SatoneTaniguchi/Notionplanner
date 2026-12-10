@@ -33,12 +33,12 @@ var FS=['precision highp float;varying vec2 sp;',
 'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;',
 'float hAt(vec2 q){vec2 uv=vec2(q.x/AX+.5,.5-q.y/AY);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return -1.;vec4 t=texture2D(nm,uv);return t.a>.5?t.b*TH:-1.;}',
 'vec3 env(vec3 r){',
-'  float b=mix(.78,1.,smoothstep(-.6,.6,r.y));',                                     // 明るいパステルの部屋（暗い映り込みはやめる）
+'  float b=mix(.5,1.,smoothstep(-.5,.75,r.y))*mix(.82,1.,smoothstep(.1,.6,abs(r.x)));',                                     // 明るいパステルの部屋（暗い映り込みはやめる）
 '  float w1=smoothstep(.81,.89,dot(r,normalize(vec3(-.5,.62,.6))));',                  // 左上の大きな窓（くっきりした縁）
 '  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(-.5,.62,.6))))*.35;',             // 窓のまわりのにじみ
-'  float st=smoothstep(.05,.015,abs(r.x-.45))*smoothstep(-.1,.4,r.y);',               // 右の細長い光
+'  float st=smoothstep(.14,.03,abs(r.x-.45))*smoothstep(-.1,.4,r.y);',               // 右の細長い光
 '  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
-'  return vec3(b+w1*4.5+w1s+st*3.5+w3*1.2);}',
+'  return vec3(b*.93,b*.92,b)+vec3(w1*4.5+w1s+st*1.1+w3*1.2);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -58,19 +58,19 @@ var FS=['precision highp float;varying vec2 sp;',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));',
 // 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
 '  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
-'  vec4 c1=texture2D(im,clamp(uv+inw*.05,0.,1.)),c2=texture2D(im,clamp(uv+inw*.09,0.,1.)),c3=texture2D(im,clamp(uv+inw*.13,0.,1.)),c4=texture2D(im,clamp(uv+inw*.2,0.,1.));vec4 cI=(c1+c2+c3)/3.;if(ws>0.)c=mix(c,cI,ws);',
+'  vec4 c1=texture2D(im,clamp(uv+inw*.05,0.,1.)),c2=texture2D(im,clamp(uv+inw*.09,0.,1.)),c3=texture2D(im,clamp(uv+inw*.13,0.,1.)),c4=texture2D(im,clamp(uv+inw*.2,0.,1.));vec4 cI=(c1+c2+c3)/3.;if(ws>0.){vec2 ruv=vec2(apR.x/AX+.5,.5-apR.y/AY);vec4 cR=texture2D(im,clamp(ruv,0.,1.));c=mix(c,mix(cR,cI,.35),ws);}',
 // 縁（ボンドロの縁取り）：シールの色を濃く・あざやかにした細い帯＋オーロラのような虹色。色の少ないシールはオーロラだけ
 '  vec3 ic=texture2D(ec,uv).rgb;float icL=dot(ic,vec3(.3,.59,.11));float icS=max(ic.r,max(ic.g,ic.b))-min(ic.r,min(ic.g,ic.b));',
 '  vec3 vivid=clamp(mix(vec3(icL),ic,1.9)*.82,0.,1.);',
 '  vec3 nW=R*n;float hu=fract(dot(nW.xy,vec2(.55,.35))*1.3+(uv.x*.6-uv.y*.45)+dot(rd.xy,vec2(.8,.5)));vec3 aur=mix(vec3(1.),.5+.5*cos(6.2832*(hu+vec3(.0,.33,.67))),.55);aur=mix(aur,vec3(.72,.78,1.),.25);',
 '  float colw=smoothstep(.04,.14,icS);vec3 rimC=mix(aur*.92,mix(vivid,vivid*aur,.25),colw);',
-'  float foot=smoothstep(.62,.3,q.b)*smoothstep(.3,.55,q.a);float wall=smoothstep(.25,.7,1.-n.z)*(1.-foot);',
-'  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.)*(1.-.62*ws);'+
+'  float foot=smoothstep(.1,.17,q.b)*smoothstep(.55,.3,q.b);float ledge=smoothstep(.17,.12,q.b)*smoothstep(.3,.55,q.a);float wall=smoothstep(.25,.7,1.-n.z)*(1.-foot);',
+'  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.)*(1.-.75*ws);'+
 '  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
 '  float sl0=1.-n.z;vec3 deep=art*art*1.08;art=mix(art,deep,smoothstep(.12,.7,sl0)*.6);'+
 '  vec4 lc=texture2D(ln,uv);art=mix(art,lc.rgb/max(lc.a,.001),lc.a);ab=max(ab,lc.a);'+
 '  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
-'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.7);ab=max(ab,cz*.6);body=mix(body,rimC,foot*.85);ab=max(ab,foot*mix(.6,.9,colw));body=mix(body,body*aur*.9,wall*.5);'+
+'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.7);ab=max(ab,cz*.6);float fz=foot*cz;body=mix(body,rimC,fz*.85);ab=max(ab,fz*mix(.6,.9,colw));ab=mix(ab,min(ab,.28),ledge);body=mix(body,body*aur*.9,wall*.5);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
@@ -130,7 +130,7 @@ function make(src){var img=new Image();img.onload=function(){
   var DO=new Float32Array(n),BIG0=1e9;for(i=0;i<n;i++)DO[i]=B[i]>0?0:BIG0;
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x>0)v=Math.min(v,DO[i-1]+1);if(y>0){v=Math.min(v,DO[i-W]+1);if(x>0)v=Math.min(v,DO[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DO[i-W+1]+1.4142);}DO[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x<W-1)v=Math.min(v,DO[i+1]+1);if(y<H-1){v=Math.min(v,DO[i+W]+1);if(x<W-1)v=Math.min(v,DO[i+W+1]+1.4142);if(x>0)v=Math.min(v,DO[i+W-1]+1.4142);}DO[i]=v;}
-  var RIM=S*0.035,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
+  var RIM=S*0.045,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
   M=blur(blur(M,W,H,Math.max(1,Math.round(S*.006))),W,H,1);for(i=0;i<n;i++){var v=(M[i]-.5)*3+.5;M[i]=v<0?0:v>1?1:v;}
   // 高さ：シール全体（透明なフチも含む）を、端っこまでぷっくり。縁は丸く立ち上がり（細く平らな所を作らない）、全体はまくら形
   var DT=new Float32Array(n),BIG=1e9,q1=1,q2=1.4142;
@@ -142,8 +142,12 @@ function make(src){var img=new Image();img.onload=function(){
     if(x<W-1)v=Math.min(v,DT[i+1]+q1);if(y<H-1){v=Math.min(v,DT[i+W]+q1);if(x<W-1)v=Math.min(v,DT[i+W+1]+q2);if(x>0)v=Math.min(v,DT[i+W-1]+q2);}DT[i]=v;}
   var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];
   var EW=RIM*0.95,h=new Float32Array(n);
-  for(i=0;i<n;i++){var e=Math.min(1,DT[i]/EW);e=Math.sqrt(e*(2-e));var xv=Math.min(1,DT[i]/dmax);var pl=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);h[i]=(0.55*e+0.45*pl)*(M[i]>0.02?1:0);}
-  var rb=Math.max(1,Math.round(S*0.012));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
+  // 横から見た形（本物のボンドロ）：透明な平らな台（薄い板・ふちは丸く落ちる）の上に、キャラクターの形のぷっくりしたドームがのる
+  var LH=0.13,LIP=Math.max(2,RIM*0.45),DW=S*0.04,din0=Math.max(1,dmax-RIM);
+  for(i=0;i<n;i++){if(M[i]<=0.02){h[i]=0;continue;}var e=Math.min(1,DT[i]/LIP);e=Math.sqrt(e*(2-e));var hv=LH*e;
+    var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.pow(Math.max(0,1-(1-xv)*(1-xv)),0.7);hv=LH+(1-LH)*(0.62*e2+0.38*pl);}
+    h[i]=hv;}
+  var rb=Math.max(1,Math.round(S*0.006));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
   var hs=blur(h,W,H,1),TH=0.21;
   // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
   var id2=g2.createImageData(W,H),dd=id2.data;
