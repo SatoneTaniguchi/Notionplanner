@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1027</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1028</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1027</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1028</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11052,6 +11052,12 @@
   for(i=0;i<n;i++)DK[i]=(dd[i*4+3]>128&&(LUM[i]<100||(LUM[i]<185&&LMB[i]-LUM[i]>32)))?1:0;   // 暗い線＋まわりよりはっきり濃い線（ほっぺの線など）
   var rT=Math.max(2,Math.round(S*0.035)),ER=_stdBlur(_stdBlur(DK,W,H,rT),W,H,1),BIGD=new Float32Array(n);for(i=0;i<n;i++)BIGD[i]=ER[i]>0.97?1:0;BIGD=_stdBlur(BIGD,W,H,Math.round(rT*1.8));
   var LN=new Float32Array(n);for(i=0;i<n;i++)LN[i]=(DK[i]>0&&BIGD[i]<0.03)?1:0;
+  // 顔に関係ない線（縁ぎわ・髪のふち・小さな点）は上の層に入れない：縁から十分内側で、ある程度の大きさの塊だけ残す
+  (function(){var lab=new Int32Array(n),cur=0,keepMin=Math.max(6,Math.round(S*S*0.00012)),edgeIn=RIM+S*0.07;
+    for(var j=0;j<n;j++){if(!LN[j]||lab[j])continue;cur++;var st=[j],pix=[];lab[j]=cur;while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
+      for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=cur;st.push(q);}}}
+      var minD=1e9;for(var t=0;t<pix.length;t++)minD=Math.min(minD,DT[pix[t]]);
+      if(pix.length<keepMin||minD<edgeIn)for(t=0;t<pix.length;t++)LN[pix[t]]=0;}})();
   var LC=_stdBlur(LN,W,H,2);for(i=0;i<n;i++)LN[i]=LC[i]>0.3?1:0;LN=_stdBlur(LN,W,H,1);   // 目の中の白い光も線と一緒に上へ
   var cvL=document.createElement('canvas');cvL.width=W;cvL.height=H;var gL=cvL.getContext('2d'),idL=gL.createImageData(W,H),dl=idL.data;
   for(i=0;i<n;i++){dl[i*4]=dd[i*4];dl[i*4+1]=dd[i*4+1];dl[i*4+2]=dd[i*4+2];dl[i*4+3]=Math.round(Math.min(1,LN[i]*1.3)*(dd[i*4+3]/255)*255);}
