@@ -2688,7 +2688,7 @@
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1003f</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1004</div>
       </div>
     </div>
     <div class="header-right">
@@ -2962,7 +2962,7 @@
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1003f</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1004</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -29197,10 +29197,10 @@
         m.init = true; m.ti = withT; m.rc = 1; m.since = res.now || 0; saveMeta(m);
       }
       // 2026-12-10 シールのシート：受け取った記録はあるのに手元（IndexedDB）に無いもの（古い版のアプリで受け取って読み飛ばした等）は、sp だけ最初から取り直す
+      //  印（spOk・spAt）は取り直しが成功したときだけ付ける（2026-12-10：失敗したときに印だけ残り、取り直さなくなっていた）
       if (withT && window._stPackReady && window._stPackItems && Date.now() - (m.spAt || 0) > 10 * 60 * 1000){
         var have = window._stPackItems() || {}, miss = Object.keys(m.h).some(function(id){ return id.indexOf('sp|') === 0 && have[id.slice(3)] === undefined; });
-        if (miss || !m.spChk){
-          m.spAt = Date.now(); m.spChk = 1;
+        if (miss || !m.spOk){
           var got = [], cp = null, gd = 0;
           do {
             var rs = await post(tr.c, { since: 0, push: {}, lim: 200, g: 'sp', cur: cp });
@@ -29213,6 +29213,7 @@
             need.forEach(function(x){ var id = 'sp|' + x.n; m.u[id] = x.u; m.h[id] = hash(x.v); });
             pulled += need.length; applied = applied.concat(need);
           }
+          m.spAt = Date.now(); m.spOk = 1;
           saveMeta(m);
         }
       }
