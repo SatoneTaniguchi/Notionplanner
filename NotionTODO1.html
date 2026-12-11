@@ -2541,14 +2541,15 @@
   /* FAB：影を統一。スクロール末尾が隠れないよう下に余白 */
   .fab { box-shadow: var(--shadow), 0 6px 18px rgba(91,91,214,.28); }
   /* 2026-12-11 日課の＋：リーフ（日課の色）で、タスクの＋（紫）の左に小さめに */
-  .fab-habit { position: fixed; right: 82px; bottom: 124px; width: 44px; height: 44px; border-radius: 50%; border: none; background: #eaf6ea; color: #4c9a50; box-shadow: 0 0 0 1.5px #4c9a50 inset, 0 4px 14px rgba(76,154,80,.25); z-index: 100; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: transform .1s; -webkit-tap-highlight-color: transparent; }
+  .fab-habit { position: fixed; right: 20px; bottom: 120px; width: 52px; height: 52px; border-radius: 50%; border: none; background: #4c9a50; color: #fff; box-shadow: 0 4px 16px rgba(76,154,80,.35); z-index: 100; display: none; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: transform .1s; -webkit-tap-highlight-color: transparent; }
+  body.fab-routine .fab { display: none !important; }   /* 日課タブではタスクの＋の代わりに日課の＋ */
   .fab-habit:active { transform: scale(.94); }
   /* 2026-12-11 朝・昼・晩ボタン */
   .pod-btns { display:inline-flex; gap:4px; }
   .pod-btns button { border:none; background:#f4f1ff; color:#6a5ae0; font-family:inherit; font-size:13.5px; font-weight:700; width:38px; height:36px; border-radius:10px; cursor:pointer; padding:0; touch-action:manipulation; }
   .pod-btns button.on { background:#8b7cf6; color:#fff; }
-  .fab-habit svg { width: 24px; height: 24px; fill: none; stroke: #4c9a50; stroke-width: 1.8; }
-  .fab-habit span { position: absolute; right: 3px; bottom: 1px; font-size: 13px; font-weight: 800; color: #3e8c76; line-height: 1; }
+  .fab-habit svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.9; }
+  .fab-habit span { position: absolute; right: 6px; bottom: 5px; font-size: 14px; font-weight: 900; color: #fff; line-height: 1; }
   .timeline-scroll { padding-bottom: 84px; }
   /* あとでやる：よく使う2つはラベル付き、残りは「…」メニューへ */
   .later-action-btn.later-in-menu { display:none !important; }
@@ -2754,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1079</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1080</div>
       </div>
     </div>
     <div class="header-right">
@@ -3030,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1079</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1080</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3579,8 +3580,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
 <!-- FAB -->
 <button class="fab" onclick="openModal()">+</button>
-<!-- 2026-12-11 日課を追加する＋（タスクの＋と色を分ける。押すと「繰り返し」タブ・種類「習慣」で開く） -->
-<button class="fab-habit" type="button" onclick="routineAddOfKind('習慣')" aria-label="日課を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round" stroke-dasharray="2.6 2"/></svg><span>＋</span></button>
+<!-- 2026-12-11 日課を追加する＋：日課タブのときだけ、タスクの＋と入れ替わりで出る。押すと日課専用の入力シート（openRoutineAdd） -->
+<button class="fab-habit" type="button" onclick="openRoutineAdd()" aria-label="日課を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round" stroke-dasharray="2.6 2"/></svg><span>＋</span></button>
 
 <!-- ===== ボトムナビ ===== -->
 <nav class="bottom-nav" id="bottomNav">
@@ -13868,6 +13869,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // 種類を初期選択した状態で新規日課作成モーダルを開く
   function routineAddOfKind(kind) {
+    // 2026-12-11 日課（習慣・掃除・美容）は日課専用の入力シートで。繰り返しの予定（定期）は今まで通りの入力シート
+    if (['習慣','掃除','美容'].includes(kind || '習慣') && typeof window.openRoutineAdd === 'function') { window.openRoutineAdd(kind || '習慣'); return; }
     try {
       openModal();                       // 新規タスク
       currentShurui = kind || '習慣';     // 種類を初期選択
@@ -16619,12 +16622,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 日課の＋は、タスクの＋と同じ高さ・同じ表示/非表示に（2026-12-11）
   function syncFabHabit() {
     const fab = document.querySelector('.fab'), hb = document.querySelector('.fab-habit'); if (!fab || !hb) return;
-    const ts = document.getElementById('todoScreen'), rs = document.getElementById('routineScreen');
-    const onTodo = ts && ts.style.display !== 'none', onRoutine = rs && rs.classList.contains('active');
-    const hidden = fab.style.display === 'none' || getComputedStyle(fab).display === 'none' || !(onTodo || onRoutine);
-    hb.style.display = hidden ? 'none' : 'flex';
+    const rs = document.getElementById('routineScreen');
+    const onRoutine = !!(rs && rs.classList.contains('active')) && fab.style.display !== 'none';
+    document.body.classList.toggle('fab-routine', onRoutine);   // 日課タブのときだけ、タスクの＋と入れ替える
+    hb.style.display = onRoutine ? 'flex' : 'none';
     const fb = parseFloat(getComputedStyle(fab).bottom) || 120;
-    hb.style.bottom = Math.round(fb + 4) + 'px';
+    hb.style.bottom = Math.round(fb) + 'px';
   }
   window.syncFabHabit = syncFabHabit;
   document.addEventListener('DOMContentLoaded', () => {
@@ -31101,6 +31104,115 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'#laterList .later-item.focus-on{background:#fff6ee;box-shadow:inset 4px 0 0 #f29a5b;border-radius:10px;padding-left:8px;}'
   +'#laterList .later-item.focus-on .later-item-name::before{content:"🎯 ";}';
   try{ var st=document.createElement('style'); st.id='focus-v1'; st.textContent=css; document.head.appendChild(st); }catch(e){}
+})();
+</script>
+
+<script>
+// ===== 日課の追加（日課専用の入力シート・2026-12-11） =====
+//  繰り返しの予定（定期）とは別。名前・種類（習慣／掃除／美容）・頻度・時刻（なし＝終日）だけ。
+//  保存の形は今までの日課のひな型と同じ（_type:'repeat'＋_repeatConfig。タスクは作らない＝達成は habitHistory）
+(function(){
+  'use strict';
+  var KINDS=[['習慣','#4c9a50','#eaf6ea'],['掃除','#a77b00','#fff3cf'],['美容','#cc4d8a','#fdebf4']];
+  var WD=['日','月','火','水','木','金','土'];
+  var st=null;
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function kc(k){ for(var i=0;i<KINDS.length;i++) if(KINDS[i][0]===k) return KINDS[i]; return KINDS[0]; }
+  function render(){
+    var ov=document.getElementById('raOv'); if(!ov) return;
+    var c=kc(st.kind);
+    var h='<div class="ra-card" style="--ra:'+c[1]+';--ra-bg:'+c[2]+'">'
+      +'<div class="ra-head"><div class="ra-title"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-dasharray="2.6 2"/></svg>日課を追加</div><button type="button" class="ra-x" onclick="closeRoutineAdd()" aria-label="閉じる">×</button></div>'
+      +'<input id="raName" class="ra-name selectable" type="text" placeholder="例：ストレッチ、洗面台をふく" value="'+esc(st.name)+'" autocomplete="off">'
+      +'<div class="ra-lbl">種類</div><div class="ra-chips">'
+      + KINDS.map(function(k){ return '<button type="button" class="ra-chip'+(st.kind===k[0]?' on':'')+'" style="--c:'+k[1]+';--b:'+k[2]+'" onclick="raSet(\'kind\',\''+k[0]+'\')">'+k[0]+'</button>'; }).join('')
+      +'</div>'
+      +'<div class="ra-lbl">頻度</div><div class="ra-chips">'
+      + [['daily','毎日'],['dows','曜日を選ぶ'],['interval','N日ごと'],['monthly','毎月']].map(function(f){ return '<button type="button" class="ra-chip'+(st.freq===f[0]?' on':'')+'" onclick="raSet(\'freq\',\''+f[0]+'\')">'+f[1]+'</button>'; }).join('')
+      +'</div>';
+    if(st.freq==='dows'){
+      h+='<div class="ra-dows">'+[1,2,3,4,5,6,0].map(function(d){ return '<button type="button" class="ra-dow'+(st.dows.indexOf(d)>=0?' on':'')+(d===0?' sun':d===6?' sat':'')+'" onclick="raDow('+d+')">'+WD[d]+'</button>'; }).join('')+'</div>';
+    } else if(st.freq==='interval'){
+      h+='<div class="ra-row"><button type="button" class="ra-step" onclick="raStep(\'iv\',-1)">−</button><span class="ra-num">'+st.iv+'</span><span class="ra-unit">日ごと</span><button type="button" class="ra-step" onclick="raStep(\'iv\',1)">＋</button></div>';
+    } else if(st.freq==='monthly'){
+      h+='<div class="ra-row"><span class="ra-unit">毎月</span><button type="button" class="ra-step" onclick="raStep(\'dom\',-1)">−</button><span class="ra-num">'+(st.dom==='last'?'末':st.dom)+'</span><span class="ra-unit">日</span><button type="button" class="ra-step" onclick="raStep(\'dom\',1)">＋</button><button type="button" class="ra-chip'+(st.dom==='last'?' on':'')+'" onclick="raSet(\'dom\',\'last\')">月末</button></div>';
+    }
+    h+='<div class="ra-lbl">時刻</div><div class="ra-chips">'
+      +'<button type="button" class="ra-chip'+(!st.time?' on':'')+'" onclick="raSet(\'time\',\'\')">なし（いつでも）</button>'
+      + [['朝','07:00'],['昼','12:00'],['晩','21:00']].map(function(p){ return '<button type="button" class="ra-chip'+(st.time===p[1]?' on':'')+'" onclick="raSet(\'time\',\''+p[1]+'\')">'+p[0]+' '+p[1].replace(/^0/,'')+'</button>'; }).join('')
+      +'<button type="button" class="ra-chip'+(st.time&&['07:00','12:00','21:00'].indexOf(st.time)<0?' on':'')+'" onclick="raPickTime()">'+(st.time&&['07:00','12:00','21:00'].indexOf(st.time)<0?st.time.replace(/^0/,''):'時刻を選ぶ')+'</button>'
+      +'</div>'
+      +'<div class="ra-err" id="raErr"></div>'
+      +'<button type="button" class="ra-ok" onclick="raSave()">追加する</button>'
+      +'</div>';
+    ov.innerHTML=h;
+    var nm=document.getElementById('raName'); if(nm) nm.addEventListener('input', function(){ st.name=nm.value; });
+  }
+  window.openRoutineAdd=function(kind){
+    st={ name:'', kind:(kind&&kc(kind)[0]===kind)?kind:'習慣', freq:'daily', dows:[1,2,3,4,5], iv:2, dom:new Date().getDate(), time:'' };
+    var ov=document.getElementById('raOv'); if(!ov){ ov=document.createElement('div'); ov.id='raOv'; document.body.appendChild(ov); }
+    ov.style.display='flex'; render();
+    setTimeout(function(){ try{ document.getElementById('raName').focus(); }catch(e){} }, 120);
+  };
+  window.closeRoutineAdd=function(){ var ov=document.getElementById('raOv'); if(ov){ ov.style.display='none'; ov.innerHTML=''; } };
+  window.raSet=function(k,v){ var nm=document.getElementById('raName'); if(nm) st.name=nm.value; st[k]=v; render(); };
+  window.raDow=function(d){ var nm=document.getElementById('raName'); if(nm) st.name=nm.value; var i=st.dows.indexOf(d); if(i>=0) st.dows.splice(i,1); else st.dows.push(d); render(); };
+  window.raStep=function(k,dv){ var nm=document.getElementById('raName'); if(nm) st.name=nm.value;
+    if(k==='iv') st.iv=Math.max(2,Math.min(60,st.iv+dv));
+    else { var v=(st.dom==='last')?31:st.dom; v=v+dv; if(v<1) v=1; st.dom=(v>31)?'last':v; }
+    render(); };
+  window.raPickTime=function(){ var nm=document.getElementById('raName'); if(nm) st.name=nm.value;
+    if(typeof window.openTimePopup==='function') window.openTimePopup({ title:'日課の時刻', time:st.time||'07:00', step:5, onDone:function(t){ st.time=t; render(); } });
+  };
+  window.raSave=function(){
+    var nm=document.getElementById('raName'); var name=String(nm?nm.value:st.name).trim();
+    var err=document.getElementById('raErr');
+    if(!name){ if(err) err.textContent='名前を入れてください'; return; }
+    if(st.freq==='dows' && !st.dows.length){ if(err) err.textContent='曜日を1つ以上えらんでください'; return; }
+    var today=new Date(); today.setHours(0,0,0,0);
+    var allDay=!st.time;
+    var rc={ type:'daily', intervalNum:1, intervalUnit:'日', start:today.toDateString(), end:null, time:allDay?'00:00':st.time, allDay:allDay, daysOfWeek:[],
+             monthlyMode:null, dayOfMonth:null, nthWeek:null, nthDow:null, month:null, day:null };
+    if(st.freq==='dows'){ rc.type='weekly'; rc.daysOfWeek=st.dows.slice().sort(function(a,b){return a-b;}); if(rc.daysOfWeek.length===7){ rc.type='daily'; } }
+    else if(st.freq==='interval'){ rc.type='interval'; rc.intervalNum=st.iv; rc.intervalUnit='日'; }
+    else if(st.freq==='monthly'){ rc.type='monthly'; rc.monthlyMode='date'; rc.dayOfMonth=st.dom; }
+    var pad=function(n){ return String(n).padStart(2,'0'); };
+    var ymdS=today.getFullYear()+'-'+pad(today.getMonth()+1)+'-'+pad(today.getDate());
+    var t={ id:'rt_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), _notionId:null, _type:'repeat', name:name, '(A)done':false,
+      '(A)実行日': allDay ? { start:ymdS, end:null } : { start:ymdS+'T'+rc.time+':00', end:ymdS+'T'+rc.time+':00' },
+      '(B)種類':st.kind, '(B)実行期間':null, '(C)見込み/h':0, '(e)memo':'', '(e)URL':'', _repeatConfig:rc, _allDay:allDay,
+      _alarmPattern: allDay ? 'none' : 'ontime', _alarmType:'general', _localLastEdited:new Date().toISOString(), _source:'routineAdd' };
+    try{ tasks.push(t); }catch(e){ if(err) err.textContent='保存できませんでした'; return; }
+    try{ if(typeof persistTasks==='function') persistTasks(); else localStorage.setItem('tasks', JSON.stringify(tasks)); }catch(e){}
+    try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){}
+    closeRoutineAdd();
+    try{ if(typeof renderRoutineScreen==='function' && document.getElementById('routineScreen').classList.contains('active')) renderRoutineScreen(); }catch(e){}
+    try{ if(typeof renderTimeline==='function') renderTimeline(); }catch(e){}
+    try{ if(typeof showToast==='function') showToast('🍼 日課「'+name+'」を追加しました'); }catch(e){}
+  };
+  var css=''
+  +'#raOv{position:fixed;inset:0;z-index:calc(var(--z-nav,9700) + 46);background:rgba(20,18,30,.5);display:none;align-items:flex-end;justify-content:center;font-family:inherit;}'
+  +'#raOv .ra-card{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;max-height:88vh;overflow-y:auto;}'
+  +'#raOv .ra-head{display:flex;align-items:center;margin-bottom:10px;}'
+  +'#raOv .ra-title{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:800;color:#2a2730;}'
+  +'#raOv .ra-title svg{width:22px;height:22px;fill:none;stroke:var(--ra);stroke-width:1.9;stroke-linejoin:round;}'
+  +'#raOv .ra-x{margin-left:auto;border:none;background:#f4f1f1;width:32px;height:32px;border-radius:50%;font-size:18px;color:#716b78;cursor:pointer;}'
+  +'#raOv .ra-name{width:100%;box-sizing:border-box;font-family:inherit;font-size:16px;border:1.5px solid var(--ra);border-radius:12px;padding:11px 12px;background:var(--ra-bg);color:#2a2730;outline:none;}'
+  +'#raOv .ra-lbl{font-size:12px;font-weight:700;color:#9a94a0;margin:14px 2px 6px;}'
+  +'#raOv .ra-chips{display:flex;flex-wrap:wrap;gap:6px;}'
+  +'#raOv .ra-chip{border:1.5px solid #eee9ec;background:#fff;color:#45414b;font-family:inherit;font-size:13px;font-weight:700;border-radius:18px;padding:7px 12px;cursor:pointer;}'
+  +'#raOv .ra-chip.on{border-color:var(--c,var(--ra));background:var(--b,var(--ra-bg));color:var(--c,var(--ra));}'
+  +'#raOv .ra-dows{display:flex;gap:5px;margin-top:8px;}'
+  +'#raOv .ra-dow{flex:1;height:38px;border:1.5px solid #eee9ec;background:#fff;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;color:#45414b;cursor:pointer;}'
+  +'#raOv .ra-dow.sun{color:#d2445c;} #raOv .ra-dow.sat{color:#2f84b8;}'
+  +'#raOv .ra-dow.on{background:var(--ra);border-color:var(--ra);color:#fff;}'
+  +'#raOv .ra-row{display:flex;align-items:center;gap:8px;margin-top:8px;}'
+  +'#raOv .ra-step{width:36px;height:36px;border:none;border-radius:10px;background:var(--ra-bg);color:var(--ra);font-size:18px;font-weight:800;cursor:pointer;}'
+  +'#raOv .ra-num{min-width:30px;text-align:center;font-size:18px;font-weight:800;color:#2a2730;}'
+  +'#raOv .ra-unit{font-size:13px;color:#716b78;font-weight:600;}'
+  +'#raOv .ra-err{color:#d2445c;font-size:12.5px;font-weight:700;min-height:16px;margin:10px 2px 0;}'
+  +'#raOv .ra-ok{width:100%;margin-top:6px;border:none;border-radius:12px;background:var(--ra);color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:13px;cursor:pointer;}';
+  try{ var el=document.createElement('style'); el.id='routine-add-v1'; el.textContent=css; document.head.appendChild(el); }catch(e){}
 })();
 </script>
 </body>
