@@ -300,7 +300,7 @@ async function pushToGoogle(ctx, tok, cal, range) {
   return done;
 }
 
-// ---------- 日課（習慣・掃除・美容）→ Google（2026-12-10） ----------
+// ---------- 日課（習慣・掃除・美容）と定期タスク → Google（2026-12-10、定期は 2026-12-11〜） ----------
 // 日課はタスクを作らなくなった（アプリはひな型を1行で出し、達成は habitHistory）。Google には1日1件ずつ予定を置き、
 // やった日は「✅ 」＋色5 にする。ID は gmap の tid = 'h:<ひな型ID>:<日付>'。予定には private.habitId を書く（Google→D1 では読まない）。
 // 以前に作られた日課のタスクがその日に残っていれば、そのタスクの予定があるので置かない（二重にしない）。
@@ -363,11 +363,11 @@ function habitEvent(t, ds, done) {
 async function pushHabits(ctx, tok, cal, range) {
   const env = ctx.env;
   const tplRows = (await env.DB.prepare(`SELECT n, v FROM items WHERE g = 't' AND v LIKE '%"_type":"repeat"%'`).all()).results || [];
-  const tpls = tplRows.map(r => parse(r.v)).filter(t => t && t._type === 'repeat' && HABIT_KINDS.indexOf(t['(B)種類']) >= 0 && t.id);
+  const tpls = tplRows.map(r => parse(r.v)).filter(t => t && t._type === 'repeat' && t.id);   // 2026-12-11 定期タスク（仕事など）も日課と同じく1日1件ずつ置く（アプリが日ごとのタスクを作らなくなったため）
   const ids = tpls.map(t => String(t.id));
   const getMap = async g => { const o = {}; ((await env.DB.prepare('SELECT n, v FROM items WHERE g = ?1 AND v IS NOT NULL').bind(g).all()).results || []).forEach(r => { o[r.n] = parse(r.v); }); return o; };
   const hist = await getMap('m_habitHistory'), skips = await getMap('m_habitSkips'), ended = await getMap('m_routineEnded');
-  const like = HABIT_KINDS.map(k => `v LIKE '%"(B)種類":"${k}"%'`).join(' OR ');
+  const like = HABIT_KINDS.map(k => `v LIKE '%"(B)種類":"${k}"%'`).concat([`v LIKE '%"_habitTemplateId":"%'`]).join(' OR ');
   const instRows = (await env.DB.prepare(`SELECT v FROM items WHERE g = 't' AND v LIKE '%"_type":"time"%' AND (${like})`).all()).results || [];
   const have = {};                                   // 以前のタスクが残っている「名前|日付」と「ひな型ID|日付」
   instRows.forEach(r => { const t = parse(r.v); if (!t) return; const ds = ymdLoose(t._habitDate || (t['(A)実行日'] || {}).start); if (!ds) return; have[String(t.name || '').trim() + '|' + ds] = 1; if (t._habitTemplateId) have[t._habitTemplateId + '|' + ds] = 1; });

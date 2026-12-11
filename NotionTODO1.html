@@ -2727,7 +2727,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1063</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1064</div>
       </div>
     </div>
     <div class="header-right">
@@ -3001,7 +3001,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1063</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1064</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -4649,6 +4649,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // タスク変更後に「表示中の画面・オーバーレイ」をまとめて描き直す。
   // 各所での render 呼び忘れ（＝一部画面だけ更新されない）を根本的に防ぐ。
   function appRefresh(){
+    // 端末間同期で、古い版の端末が作った「繰り返しの1回分のタスク」が届いても、ここで片付ける（2026-12-11）
+    try{ if (typeof migrateRepeatsNoTasks==='function') migrateRepeatsNoTasks(); }catch(e){}
     try{
       if (currentScreen === 'todo')      { if (typeof renderTimeline==='function') renderTimeline(); if (typeof renderLater==='function') renderLater(); }
       else if (currentScreen === 'routine') { if (typeof renderRoutineScreen==='function') renderRoutineScreen(); }
@@ -12474,6 +12476,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 展開期間: 過去2週間〜未来2週間（今日付近中心）
   const HABIT_PAST_DAYS   = 14;
   const HABIT_FUTURE_DAYS = 14;
+  // 2026-12-11 定期タスク（仕事など・日課以外の繰り返し）も、日課と同じく日ごとのタスクを作らない。
+  //  スケジュールにはひな型をそのまま出し（仮想表示）、完了したかどうかだけを habitHistory に残す（やらなかった日の分が貯まらない）
+  const REPEAT_AS_TASKS = false;
 
   // テンプレートから個別インスタンスを生成（不足分のみ追加）
   // 戻り値: 新規生成したインスタンス配列
@@ -12655,6 +12660,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // 手動実行: 非日課の繰り返しを ±2週間ぶん実体化して Notion 登録
   async function materializeRepeatsToNotion() {
+    if (!REPEAT_AS_TASKS) { alert('定期タスクは日ごとのタスクを作らない形になりました（完了したかどうかだけを記録します）。このボタンは使いません。'); return; }
     if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) {
       alert('Notion設定を先に保存してください'); return;
     }
@@ -12698,6 +12704,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   async function autoMaterializeRepeats() {
     try {
       if (_autoMatRunning) return;
+      if (!REPEAT_AS_TASKS) return;   // 2026-12-11 定期タスクも日ごとのタスクを作らない（完了は habitHistory だけ）
       const _canNotion = (notionSettings.token || notionSettings.managed) && notionSettings.dbId;
       if (!_canNotion) return;
       const todayKey = ymd(new Date());
@@ -12770,7 +12777,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const _t0 = new Date(); _t0.setHours(0,0,0,0);
       const _s = new Date(_t0); _s.setDate(_t0.getDate() - HABIT_PAST_DAYS);
       const _e = new Date(_t0); _e.setDate(_t0.getDate() + HABIT_FUTURE_DAYS);
-      const _reptpls = (tasks||[]).filter(t => t && t._type === 'repeat' && !isRoutineKind(t) && !t._habitTemplateId);
+      const _reptpls = REPEAT_AS_TASKS ? (tasks||[]).filter(t => t && t._type === 'repeat' && !isRoutineKind(t) && !t._habitTemplateId) : [];
       let _made = 0;
       _reptpls.forEach(tpl => {
         let cur = new Date(_s);
@@ -12856,6 +12863,35 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 2026-12-10 日課をタスクにしない形への移行（何度動いても同じ結果になる）：
   //  ①以前のタスクで「完了」にした日課を、達成の記録（habitHistory）へ写す（連続回数を正しく数えるため。タスクは消さない）
   //  ②ウィークリー／マンスリーレビュー（Google の繰り返し予定から来ていたもの）を日課のひな型として作る（IDは固定＝端末ごとに増えない）
+  // 2026-12-11 日課・定期タスクの「日ごとのタスク」を片付ける（起動のたびに動くが、何度動いても同じ結果）：
+  //  繰り返しのひな型に紐付いた1回分のタスク（_habitTemplateId あり）は、完了なら達成の記録（habitHistory）へ写してから手元から外す。
+  //  これから先の日で、時刻をひな型から動かしたもの（その日だけの変更）は残す。外した分は端末間同期でサーバーからも消える
+  function migrateRepeatsNoTasks() {
+    try {
+      const tpl = {}; tasks.forEach(t => { if (t && (t._type === 'repeat' || t._type === 'repeat_ended')) tpl[t.id] = t; });
+      const today = ymd(new Date()); const h = getHabitHistory(); let hc = false; const drop = new Set();
+      tasks.forEach(t => {
+        if (!t || t._type !== 'time' || !t._habitTemplateId || !tpl[t._habitTemplateId]) return;
+        const tp = tpl[t._habitTemplateId];
+        const ds = (t._habitDate && /^\d{4}-\d{2}-\d{2}$/.test(t._habitDate)) ? t._habitDate : String((t['(A)実行日'] || {}).start || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return;
+        if (t['(A)done']) { if (!h[tp.id]) h[tp.id] = {}; if (!h[tp.id][ds]) { h[tp.id][ds] = true; hc = true; } }
+        else if (ds >= today) {
+          const rc = tp._repeatConfig || {}; const st = String((t['(A)実行日'] || {}).start || '');
+          const tm = st.length > 10 ? st.slice(11, 16) : '';
+          if (tm && rc.time && tm !== rc.time && !(rc.allDay || tp._allDay)) return;   // その日だけ時刻を動かしたものは残す
+        }
+        drop.add(t);
+      });
+      if (hc) saveHabitHistory(h);
+      if (drop.size) {
+        tasks = tasks.filter(t => !drop.has(t));
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        try { dbg('繰り返しの1回分のタスクを片付け', drop.size + '件'); } catch (e) {}
+      }
+      return drop.size;
+    } catch (e) { console.error('繰り返しの片付け', e); return 0; }
+  }
   function migrateHabitsV2() {
     try {
       const tpls = tasks.filter(t => t && (t._type === 'repeat' || t._type === 'repeat_ended') && isRoutineKind(t));
@@ -12890,6 +12926,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 全テンプレートを展開（起動時の補充用）し、新規分をNotionへPush
   function expandAllHabitsAndSync() {
     migrateHabitsV2();
+    migrateRepeatsNoTasks();
     const templates = getHabitTasks(false, ROUTINE_KINDS);
     let allCreated = [];
     templates.forEach(tpl => {
@@ -18056,14 +18093,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (!touched){
         const tpl = _findTpl();
         if (tpl){
-          const inst = _makeRepeatInstance(tpl, ds);   // アプリ標準の「その日の実体」（_habitTemplateId で本体に紐付く）
-          inst.name = newName;
-          inst['(A)done'] = true;
-          _putStamp(inst);
-          tasks.push(inst);
-          persistTasks();
-          try { awardCompletion(tpl.id, newName, ds, taskCoins(tpl)); } catch(e){}
-          try { if (typeof pushNewTaskToNotion === 'function' && notionLinked() && notionSettings.dbId) pushNewTaskToNotion(inst); } catch(e){}
+          // 2026-12-11 定期タスクは日ごとのタスクを作らない：その日に完了した記録（habitHistory）だけを付ける（場所は勤怠に残る）
+          const _h = getHabitHistory();
+          if (!_h[tpl.id]) _h[tpl.id] = {};
+          if (!_h[tpl.id][ds]) {
+            _h[tpl.id][ds] = true; saveHabitHistory(_h);
+            try { awardCompletion(tpl.id, newName, ds, taskCoins(tpl)); } catch(e){}
+          }
           touched = true;
         }
       }
