@@ -13,6 +13,8 @@ function hexBytes(h) { const a = new Uint8Array(h.length / 2); for (let i = 0; i
 export async function stickerSeedTick(env) {
   const key = await kvGet(env, 'stseed_key'); if (!key || !/^[0-9a-f]{64}$/i.test(key)) return;
   let done = {}; try { done = JSON.parse((await kvGet(env, 'stseed_done')) || '{}') || {}; } catch (e) { done = {}; }
+  // 2026-12-11 入れ終わった印はシートごとのキーにも置く（1つの JSON を読み書きすると、重なった実行どうしで印を消し合い、同じシートを何度も入れ直していた）
+  for (const x of SEED_FILES) if (!done[x] && await kvGet(env, 'stseed_done_' + x)) done[x] = 1;
   const id = SEED_FILES.find(x => !done[x]); if (!id) return;
   const r = await fetch(SEED_URL + id + '.bin'); if (!r.ok) return;
   const buf = new Uint8Array(await r.arrayBuffer());
@@ -26,6 +28,7 @@ export async function stickerSeedTick(env) {
      ON CONFLICT(g, n) DO UPDATE SET u = excluded.u, s = excluded.s, v = excluded.v WHERE excluded.u > items.u`
   ).bind(String(n), now, String(v)));
   for (let i = 0; i < stmts.length; i += 20) await env.DB.batch(stmts.slice(i, i + 20));
+  await kvSet(env, 'stseed_done_' + id, String(now));
   done[id] = now;
   await kvSet(env, 'stseed_done', JSON.stringify(done));
 }
