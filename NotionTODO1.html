@@ -2808,7 +2808,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1099</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1100</div>
       </div>
     </div>
     <div class="header-right">
@@ -3084,7 +3084,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1099</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1100</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16459,33 +16459,30 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const _allRep = habits.concat(reps);
     // 2026-12-11 仕事などの定期も日課と同じく「直近7日の点」と「直近30日の達成率」を出す（やる日だけ数える。今日はやったときだけ数える）
     const _occ = (t, d) => { try { return isRoutineKind(t) ? habitOccursOn(t, d) : repeatTemplateOccursOn(t, d); } catch(e){ return false; } };
+    // 2026-12-11 点・達成率は「日数」ではなく「そのタスクの直近の実施回」で数える（月1などでも点が埋まる）。点＝直近7回、達成率＝直近10回
     const _stats = t => {
-      let dots = '', n = 0, ok = 0;
       const so = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']); const col = so ? so.color : '#8b7cf6';
-      for (let i = 29; i >= 0; i--) {
+      const occ = [];
+      for (let i = 0; i <= 400 && occ.length < 10; i++) {
         const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - i); const dsx = ymd(d);
-        const on = _occ(t, d), dn = on && isHabitDoneOn(t.id, dsx);
-        if (on && (i > 0 || dn)) { n++; if (dn) ok++; }
-        if (i <= 6) dots += '<i class="hd7' + (dn ? ' dn' : on ? ' on' : '') + (i === 0 ? ' td' : '') + '" style="--hc:' + col + '"></i>';
+        if (!_occ(t, d)) continue;
+        const dn = isHabitDoneOn(t.id, dsx);
+        if (i === 0 && !dn) { occ.push({ dn: false, today: true, skip: true }); continue; }
+        occ.push({ dn: dn, today: i === 0 });
       }
+      let n = 0, ok = 0, dots = '';
+      occ.forEach(o => { if (!o.skip) { n++; if (o.dn) ok++; } });
+      occ.slice(0, 7).reverse().forEach(o => {
+        dots += '<i class="hd7' + (o.dn ? ' dn' : ' on') + (o.today ? ' td' : '') + '" style="--hc:' + col + '"></i>';
+      });
       return { dots: dots, rate: n ? Math.round(ok / n * 100) : null, n: n };
     };
     const _rateTag = st => st.rate == null ? '' : '<span class="rt-rate" style="color:' + (st.rate >= 80 ? '#3e8c76' : st.rate >= 50 ? '#c46a2e' : '#d2445c') + '">達成 ' + st.rate + '%</span>';
     const _habRow = h => {
       let eid = h.id; if (h._pseudo && h._pseudoMembers && h._pseudoMembers.length) eid = h._pseudoMembers[0].id;
       let st = 0; try { st = calcHabitStreak(h) || 0; } catch(e){}
-      // 直近7日の達成（●やった／○やる日だったけどやっていない／・やる日ではない）。左が6日前、右が今日（2026-12-10）
-      let dots = '';
-      try {
-        const so = SHURUI_OPTIONS.find(o => o.value === h['(B)種類']); const col = so ? so.color : '#8b7cf6';
-        for (let i = 6; i >= 0; i--) {
-          const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() - i); const dsx = ymd(d);
-          const on = habitOccursOn(h, d), dn = on && isHabitDoneOn(h.id, dsx);
-          dots += '<i class="hd7' + (dn ? ' dn' : on ? ' on' : '') + (i === 0 ? ' td' : '') + '" style="--hc:' + col + '"></i>';
-        }
-      } catch(e){}
-      const _hs = _stats(h);
-      return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + (dots ? '<span class="hd7s" aria-label="直近7日">' + dots + '</span>' : '') + _rateTag(_hs) + '</div></div>'
+      const _hs = _stats(h); const dots = _hs.dots;
+      return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + (dots ? '<span class="hd7s" aria-label="直近7回">' + dots + '</span>' : '') + _rateTag(_hs) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
     };
     let html = '<div class="rt-sec" style="padding-top:4px">🎠 定期（' + _allRep.length + '）<span class="rt-secsub">くり返しやること</span></div>';
@@ -16493,7 +16490,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (isRoutineKind(t)) return _habRow(t);
       const tm = (t._repeatConfig||{}).time || '';
       const _ts = _stats(t);
-      return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + (_ts.dots ? '<span class="hd7s" aria-label="直近7日">' + _ts.dots + '</span>' : '') + _rateTag(_ts) + '</div></div>'
+      return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + (_ts.dots ? '<span class="hd7s" aria-label="直近7回">' + _ts.dots + '</span>' : '') + _rateTag(_ts) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(t)) + (tm && tm !== '00:00' ? '<br>' + esc(tm) : '') + '</span><span class="rt-chev">›</span></div>';
     }) : '<div class="rep-empty">まだありません</div>';
     html += '<div class="rt-links"><button onclick="setRoutineView(\'subs\')">💳 サブスク</button></div>';
