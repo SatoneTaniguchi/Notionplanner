@@ -2642,6 +2642,8 @@
   .tdy-chip.all-done { color:#3e8c76; border-color:#c4e6d8; background:#e7f5ef; }
   .tdy-chip.all-done svg { stroke:#3e8c76; }
   .tdy-chip:active { transform:scale(.94); }
+  .noon-note{font-size:10px;color:#a39dab;text-align:center;padding:0 12px 3px;line-height:1.3;font-weight:500}
+  .noon-note.late{color:#d2445c}
   .rep-chip{padding:0 7px;gap:3px}
   .cal-view-switch{gap:4px !important;padding-left:8px !important;padding-right:8px !important}
   .cal-view-switch .tdy-chip{padding:0 7px;gap:3px}
@@ -2818,7 +2820,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1104</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1105</div>
       </div>
     </div>
     <div class="header-right">
@@ -2856,6 +2858,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   </div>
   <!-- 2026-12-11 今これ（いま優先する1つ）：いつでも選び直せる。完了するまで目立たせる -->
   <div id="focusBar" class="focus-bar"></div>
+  <!-- 2026-12-11 「達成の数え方」の小さな注意書き：12時より前の移動・削除は数えない／12時から後の移動は不達成 -->
+  <div id="noonNote" class="noon-note"></div>
 </div>
 
 <!-- 天気 & 洗濯の詳細（天気ボタンから開くポップアップ。外側か✕で閉じる。Open-Meteo 使用・APIキー不要） -->
@@ -3096,7 +3100,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1104</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1105</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16821,7 +16825,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try { if (t && t._type === 'repeat' && isRoutineKind(t)) { const f = getChallengeFocusTask(); if (f && f.id === t.id) return '<span data-keep-emoji="1" style="margin-right:3px">❤️‍🔥</span>'; } } catch(e){}
     return '';
   }
+  // 正午の前後で「動かしたとき」の扱いが変わる、の小さな注意書き
+  function updateNoonNote() {
+    const el = document.getElementById('noonNote'); if (!el) return;
+    const n = new Date(), before = n.getHours() < 12;
+    el.classList.toggle('late', !before);
+    el.textContent = before ? '12時まで：動かす・消すのは数えない（12時から後に動かすと不達成）' : '12時を過ぎた：今日のタスクを動かすと不達成になります';
+  }
+  window.updateNoonNote = updateNoonNote;
+  setInterval(function(){ try { updateNoonNote(); } catch(e){} }, 60000);
   function updateRepChip() {
+    try { updateNoonNote(); } catch(e){}
     const chip = document.getElementById('repChip'); if (!chip) return;
     const c = repTodayCount();
     chip.style.display = c.total ? '' : 'none';
