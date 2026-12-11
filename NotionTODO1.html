@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1087</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1088</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1087</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1088</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6280,6 +6280,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // events: [{startMin, endMin, ...}] → 各イベントに {col, totalCols} を付与
     function assignColumns(events) {
       const sorted = [...events].sort((a,b) => a.startMin - b.startMin);
+      // 2026-12-11 「なんでカードが半分に？」：前の予定が次の開始を数分（15分以内）はみ出しているだけで横に割っていた
+      //  → 少しのはみ出しは重なりとみなさず、前のカードの表示を次の開始で切る（書いてある時刻はそのまま）
+      for (let i = 0; i < sorted.length; i++) {
+        const a = sorted[i];
+        for (let j = i + 1; j < sorted.length; j++) {
+          const b = sorted[j];
+          if (b.startMin < a.startMin + 15) continue;            // ほぼ同時に始まるものは本当の重なり
+          if (b.startMin >= a.endMin) break;
+          if (a.endMin - b.startMin <= 15) {                     // はみ出しが15分以内
+            a.endMin = b.startMin;
+            if (a._realEndMin != null && a._realEndMin > b.startMin) a._realEndMin = b.startMin;
+          }
+          break;
+        }
+      }
       const cols = []; // cols[i] = 最後のendMinを記録
       sorted.forEach(ev => {
         let placed = false;
