@@ -2744,6 +2744,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 #timeline .tl-event.gc-habit{background:#f5f3f1!important;border-color:transparent!important}
 #timeline .tl-event.gc-habit .tl-event-title,.allday-item.gc-habit .allday-title{color:#a39dab!important;font-weight:500!important}
 </style>
+<style id="allday-pack-v1">
+/* 2026-12-11 終日欄：隙間なく詰める（チップは最小幅から伸びて行を埋め、長い名前は…で縮む）。予定は色の枠で囲む */
+.allday-area{gap:4px 5px!important;}
+.allday-area .allday-item{flex:1 1 118px!important;min-width:0;max-width:100%;box-sizing:border-box;}
+.allday-area .allday-item.allday-more{flex:0 0 auto!important;}
+.allday-area .allday-item .allday-title{flex:0 1 auto;min-width:0;max-width:none!important;}
+.allday-area .allday-item .allday-cal-badge{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.allday-area .allday-item [data-allday-check]{flex:none;margin-left:auto;}
+</style>
 <style id="reward-shop-v1">
 /* 2026-12-11 ごほうび一覧＝おままごとのお店屋さん */
 .shop{background:#fff3df;border-radius:22px;padding:0 0 14px;overflow:hidden;box-shadow:0 3px 0 #e8cfa6,0 8px 18px rgba(140,100,40,.12);background-image:radial-gradient(#ffe6bd 1.5px,transparent 1.6px);background-size:16px 16px;}
@@ -2798,7 +2807,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1097</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1098</div>
       </div>
     </div>
     <div class="header-right">
@@ -3074,7 +3083,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1097</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1098</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6123,6 +6132,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const color = _gcHb ? '#b3adb8' : ((typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4'));
         const item = document.createElement('div');
         item.className = 'allday-item' + (_gcHb ? ' gc-habit' : '');
+        item.style.background = color + '12'; item.style.border = '1.5px solid ' + color + '8c';   // スケジュール欄の予定と同じ：予定の色で囲む（2026-12-11）
         const adLocked = (typeof gcalIsTaskDerived === 'function') && gcalIsTaskDerived(ev);
         item.classList.add('allday-gc');
         item.innerHTML = `<span class="allday-bar" style="background:${color};"></span>`
@@ -26169,6 +26179,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(Array.isArray(rc.daysOfWeek)&&rc.daysOfWeek.length>0){ if(rc.daysOfWeek.indexOf(cur.getDay())<0) return false; }
     return true;
   }
+  // 🎠定期（繰り返しのひな型）の完了は、ひな型ではなく日ごとの達成の記録（habitHistory）で見る（2026-12-11。以前はひな型の done を見ていて、やっても未完了に見えた）
+  function isDnOn(t, d){
+    try{
+      if(t && t._type==='repeat' && typeof isHabitDoneOn==='function'){
+        var _p=function(n){return String(n).padStart(2,'0');};
+        return !!isHabitDoneOn(t.id, d.getFullYear()+'-'+_p(d.getMonth()+1)+'-'+_p(d.getDate()));
+      }
+    }catch(e){}
+    return !!(t && t['(A)done']);
+  }
   function dayItems(d){
     var dayStr=d.toDateString(); var arr=getTasks();
     return arr.filter(function(t){
@@ -26233,7 +26253,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     items.forEach(function(t){ (groups[bucketOf(t)]||groups.unset).push(t); });
     Object.keys(groups).forEach(function(k){ groups[k].sort(function(a,b){ var ha=startHHMM(a),hb=startHHMM(b); ha=ha?parseInt(ha.replace(':',''),10):99999; hb=hb?parseInt(hb.replace(':',''),10):99999; return ha-hb; }); });
 
-    var total=items.length, done=items.filter(function(t){return t['(A)done'];}).length;
+    var total=items.length, done=items.filter(function(t){return isDnOn(t, selDate);}).length;
     $('tdyDone').textContent=done; $('tdyTotal').textContent=total;
     try{ if(window.updateTdyChip) window.updateTdyChip(); }catch(e){}
     // その日の見込み時間の合計を表示（(C)見込み/h を活用）
@@ -26256,7 +26276,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         html+='<button class="tdy-add" data-act="add">＋</button>';
       } else {
         list.forEach(function(t){
-          var id=t.id, dn=!!t['(A)done'];
+          var id=t.id, dn=isDnOn(t, selDate);
           var meta=metaOf(t);
           html+='<div class="tdy-row'+(dn?' done':'')+'" data-id="'+String(id).replace(/"/g,'&quot;')+'">'
             +'<button class="'+(dn?'tdy-check':'tdy-ico')+'" data-act="toggle" aria-label="完了切替">'+(dn?CHECK:'<i class="tdy-cloud"></i>')+'</button>'
@@ -26282,7 +26302,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var id=row.getAttribute('data-id');
     if(a==='toggle'){
       try{
-        if(typeof toggleTaskDone==='function'){ toggleTaskDone(id); }
+        if(typeof toggleTaskDone==='function'){
+          var _tk=getTasks().find(function(x){return x&&x.id===id;}), _cd=null;
+          // 繰り返しのひな型は「いま見ている日」の分を切り替える（currentDate を一時的にこの日へ）
+          if(_tk && _tk._type==='repeat'){ try{ _cd=currentDate; currentDate=new Date(selDate); }catch(e){} }
+          try{ toggleTaskDone(id); } finally { if(_cd){ try{ currentDate=_cd; }catch(e){} } }
+        }
         else { var arr=getTasks(); var t=arr.find(function(x){return x.id===id;}); if(t){ t['(A)done']=!t['(A)done']; localStorage.setItem('tasks',JSON.stringify(arr)); } }
       }catch(err){}
       render();
@@ -26297,7 +26322,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   function open(){ selDate=new Date(); selDate.setHours(0,0,0,0); $('tdyOverlay').classList.add('open'); render(); }
   // スケジュールの「✓ 0/7」ボタン用：今日の完了数と件数
-  window.tdyCount=function(){ try{ var d=new Date(); d.setHours(0,0,0,0); var it=dayItems(d); return { done: it.filter(function(t){return t['(A)done'];}).length, total: it.length }; }catch(e){ return {done:0,total:0}; } };
+  window.tdyCount=function(){ try{ var d=new Date(); d.setHours(0,0,0,0); var it=dayItems(d); return { done: it.filter(function(t){return isDnOn(t, d);}).length, total: it.length }; }catch(e){ return {done:0,total:0}; } };
   function close(){ $('tdyOverlay').classList.remove('open'); }
 
   function init(){
