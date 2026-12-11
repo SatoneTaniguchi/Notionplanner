@@ -2710,6 +2710,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 /* 2026-12-11「カレンダーの予定と見分けがつかない」：日課のカードも種類の色の細い線で囲む（塗りはそのまま） */
 #timeline .tl-task-card.tl-habit{border:1.5px dashed var(--hb-fg,#4c9a50)!important;border-color:color-mix(in srgb,var(--hb-fg,#4c9a50) 65%,transparent)!important}
 .allday-area .allday-item.allday-habit{border:1.5px dashed color-mix(in srgb,var(--hb-fg,#4c9a50) 65%,transparent)!important}
+/* 2026-12-11「カレンダーの予定は横の棒なくしてok」：Google の予定は左の太い線を出さない（色の塗り＋実線の枠で予定と分かる） */
+#timeline .tl-event::before{display:none!important}
+#timeline .tl-event{padding-left:12px!important}
+.allday-area .allday-gc .allday-bar{display:none!important}
 /* 2026-12-11 日課・定期の枠は点線（☆も点線＝「点線は繰り返し」。予定〈Google〉の実線の枠と見分ける） */
 /* 2026-12-11「タスクの完了ボタンは〇、日課は☆」：タスクのチェック（.habit-star）を丸に。日課（.habit-box）と日課画面の中は星のまま */
 .habit-star:not(.rt-item .habit-star) .eic{display:none}
@@ -2731,7 +2735,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1072</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1073</div>
       </div>
     </div>
     <div class="header-right">
@@ -3005,7 +3009,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1072</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1073</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6033,6 +6037,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const item = document.createElement('div');
         item.className = 'allday-item' + (_gcHb ? ' gc-habit' : '');
         const adLocked = (typeof gcalIsTaskDerived === 'function') && gcalIsTaskDerived(ev);
+        item.classList.add('allday-gc');
         item.innerHTML = `<span class="allday-bar" style="background:${color};"></span>`
           + `<span class="allday-title" style="color:#2a2730;">${adLocked ? '<svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> ' : ''}${ev.title}</span>`
           + (ev.calendarName ? `<span class="allday-cal-badge" style="background:${color}22;color:${color};">${ev.calendarName}</span>` : '');
