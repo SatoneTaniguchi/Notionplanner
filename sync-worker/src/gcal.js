@@ -367,6 +367,9 @@ async function pushHabits(ctx, tok, cal, range) {
   const ids = tpls.map(t => String(t.id));
   const getMap = async g => { const o = {}; ((await env.DB.prepare('SELECT n, v FROM items WHERE g = ?1 AND v IS NOT NULL').bind(g).all()).results || []).forEach(r => { o[r.n] = parse(r.v); }); return o; };
   const hist = await getMap('m_habitHistory'), skips = await getMap('m_habitSkips'), ended = await getMap('m_routineEnded');
+  // 2026-12-11 有給（全休）・会社の休み・年末年始は、仕事の定期を置かない（アプリの attDayOff と同じ判定）
+  const att = {}; ((await env.DB.prepare("SELECT n, v FROM items WHERE g = 'att' AND n >= ?1 AND v IS NOT NULL").bind(range.from).all()).results || []).forEach(r => { att[r.n] = parse(r.v); });
+  const dayOff = ds => { const r = att[ds]; if (r && r.leave === 'full') return true; if (r && r.leave && r.leave !== 'none') return false; if (r && r.holiday) return true; const m = Number(ds.slice(5, 7)), d = Number(ds.slice(8, 10)); return ((m === 12 && d >= 30) || (m === 1 && d <= 3)) && !(r && r.workday); };
   const like = HABIT_KINDS.map(k => `v LIKE '%"(B)種類":"${k}"%'`).concat([`v LIKE '%"_habitTemplateId":"%'`]).join(' OR ');
   const instRows = (await env.DB.prepare(`SELECT v FROM items WHERE g = 't' AND v LIKE '%"_type":"time"%' AND (${like})`).all()).results || [];
   const have = {};                                   // 以前のタスクが残っている「名前|日付」と「ひな型ID|日付」
@@ -377,6 +380,7 @@ async function pushHabits(ctx, tok, cal, range) {
     for (let ds = range.from; ds <= range.to; ds = addDays(ds, 1)) {
       if (endAt && ds >= endAt) break;
       if (!habitOccurs(t, ds)) continue;
+      if (String(t['(B)種類'] || '').indexOf('仕事') >= 0 && dayOff(ds)) continue;
       if (skips[t.id + '|' + ds]) continue;
       if (have[nm + '|' + ds] || have[t.id + '|' + ds]) continue;
       const done = !!(hist[t.id] && hist[t.id][ds]);

@@ -607,6 +607,8 @@
   }
 
   .later-list.expanded { display: block; }
+  /* 2026-12-11 一番下のタスクが隠れる：＋ボタン（一覧の右下に来る）やiPhoneの下の余白に重なっていた → 最後の行の下に余白を足して、上までスクロールできるように */
+  .later-list.expanded { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: 96px; }
 
   .later-item {
     display: flex;
@@ -2538,6 +2540,15 @@
 
   /* FAB：影を統一。スクロール末尾が隠れないよう下に余白 */
   .fab { box-shadow: var(--shadow), 0 6px 18px rgba(91,91,214,.28); }
+  /* 2026-12-11 日課の＋：リーフ（日課の色）で、タスクの＋（紫）の左に小さめに */
+  .fab-habit { position: fixed; right: 82px; bottom: 124px; width: 44px; height: 44px; border-radius: 50%; border: none; background: #eaf6ea; color: #4c9a50; box-shadow: 0 0 0 1.5px #4c9a50 inset, 0 4px 14px rgba(76,154,80,.25); z-index: 100; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: transform .1s; -webkit-tap-highlight-color: transparent; }
+  .fab-habit:active { transform: scale(.94); }
+  /* 2026-12-11 朝・昼・晩ボタン */
+  .pod-btns { display:inline-flex; gap:4px; }
+  .pod-btns button { border:none; background:#f4f1ff; color:#6a5ae0; font-family:inherit; font-size:13.5px; font-weight:700; width:38px; height:36px; border-radius:10px; cursor:pointer; padding:0; touch-action:manipulation; }
+  .pod-btns button.on { background:#8b7cf6; color:#fff; }
+  .fab-habit svg { width: 24px; height: 24px; fill: none; stroke: #4c9a50; stroke-width: 1.8; }
+  .fab-habit span { position: absolute; right: 3px; bottom: 1px; font-size: 13px; font-weight: 800; color: #3e8c76; line-height: 1; }
   .timeline-scroll { padding-bottom: 84px; }
   /* あとでやる：よく使う2つはラベル付き、残りは「…」メニューへ */
   .later-action-btn.later-in-menu { display:none !important; }
@@ -2743,7 +2754,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1077</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1078</div>
       </div>
     </div>
     <div class="header-right">
@@ -2777,6 +2788,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     </div>
     <button id="cvs-loc" class="cvs-btn cvs-loc" onclick="attQuickLocation()" title="いまの場所を出社場所として記録">📍場所</button>
   </div>
+  <!-- 2026-12-11 今これ（いま優先する1つ）：いつでも選び直せる。完了するまで目立たせる -->
+  <div id="focusBar" class="focus-bar"></div>
 </div>
 
 <!-- 天気 & 洗濯の詳細（天気ボタンから開くポップアップ。外側か✕で閉じる。Open-Meteo 使用・APIキー不要） -->
@@ -3017,7 +3030,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1077</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1078</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3566,6 +3579,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
 <!-- FAB -->
 <button class="fab" onclick="openModal()">+</button>
+<!-- 2026-12-11 日課を追加する＋（タスクの＋と色を分ける。押すと「繰り返し」タブ・種類「習慣」で開く） -->
+<button class="fab-habit" type="button" onclick="routineAddOfKind('習慣')" aria-label="日課を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round" stroke-dasharray="2.6 2"/></svg><span>＋</span></button>
 
 <!-- ===== ボトムナビ ===== -->
 <nav class="bottom-nav" id="bottomNav">
@@ -3803,6 +3818,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             display:inline-flex;align-items:center;gap:4px;background:#8b7cf6;color:#fff;
             border:none;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;
             font-family:inherit;cursor:pointer;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg> 今すぐ</button>
+          <span class="pod-btns" id="podBtns"><button type="button" onclick="pickPartOfDay('朝')">朝</button><button type="button" onclick="pickPartOfDay('昼')">昼</button><button type="button" onclick="pickPartOfDay('晩')">晩</button></span>
           <div onclick="openStartTimePop()" id="timeDisplayBtn" class="st-time" style="
             display:inline-flex;align-items:center;background:#f4f1f1;
             border-radius:10px;padding:8px 16px;cursor:pointer;gap:4px;">
@@ -5487,6 +5503,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
 
   function isRoutineKind(t){ if(!t) return false; var k=t['(B)種類']; return k==='習慣'||k==='掃除'||k==='美容'; }
+  // 2026-12-11 有給（全休）・会社の休みの日は、仕事の繰り返し（🎠定期）を出さない
+  function _repWorkOff(t, day) {
+    try {
+      if (!t || String(t['(B)種類'] || '').indexOf('仕事') < 0) return false;
+      if (typeof window.attDayOff !== 'function') return false;
+      const d = new Date(day);
+      const k = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      return !!window.attDayOff(k);
+    } catch (e) { return false; }
+  }
 
   function getEndTime(task) {
     const d = task['(A)実行日'];
@@ -5999,6 +6025,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (!(t._allDay || (t._repeatConfig && t._repeatConfig.allDay))) return false; // 終日のみ
       const cur = new Date(dayStr);
       if (isRoutineKind(t)) return habitRowOn(t, cur);   // 日課は1行で（2026-12-10）
+      if (_repWorkOff(t, cur)) return false;
       const rc = t._repeatConfig || {};
       if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
       if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
@@ -6061,6 +6088,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const item = document.createElement('div');
         const _isRepA = !_isHb && (t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId);
         item.className = 'allday-item allday-task' + (_done ? ' allday-task-done' : '') + ((_isHb || _isRepA) ? ' allday-habit' : '');
+        item.dataset.taskId = t.id;   // 今これ（2026-12-11）の目印用
         if ((_isHb || _isRepA) && _shuruiOpt) { item.style.setProperty('--hb-bg', _shuruiOpt.bg); item.style.setProperty('--hb-fg', _shuruiOpt.color); }
         // 2026-12-10：タスクは星、日課は角の丸い四角
         const _isRepL = !_isHb && (t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId);   // 🎠定期も☆（2026-12-11）
@@ -6141,6 +6169,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const cur = new Date(dayStr);
         // 日課はタスクを作らず、ひな型を1行で出す（2026-12-10）
         if (isRoutineKind(t)) return habitRowOn(t, cur);
+        if (_repWorkOff(t, cur)) return false;   // 有給・会社の休みの日は仕事の定期を出さない
         // 実体化済み（この日にインスタンスがある）なら仮想は出さない（重複防止）
         if (hasInstanceForRepeat(t, ymd(cur))) return false;
         const rc = t._repeatConfig || {};
@@ -7114,6 +7143,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function repeatTemplateOccursOn(t, day) {
     if (!t || t._type !== 'repeat') return false;
     const cur = new Date(day); cur.setHours(0,0,0,0);
+    if (_repWorkOff(t, cur)) return false;   // 有給・会社の休みの日は仕事の定期を出さない
     const rc = t._repeatConfig || {};
     if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
     if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
@@ -7209,8 +7239,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (t._type === 'time' && !(t['(A)実行日'] && t['(A)実行日'].start) && !taskHasProject(t)) return true;
       // 習慣は基本的に振り分けないが、間隔の空く日課（月1など）のやり逃しは拾う
       if (isRoutineKind(t)) return isCatchUpRoutine(t, today0);
-      // プロジェクトに属するタスクは「あとで」に出さない（日付の有無に関わらず、プロジェクト画面で管理する）
-      if (taskHasProject(t)) return false;
+      // 2026-12-11 「フィルターを外して全部見えるように」：プロジェクトに入っているタスクも「あとでやる」に出す（以前はプロジェクト画面だけ。上の絞り込みチップで分けられる）
       if (t._type === 'later') return true;
       if (t._type === 'time') {
         // 繰り返しの「実体」(_habitTemplateId か 同名の繰り返しテンプレがある time タスク)は、
@@ -9389,6 +9418,30 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
 
   // 日付=今日 / 開始時刻 / 所要時間 をまとめて時間指定タブへ反映
+  // 2026-12-11 朝・昼・晩ボタン：その日の、その時間帯の空いているところへ自動で時刻を入れる（まとめ入力の「今日夜」と同じ空き探し）
+  const POD_WINDOWS = { '朝':[360,660], '昼':[660,840], '晩':[1080,1380] };
+  function pickPartOfDay(part) {
+    try {
+      if (typeof isAlldayOn === 'function' && isAlldayOn()) toggleAlldayMode();
+      const dsel = document.getElementById('timeDateSelect');
+      let day = (dsel && dsel.value) ? new Date(dsel.value) : new Date(); if (isNaN(day)) day = new Date();
+      day.setHours(0,0,0,0);
+      const win = POD_WINDOWS[part] || [540,1020];
+      const dur = (typeof drumSelectedMin === 'number' && drumSelectedMin > 0) ? drumSelectedMin : 30;
+      window._bulkExcludeId = editingTaskId || null;
+      let slot = null;
+      try { slot = window._bulkFreeSlot ? window._bulkFreeSlot(day, win[0], win[1], dur) : null; } finally { window._bulkExcludeId = null; }
+      if (slot == null) slot = win[0];
+      if (!dsel || !dsel.value) { try { if (dsel) dsel.value = day.toDateString(); } catch (e) {} }
+      drumHourIdx = Math.floor(slot / 60) % 24; drumMinIdx = slot % 60;
+      updateDrumHidden();
+      const hourInner = document.getElementById('drumHourInner'), minInner = document.getElementById('drumMinuteInner');
+      if (hourInner && typeof renderDrumCol === 'function') renderDrumCol(hourInner, drumHourItems, 24 + drumHourIdx);
+      if (minInner && typeof renderDrumCol === 'function') renderDrumCol(minInner, drumMinItems, 60 + drumMinIdx);
+      document.querySelectorAll('#podBtns button').forEach(b => b.classList.toggle('on', b.textContent === part));
+    } catch (e) { try { dbg && dbg('pickPartOfDay', e); } catch (_) {} }
+  }
+
   function applyNowSelection(startMin, durMin) {
     // 終日モードがONなら解除して時刻入力を表示
     if (typeof isAlldayOn === 'function' && isAlldayOn()) toggleAlldayMode();
@@ -12639,6 +12692,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ============================================================
   function _repeatOccursOnDay(t, cur) {
     cur = new Date(cur); cur.setHours(0,0,0,0);
+    if (_repWorkOff(t, cur)) return false;
     const rc = t._repeatConfig || {};
     if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (cur < rs) return false; }
     if (rc.end)   { const re = new Date(rc.end);   re.setHours(23,59,59,999); if (cur > re) return false; }
@@ -13446,6 +13500,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return false;
     }
     const rc = task._repeatConfig;
+    if (rc && _repWorkOff(task, d)) return false;   // 有給・会社の休みの日は仕事の定期を出さない
     if (rc) {
       if (rc.start) { const rs = new Date(rc.start); rs.setHours(0,0,0,0); if (d < rs) return false; }
       if (rc.end)   { const re = new Date(rc.end);   re.setHours(0,0,0,0); if (d > re) return false; }
@@ -16560,6 +16615,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     else fab.style.bottom = Math.max(b, 80) + 'px';
   }
   window.placeFab = placeFab;
+  // 日課の＋は、タスクの＋と同じ高さ・同じ表示/非表示に（2026-12-11）
+  function syncFabHabit() {
+    const fab = document.querySelector('.fab'), hb = document.querySelector('.fab-habit'); if (!fab || !hb) return;
+    const ts = document.getElementById('todoScreen'), rs = document.getElementById('routineScreen');
+    const onTodo = ts && ts.style.display !== 'none', onRoutine = rs && rs.classList.contains('active');
+    const hidden = fab.style.display === 'none' || getComputedStyle(fab).display === 'none' || !(onTodo || onRoutine);
+    hb.style.display = hidden ? 'none' : 'flex';
+    const fb = parseFloat(getComputedStyle(fab).bottom) || 120;
+    hb.style.bottom = Math.round(fb + 4) + 'px';
+  }
+  window.syncFabHabit = syncFabHabit;
+  document.addEventListener('DOMContentLoaded', () => {
+    try { const fab = document.querySelector('.fab'); if (fab && window.MutationObserver) new MutationObserver(syncFabHabit).observe(fab, { attributes: true, attributeFilter: ['style'] }); } catch (e) {}
+    setTimeout(syncFabHabit, 400);
+  });
   window.addEventListener('resize', () => { try { placeFab(); } catch (e) {} });
   document.addEventListener('DOMContentLoaded', () => {
     try { const lp = document.getElementById('laterPanel'); if (lp && window.ResizeObserver) new ResizeObserver(() => placeFab()).observe(lp); } catch (e) {}
@@ -16602,6 +16672,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       renderAiBody();
     }
     if (fab) fab.style.display = (screen === 'graph' || screen === 'project' || screen === 'ai') ? 'none' : '';
+    try { setTimeout(syncFabHabit, 0); } catch (e) {}
     try { placeFab(); } catch (e) {}
     ['navTdy','navTimer','navAtt'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.remove('active'); });
     try { const av = document.getElementById('attOverlay'); if (av) av.classList.remove('open'); } catch(e) {}
@@ -18706,6 +18777,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var ds = date.toDateString(); var iv = [];
     try { (tasks||[]).forEach(function(t){
       if(!t) return; if(t._type==='later'||t._type==='repeat'||t._type==='repeat_ended') return;
+      if(window._bulkExcludeId && t.id===window._bulkExcludeId) return;   // 編集中のタスク自身は空きの計算に入れない
       var j=t['(A)実行日']; if(!j||!j.start) return;
       if(String(j.start).length<=10) return;                 // 終日は占有扱いしない
       var s=new Date(j.start); if(s.toDateString()!==ds) return;
@@ -18739,6 +18811,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return null;                            // 空きなし
   }
 
+  window._bulkFreeSlot = _bulkFreeSlot;
   function _bulkParseLine(raw){
     var s = String(raw||'').trim();
     var isDeadline = /(締切|締め切り|〆切|〆)/.test(s);
@@ -18828,8 +18901,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     ov=document.createElement('div'); ov.id='bulkAdd';
     ov.innerHTML = '<div class="ba-card">'
       + '<div class="ba-head"><div class="ba-title">📝 まとめてタスク登録</div><button class="ba-close" onclick="closeBulkAdd()">×</button></div>'
-      + '<div class="ba-sub">1行に1つずつ。種類・優先度は自動推定。<b>所要時間でも終了時刻でも指定OK</b>（「今日15:00 10分」＝所要10分／「今日10:00〜10:10」「10:10まで」＝終了時刻）。「今日夜」は空き時間へ、「締切」で締め切り扱い。</div>'
-      + '<textarea id="baText" class="ba-text" placeholder="歩く 今日15:00 10分\n会議 今日10:00〜10:10\nタイムシート申請 今日夜\n企画書の締切 10/30" rows="9"></textarea>'
+      + '<div class="ba-sub">1行に1つずつ。種類・優先度は自動推定。<b>所要時間でも終了時刻でも指定OK</b>（「今日15:00 10分」＝所要10分／「今日10:00〜10:10」「10:10まで」＝終了時刻）。「今日夜」は空き時間へ、「締切」で締め切り扱い。<b>「〇〇 メモ △△」で △△ をメモ欄に</b>。</div>'
+      + '<textarea id="baText" class="ba-text" placeholder="歩く 今日15:00 10分\n会議 今日10:00〜10:10\nタイムシート申請 今日夜\n企画書の締切 10/30\n牛乳を買う 今日夜 メモ 低脂肪のもの" rows="9"></textarea>'
       + '<div class="ba-count" id="baCount"></div>'
       + '<div class="ba-btns"><button class="ba-cancel" onclick="closeBulkAdd()">やめる</button>'
       + '<button class="ba-ok" onclick="bulkAddSave()">まとめて登録</button></div>'
@@ -18850,6 +18923,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var pad=function(n){ return String(n).padStart(2,'0'); };
     var added=0, dated=0;
     lines.forEach(function(line, i){
+      // 2026-12-11 「〇〇 メモ〜」→ 〜 はメモ欄へ（日付や時刻の読み取りはメモより前の部分だけ）
+      var memo = '';
+      var mm0 = line.match(/[\s　](?:メモ|memo|ﾒﾓ)[\s　:：]*(.*)$/i);
+      if (mm0){ memo = mm0[1].trim(); line = line.slice(0, mm0.index).trim(); if (!line) line = memo || '（無題）'; }
       var p = _bulkParseLine(line);
       var inf = _bulkInfer(p.name);
       var cat = _bulkCategory(p.name);
@@ -18865,6 +18942,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         _source:'bulk',
         _localLastEdited:new Date().toISOString(),
       };
+      if (memo) nt['(e)memo'] = memo;
       if (p.date){
         var ymdStr = ymd(p.date);
         if (p.hasTime){
@@ -27642,6 +27720,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{ clearTimeout(window._attRedrawT); window._attRedrawT=setTimeout(function(){ try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof applySchedView==='function') applySchedView(); }catch(e){} }, 50); }catch(e){}
   }
   // その日の有給（'full'=全休 / 'am'=午前休 / 'pm'=午後休 / なし=null）。スケジュール側の表示用
+  // 2026-12-11 その日がまるごと休み（全休の有給・会社の休み・年末年始）か。仕事の定期を出さないため
+  window.attDayOff=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; if(rec && rec.leave==='full') return true; var p=String(k).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); if(rec && rec.leave && rec.leave!=='none') return false; return isCoOff(d, rec); }catch(e){ return false; } };
   window.attLeaveOn=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; return (rec && rec.leave && rec.leave!=='none') ? rec.leave : (rec && rec.holiday) ? 'co' : null; }catch(e){ return null; } };   // 'co'＝会社の休み（2026-12-11）
 
   var S=loadSet(), R=loadRec();
@@ -29639,6 +29719,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var LS_KEYS = ['attendanceSettings','attMonthTarget','attOfficeGeo','wxConfig','schedFilters','schedViewMode','taskOntimeNotify','challengeNotify','pushServerCfg','stampCard','subscriptions',
     // 2026-12-09 追加（同期サーバー〈D1〉で他のAIからも読めるように）：直接率・昨日までの過不足・追加の出社先・仕事のやることの締め切り・今日のクエスト
     'attDirSet','attCarry','attOfficesExtra','workTaskMeta','gameQuest',
+    // 2026-12-11 今これ（いま優先する1つ）
+    'focusTask',
     // 2026-12-09 段階③：Notion をやめたか（どの端末も同じにする）
     'notionMode'];
   // {項目: 値} の形で、項目ごとに同期するもの
@@ -30901,5 +30983,124 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gq-msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:#fff;border-radius:18px;padding:16px 22px;font-size:18px;font-weight:900;color:#6a5ae0;box-shadow:0 14px 40px rgba(40,30,90,.25);text-align:center;animation:wxPopIn .5s cubic-bezier(.34,1.56,.64,1) both}
 .gq-msg small{display:block;font-size:13px;color:#a77b00;margin-top:4px}
 </style>
+
+<script>
+// ===== 今これ（いま優先する1つ・2026-12-11） =====
+//  ・スケジュールの上の帯（#focusBar）に「🎯 今これ：名前」。押すと選び直し、✓で完了。選んでいないときは「🎯 今やる1つを決める」
+//  ・選んだタスクはスケジュールのカード・あとでやるの行を、完了するまで目立たせる（.focus-on）
+//  ・完了したら（どの画面で完了しても）自動で外れる。localStorage 'focusTask' = {id, at}。端末間同期にも載る
+(function(){
+  'use strict';
+  var KEY='focusTask';
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function get(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'null'); return (o&&o.id)?o:null; }catch(e){ return null; } }
+  function set(id){ try{ if(id) localStorage.setItem(KEY, JSON.stringify({ id:id, at:new Date().toISOString() })); else localStorage.removeItem(KEY); }catch(e){} refresh(); }
+  function findTask(id){ try{ return (window.tasks||tasks||[]).find(function(t){ return t && t.id===id; }); }catch(e){ return null; } }
+  // 「今日はオフ」：その日だけ帯も強調も出さない。日付が変われば自動で元に戻る（localStorage 'focusOff' = 'YYYY-MM-DD'）
+  function tdyKey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function isOff(){ try{ return localStorage.getItem('focusOff')===tdyKey(); }catch(e){ return false; } }
+  window.focusSetOff=function(on){ try{ if(on) localStorage.setItem('focusOff', tdyKey()); else localStorage.removeItem('focusOff'); }catch(e){} refresh(); };
+  function cur(){
+    var f=get(); if(!f) return null;
+    var t=findTask(f.id);
+    if(!t || t['(A)done']){
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      // 終わったら、すぐ次の「今これ」を聞く（削除のときは聞かない・オフの日は聞かない）
+      if(t && t['(A)done'] && !isOff() && document.visibilityState!=='hidden'){ clearTimeout(window._focusAskT); window._focusAskT=setTimeout(function(){ try{ window.focusPick(true); }catch(e){} }, 900); }
+      return null;
+    }
+    return t;
+  }
+  function hm(t){ try{ var st=t['(A)実行日']&&t['(A)実行日'].start; if(!st||String(st).length<=10) return ''; var d=new Date(st); var tdy=new Date(); var pre=(d.toDateString()===tdy.toDateString())?'':((d.getMonth()+1)+'/'+d.getDate()+' '); return pre+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } }
+  function renderBar(){
+    var bar=document.getElementById('focusBar'); if(!bar) return;
+    var t=cur();
+    if(isOff()){ bar.className='focus-bar off'; bar.innerHTML=''; return; }
+    if(t){
+      bar.className='focus-bar has';
+      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':'')+'</button>'
+        +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
+    } else {
+      bar.className='focus-bar';
+      bar.innerHTML='<button type="button" class="fb-empty" onclick="focusPick()">🎯 今やる1つを決める</button><button type="button" class="fb-off" onclick="focusSetOff(true)" aria-label="今日はオフ">今日はオフ</button>';
+    }
+  }
+  function decorate(){
+    var t=isOff()?null:cur(), id=t?t.id:null;
+    document.querySelectorAll('.focus-on').forEach(function(el){ if(!id || (el.getAttribute('data-task-id')!==id && el.getAttribute('data-id')!==id)) el.classList.remove('focus-on'); });
+    if(!id) return;
+    var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
+    try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('focus-on'); }); }catch(e){}
+  }
+  function refresh(){ renderBar(); decorate(); }
+  window.focusRefresh=refresh;
+  // 候補：今日の時刻つき・終日（未完了・繰り返しでない）→ 期限切れ・あとでやる
+  function candidates(){
+    var out=[], seen={}, tdy=new Date(); tdy.setHours(0,0,0,0);
+    var arr=[];
+    try{ arr=(window.tasks||tasks||[]); }catch(e){}
+    var today=arr.filter(function(t){
+      if(!t||t['(A)done']||t._type!=='time') return false;
+      var st=t['(A)実行日']&&t['(A)実行日'].start; if(!st) return false;
+      var d=new Date(st); d.setHours(0,0,0,0); return d.getTime()===tdy.getTime();
+    }).sort(function(a,b){ return String(a['(A)実行日'].start).localeCompare(String(b['(A)実行日'].start)); });
+    today.forEach(function(t){ seen[t.id]=1; out.push({ t:t, sec:'今日' }); });
+    var later=[]; try{ later=(typeof collectLaterTasks==='function')?collectLaterTasks():[]; }catch(e){}
+    later.forEach(function(t){ if(!t||seen[t.id]||t._type==='repeat'||t._type==='repeat_ended') return; seen[t.id]=1; out.push({ t:t, sec:'あとで' }); });
+    return out;
+  }
+  window.focusPick=function(next){
+    var c=cur(), cs=candidates();
+    var items=[];
+    if(c) items.push({ label:'🎯 外す（今これ を決めない）', value:'__clear__' });
+    items.push({ label:'🌙 今日はオフ（明日また出ます）', value:'__off__' });
+    cs.forEach(function(x){ var tm=hm(x.t); items.push({ label:(x.sec==='今日'?(tm?tm+'  ':'今日  '):'あとで  ')+x.t.name, value:x.t.id, on:!!(c&&c.id===x.t.id) }); });
+    if(!cs.length){ items.push({ label:'今日のタスク・あとでやるがありません', value:'', disabled:true }); }
+    if(typeof window.uiPickList!=='function') return;
+    if(next && !cs.length) return;   // 次が無ければ聞かない
+    window.uiPickList({ title: next ? '🎉 おつかれさま！次の「今これ」は？' : '🎯 今やる1つ', items:items, onPick:function(v){ if(v==='__clear__') set(null); else if(v==='__off__') window.focusSetOff(true); else if(v) set(v); } });
+  };
+  window.focusDone=function(btn){
+    var t=cur(); if(!t) return;
+    try{ if(typeof spawnSparkles==='function') spawnSparkles(btn); }catch(e){}
+    try{ toggleTaskDone(t.id, btn); }catch(e){}
+    setTimeout(refresh, 50);
+  };
+  // 編集シートから：今これにする（editTask のあとで呼べる）
+  window.focusSetTask=function(id){ set(id); };
+  // 描き直しのたびに飾る
+  function wrap(name){
+    var f=window[name]; if(typeof f!=='function' || f._focusWrapped) return;
+    var w=function(){ var r=f.apply(this, arguments); try{ refresh(); }catch(e){} return r; };
+    w._focusWrapped=true; window[name]=w;
+  }
+  function init(){ wrap('renderTimeline'); wrap('renderLater'); refresh(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); }); else setTimeout(init, 0);
+  window.addEventListener('storage', function(e){ if(e.key===KEY) refresh(); });
+  try{ window.addEventListener('tasksChanged', refresh); }catch(e){}
+  // CSS
+  var css=''
+  +'.focus-bar{margin:6px 16px 0;}'
+  +'.focus-bar.off{display:none;}'
+  +'.focus-bar:not(.has):not(.off){display:flex;gap:6px;}'
+  +'.focus-bar .fb-off{flex-shrink:0;border:none;background:transparent;color:#a39dab;font-family:inherit;font-size:11.5px;font-weight:600;padding:0 4px;cursor:pointer;}'
+  +'.focus-bar .fb-empty{flex:1;width:100%;border:1.5px dashed #f2b98a;background:#fffaf5;color:#c46a2e;font-family:inherit;font-size:13px;font-weight:700;border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;}'
+  +'.focus-bar.has{display:flex;align-items:stretch;gap:6px;}'
+  +'.focus-bar .fb-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:none;background:linear-gradient(90deg,#fff0e5,#fff6ee);box-shadow:0 0 0 2px #f29a5b inset;border-radius:12px;padding:9px 12px;font-family:inherit;cursor:pointer;text-align:left;}'
+  +'.focus-bar .fb-ico{font-size:16px;line-height:1;}'
+  +'.focus-bar .fb-lbl{font-size:11px;font-weight:800;color:#fff;background:#f29a5b;border-radius:8px;padding:2px 6px;flex-shrink:0;}'
+  +'.focus-bar .fb-name{font-size:14.5px;font-weight:800;color:#2a2730;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
+  +'.focus-bar .fb-tm{font-size:12px;color:#c46a2e;font-weight:700;margin-left:auto;flex-shrink:0;}'
+  +'.focus-bar .fb-done{width:44px;flex-shrink:0;border:none;border-radius:12px;background:#f29a5b;display:flex;align-items:center;justify-content:center;cursor:pointer;}'
+  +'.focus-bar .fb-done svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;}'
+  // 選んだタスクを目立たせる（アプリコットの太い枠＋やわらかい光）
+  +'#timeline .tl-task-card.focus-on{box-shadow:0 0 0 2.5px #f29a5b, 0 4px 16px rgba(242,154,91,.35) !important;background:#fff8f2 !important;z-index:6;}'
+  +'#timeline .tl-task-card.focus-on::after{content:"🎯 今これ";position:absolute;top:3px;right:44px;font-size:10.5px;font-weight:800;color:#fff;background:#f29a5b;border-radius:8px;padding:1px 7px;line-height:16px;pointer-events:none;}'
+  +'.allday-item.focus-on{box-shadow:0 0 0 2px #f29a5b !important;background:#fff8f2 !important;}'
+  +'#laterList .later-item.focus-on{background:#fff6ee;box-shadow:inset 4px 0 0 #f29a5b;border-radius:10px;padding-left:8px;}'
+  +'#laterList .later-item.focus-on .later-item-name::before{content:"🎯 ";}';
+  try{ var st=document.createElement('style'); st.id='focus-v1'; st.textContent=css; document.head.appendChild(st); }catch(e){}
+})();
+</script>
 </body>
 </html>
