@@ -308,7 +308,11 @@ async function callTool(env, name, a) {
     if (a.leave) { rec.leave = a.leave; if (a.leave !== 'none') rec.holiday = false; }
     if (typeof a.company_holiday === 'boolean') { rec.holiday = a.company_holiday; if (a.company_holiday) rec.leave = 'none'; }
     if (Array.isArray(a.sessions)) rec.sessions = a.sessions.map(s => ({ in: s.in || '', out: s.out || '', loc: s.loc || '', locType: /在宅|自宅|home/i.test(s.loc || '') ? 'home' : (s.loc ? 'office' : '') }));
-    if (typeof a.manual_work === 'string') { if (a.manual_work) rec.manualWork = a.manual_work; else delete rec.manualWork; }
+    if (typeof a.manual_work === 'string' || typeof a.manual_work === 'number') {   // アプリは「分の数」で持つので、"7:45" は分に直して入れる（2026-12-11。文字のまま入れたらアプリで0時間になっていた）
+      const mw = String(a.manual_work).trim();
+      if (!mw) delete rec.manualWork;
+      else { const m = mw.match(/^(\d+):(\d+)$/); rec.manualWork = m ? (+m[2] >= 60 ? Math.round(parseFloat(m[1] + '.' + m[2]) * 60) : (+m[1]) * 60 + (+m[2])) : (isNaN(+mw) ? mw : +mw); }
+    }
     await setOne(env, 'att', a.date, JSON.stringify(rec));
     return { ok: true, date: a.date, record: rec };
   }

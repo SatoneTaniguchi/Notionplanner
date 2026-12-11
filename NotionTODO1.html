@@ -2722,7 +2722,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1061</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1062</div>
       </div>
     </div>
     <div class="header-right">
@@ -2996,7 +2996,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1061</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1062</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -27563,6 +27563,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ---- calc core ----
   function overlap(a,b,c,d){ return Math.max(0, Math.min(b,d)-Math.max(a,c)); }
   function num(v){ return (v===''||v==null||isNaN(+v))?0:+v; }
+  // 実働の直接入力（manualWork）は分の数。ほかのAI（同期サーバーの MCP）が "7:35" の形で入れたものも読む（2026-12-11）。
+  //  分が60以上（"8:87"）は小数の打ち間違い（8.87時間）として読む（ほかの入力と同じ決まり）
+  function mwMin(v){ if(typeof v==='string'){ var m=v.trim().match(/^(\d+):(\d+)$/); if(m){ var h=+m[1], mi=+m[2]; return mi>=60 ? Math.round(parseFloat(m[1]+'.'+m[2])*60) : h*60+mi; } } return num(v); }
   // 休憩帯（既定 12:00-13:00 / 17:30-17:45）。勤務時間がその帯にかかった分だけ差し引く。
   function breakWins(){
     var w=[];
@@ -27644,7 +27647,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // その日の実働（直接入力があれば優先、なければ全セッション合計。半端な打刻はペアリング）
   function actualWork(rec, liveTo){
     if(!rec) return 0;
-    if(rec.manualWork!=null && rec.manualWork!=='') return num(rec.manualWork);
+    if(rec.manualWork!=null && rec.manualWork!=='') return mwMin(rec.manualWork);
     var sum=0; pairSessions(getSessions(rec)).forEach(function(s){ sum+=sessionMinutes(s, liveTo); });
     return sum;
   }
@@ -27740,7 +27743,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function liveTodayMinutes(rec){
     if(!rec) return 0;
     var credit=leaveCredit(rec.leave);
-    if(rec.manualWork!=null && rec.manualWork!=='') return num(rec.manualWork)+credit; // 直接入力優先
+    if(rec.manualWork!=null && rec.manualWork!=='') return mwMin(rec.manualWork)+credit; // 直接入力優先
     var now=new Date(); var nowM=now.getHours()*60+now.getMinutes();
     return actualWork(rec, nowM)+credit;
   }
@@ -28314,7 +28317,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           info.push('<span class="att-badge loc">'+(lh2?'🏠':'🏢')+esc(lh2?'在宅':rec.loc)+'</span>');
         }
       })();
-      if(rec.manualWork!=null && rec.manualWork!=='' && !ss.length) info.push('<span class="att-badge loc">実働 '+fmtDur(num(rec.manualWork))+'</span>');
+      if(rec.manualWork!=null && rec.manualWork!=='' && !ss.length) info.push('<span class="att-badge loc">実働 '+fmtDur(mwMin(rec.manualWork))+'</span>');
       if(rec.leave&&rec.leave!=='none'){ var lm={full:'全休',am:'午前',pm:'午後'}; info.push('<span class="att-badge leave">'+lm[rec.leave]+'</span>'); }
       if(rec.holiday) info.push('会社休み');
       if(hn) info.push('<span style="color:#c98">'+esc(hn)+'</span>');
@@ -28828,7 +28831,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     };
     ['在宅'].concat(_lsp.main).forEach(function(p){ lc.appendChild(_mkL(p)); });
     officesMoreChip(lc, _lsp.more, _mkL, 'padding:5px 10px;font-size:12px');
-    $('edWork').value=(rec.manualWork!=null&&rec.manualWork!=='')?fmtDur(num(rec.manualWork)):'';
+    $('edWork').value=(rec.manualWork!=null&&rec.manualWork!=='')?fmtDur(mwMin(rec.manualWork)):'';
     $('edLeave').value=isCoOff(d,rec)?'holi':(rec.leave||'none'); $('edHoli').checked=!!rec.holiday;
     updateEdTotal();
     $('attEdit').classList.add('open');
@@ -28861,7 +28864,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function updateEdTotal(){
     var t=readEdit();
     var direct=(t.manualWork!=null && t.manualWork!=='');
-    var w=direct?num(t.manualWork):actualWork({sessions:t.sessions});
+    var w=direct?mwMin(t.manualWork):actualWork({sessions:t.sessions});
     var c=leaveCredit(t.leave);
     var appl=effBrk({sessions:t.sessions});
     $('edTotal').innerHTML='実働 '+fmtDur(w)+' ＋ 有給 '+fmtDur(c)+' ＝ <b>'+fmtDur(w+c)+'</b>'+(t.holiday?'（会社の休み：所定から除外）':'')
