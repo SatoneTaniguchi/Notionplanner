@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1080</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1081</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1080</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1081</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3581,7 +3581,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 <!-- FAB -->
 <button class="fab" onclick="openModal()">+</button>
 <!-- 2026-12-11 日課を追加する＋：日課タブのときだけ、タスクの＋と入れ替わりで出る。押すと日課専用の入力シート（openRoutineAdd） -->
-<button class="fab-habit" type="button" onclick="openRoutineAdd()" aria-label="日課を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round" stroke-dasharray="2.6 2"/></svg><span>＋</span></button>
+<button class="fab-habit" type="button" onclick="openRoutineAdd()" aria-label="定期を追加"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round" stroke-dasharray="2.6 2"/></svg><span>＋</span></button>
 
 <!-- ===== ボトムナビ ===== -->
 <nav class="bottom-nav" id="bottomNav">
@@ -3703,7 +3703,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="modal-tabs">
         <button class="modal-tab active" onclick="switchTab('later', this)">あとで</button>
         <button class="modal-tab" onclick="switchTab('time', this, true)">時間指定</button>
-        <button class="modal-tab" onclick="switchTab('repeat', this, true)">繰り返し</button>
+        <button class="modal-tab" onclick="if(!editingTaskId && window.openRoutineAdd){ const _n=(document.getElementById('taskNameInput')||{}).value||''; closeModal(); window.openRoutineAdd(currentShurui||'習慣', _n); return; } switchTab('repeat', this, true)">🎠 定期</button>
         <button class="modal-tab" onclick="switchTab('google', this)">Google</button>
       </div>
     </div>
@@ -13870,7 +13870,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 種類を初期選択した状態で新規日課作成モーダルを開く
   function routineAddOfKind(kind) {
     // 2026-12-11 日課（習慣・掃除・美容）は日課専用の入力シートで。繰り返しの予定（定期）は今まで通りの入力シート
-    if (['習慣','掃除','美容'].includes(kind || '習慣') && typeof window.openRoutineAdd === 'function') { window.openRoutineAdd(kind || '習慣'); return; }
+    if (typeof window.openRoutineAdd === 'function') { window.openRoutineAdd(kind || '習慣'); return; }   // 2026-12-11 繰り返しはすべて🎠定期の専用シートで
     try {
       openModal();                       // 新規タスク
       currentShurui = kind || '習慣';     // 種類を初期選択
@@ -14933,12 +14933,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const row = (ic, title, desc, ctrl, extra, next) => `<div class="ns-row"><div class="ns-ic" data-keep-emoji>${ic}</div><div class="ns-main"><div class="ns-t">${title}</div><div class="ns-d">${desc}${next ? '<span class="ns-next">・' + next + '</span>' : ''}</div>${extra ? '<div class="ns-x">' + extra + '</div>' : ''}</div>${ctrl}</div>`;
     let h = '<div class="ns-card"><div class="ns-hd"><b>🔔 通知の設定</b><button class="ns-close" onclick="document.getElementById(\'notifSettingsSheet\').remove()">✕</button></div>' + head;
     h += '<div class="ns-sec">タスク・日課</div>';
-    h += row('💚', '開始時刻の通知', '🍼日課・🎠定期・💚タスクを開始の1分前に（終日は朝9:30）。アラームを「なし」にしたものは出ません', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
+    h += row('💚', '開始時刻の通知', '🎠定期・💚タスクを開始の1分前に（終日は朝9:30）。アラームを「なし」にしたものは出ません', sw(onT, 'setTaskOntimeNotify(' + (!onT) + ');setTimeout(renderNotifSettings,200)'), '', nextOf('-task'));
     h += row('❤️‍🔥', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
     h += '<div class="ns-sec">予定</div>';
-    h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスクを1通にまとめて（日課・定期などの繰り返しは除く）',
+    h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスクを1通にまとめて（定期などの繰り返しは除く）',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       br.enabled ? '毎日 ' + tm(br.time, 'setBriefingTime(this.value);renderNotifSettings()') : '', br.enabled ? nextOf('-brief') : '');
     h += row('💜', 'Googleカレンダーの予定', 'タスクの通知はアプリに集約（Googleにコピーされたタスクは、Google側の通知を自動でオフ）。ふつうの予定の直前通知はGoogleカレンダーのアプリから。前もって知らせてほしい予定だけ、予定の🔔から「ゆるめ／しっかり／🏃おでかけ」に', '', '', nextOf('-gcal'));
@@ -14976,7 +14976,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 通知の先頭につける「種類ラベル」。色付き絵文字で一目で分かるように。
   //   継続=❤️‍🔥 / タスク=💚 / 予定=💜 / まとめ=🧡
   // 呼び方はアプリ内と通知でそろえる：継続（集中中の1つ）／日課（習慣・掃除・美容）／定期（それ以外の繰り返し）／タスク／予定／まとめ
-  const NOTIF_PREFIX = { routine: '❤️‍🔥継続', habit: '🍼日課', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ', outing: '🏃おでかけ' };
+  const NOTIF_PREFIX = { routine: '❤️‍🔥継続', habit: '🎠定期', repeat: '🎠定期', task: '💚タスク', event: '💜予定', brief: '🧡まとめ', outing: '🏃おでかけ' };
   function _notifPrefix(cat) { return NOTIF_PREFIX[cat] || NOTIF_PREFIX.task; }
   // 「継続」と呼ぶのは集中対象に選んだ1つだけ。他の習慣・掃除・美容は種類名で通知する
   function _isFocusTask(t) {
@@ -16218,8 +16218,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           + by[k].map(rowFn).join('') + '</div>';
       }).join('');
     };
-    let html = '<div class="rt-sec" style="padding-top:4px">🍼 日課（' + habits.length + '）<span class="rt-secsub">習慣・掃除・美容／続けたいこと</span></div>';
-    html += habits.length ? grouped(habits, ['習慣','掃除','美容'], h => {
+    // 2026-12-11 日課と定期を「🎠 定期」1つにそろえた（種類ごとの小さな枠で分けるだけ）
+    const _allRep = habits.concat(reps);
+    const _habRow = h => {
       let eid = h.id; if (h._pseudo && h._pseudoMembers && h._pseudoMembers.length) eid = h._pseudoMembers[0].id;
       let st = 0; try { st = calcHabitStreak(h) || 0; } catch(e){}
       // 直近7日の達成（●やった／○やる日だったけどやっていない／・やる日ではない）。左が6日前、右が今日（2026-12-10）
@@ -16234,9 +16235,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       } catch(e){}
       return '<div class="rt-row" onclick="editTask(\'' + esc(eid) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(h.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(h) + (dots ? '<span class="hd7s" aria-label="直近7日">' + dots + '</span>' : '') + '</div></div>'
         + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
-    }) : '<div class="rep-empty">まだありません</div>';
-    html += '<div class="rt-sec">🎠 定期（' + reps.length + '）<span class="rt-secsub">決まった日に1回ずつ片づけること</span></div>';
-    html += reps.length ? grouped(reps, ['仕事','雑務','勉強','習慣','掃除','美容'], t => {
+    };
+    let html = '<div class="rt-sec" style="padding-top:4px">🎠 定期（' + _allRep.length + '）<span class="rt-secsub">くり返しやること</span></div>';
+    html += _allRep.length ? grouped(_allRep, ['仕事','雑務','勉強','習慣','掃除','美容'], t => {
+      if (isRoutineKind(t)) return _habRow(t);
       const tm = (t._repeatConfig||{}).time || '';
       return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + _rtTag(t) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(t)) + (tm && tm !== '00:00' ? '<br>' + esc(tm) : '') + '</span><span class="rt-chev">›</span></div>';
@@ -18280,7 +18282,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // 3グループの色（日課/習慣・タスク・予定）
   var GRP_STYLE = {
-    routine: { color:'#3e8c76', bg:'#e8f7ee', label:'日課' },
+    routine: { color:'#3e8c76', bg:'#e8f7ee', label:'定期' },
     task:    { color:'#8b7cf6', bg:'#f4f1ff', label:'タスク' },
     event:   { color:'#3b82c4', bg:'#e9f3fc', label:'予定' },
   };
@@ -31114,6 +31116,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 (function(){
   'use strict';
   var KINDS=[['習慣','#4c9a50','#eaf6ea'],['掃除','#a77b00','#fff3cf'],['美容','#cc4d8a','#fdebf4']];
+  // 2026-12-11 繰り返しはすべて🎠定期にそろえたので、種類はアプリの種類（仕事・雑務・勉強…）全部から選べる
+  try{ if(typeof SHURUI_OPTIONS!=='undefined' && SHURUI_OPTIONS.length){ KINDS=SHURUI_OPTIONS.filter(function(o){ return o && o.value && !/wish/i.test(o.value); }).map(function(o){ return [o.value, o.color||'#716b78', o.bg||'#f4f1f1', o.label||o.value]; }); } }catch(e){}
   var WD=['日','月','火','水','木','金','土'];
   var st=null;
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -31122,10 +31126,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var ov=document.getElementById('raOv'); if(!ov) return;
     var c=kc(st.kind);
     var h='<div class="ra-card" style="--ra:'+c[1]+';--ra-bg:'+c[2]+'">'
-      +'<div class="ra-head"><div class="ra-title"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-dasharray="2.6 2"/></svg>日課を追加</div><button type="button" class="ra-x" onclick="closeRoutineAdd()" aria-label="閉じる">×</button></div>'
-      +'<input id="raName" class="ra-name selectable" type="text" placeholder="例：ストレッチ、洗面台をふく" value="'+esc(st.name)+'" autocomplete="off">'
+      +'<div class="ra-head"><div class="ra-title"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-dasharray="2.6 2"/></svg>🎠 定期を追加</div><button type="button" class="ra-x" onclick="closeRoutineAdd()" aria-label="閉じる">×</button></div>'
+      +'<input id="raName" class="ra-name selectable" type="text" placeholder="例：ストレッチ、メール確認、ゴミ出し" value="'+esc(st.name)+'" autocomplete="off">'
       +'<div class="ra-lbl">種類</div><div class="ra-chips">'
-      + KINDS.map(function(k){ return '<button type="button" class="ra-chip'+(st.kind===k[0]?' on':'')+'" style="--c:'+k[1]+';--b:'+k[2]+'" onclick="raSet(\'kind\',\''+k[0]+'\')">'+k[0]+'</button>'; }).join('')
+      + KINDS.map(function(k){ return '<button type="button" class="ra-chip'+(st.kind===k[0]?' on':'')+'" style="--c:'+k[1]+';--b:'+k[2]+'" onclick="raSet(\'kind\',\''+k[0]+'\')">'+esc(k[3]||k[0])+'</button>'; }).join('')
       +'</div>'
       +'<div class="ra-lbl">頻度</div><div class="ra-chips">'
       + [['daily','毎日'],['dows','曜日を選ぶ'],['interval','N日ごと'],['monthly','毎月']].map(function(f){ return '<button type="button" class="ra-chip'+(st.freq===f[0]?' on':'')+'" onclick="raSet(\'freq\',\''+f[0]+'\')">'+f[1]+'</button>'; }).join('')
@@ -31148,8 +31152,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     ov.innerHTML=h;
     var nm=document.getElementById('raName'); if(nm) nm.addEventListener('input', function(){ st.name=nm.value; });
   }
-  window.openRoutineAdd=function(kind){
-    st={ name:'', kind:(kind&&kc(kind)[0]===kind)?kind:'習慣', freq:'daily', dows:[1,2,3,4,5], iv:2, dom:new Date().getDate(), time:'' };
+  window.openRoutineAdd=function(kind, name){
+    st={ name:String(name||''), kind:(kind&&kc(kind)[0]===kind)?kind:'習慣', freq:'daily', dows:[1,2,3,4,5], iv:2, dom:new Date().getDate(), time:'' };
     var ov=document.getElementById('raOv'); if(!ov){ ov=document.createElement('div'); ov.id='raOv'; document.body.appendChild(ov); }
     ov.style.display='flex'; render();
     setTimeout(function(){ try{ document.getElementById('raName').focus(); }catch(e){} }, 120);
@@ -31188,7 +31192,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     closeRoutineAdd();
     try{ if(typeof renderRoutineScreen==='function' && document.getElementById('routineScreen').classList.contains('active')) renderRoutineScreen(); }catch(e){}
     try{ if(typeof renderTimeline==='function') renderTimeline(); }catch(e){}
-    try{ if(typeof showToast==='function') showToast('🍼 日課「'+name+'」を追加しました'); }catch(e){}
+    try{ if(typeof showToast==='function') showToast('🎠 定期「'+name+'」を追加しました'); }catch(e){}
   };
   var css=''
   +'#raOv{position:fixed;inset:0;z-index:calc(var(--z-nav,9700) + 46);background:rgba(20,18,30,.5);display:none;align-items:flex-end;justify-content:center;font-family:inherit;}'
