@@ -2818,7 +2818,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1103</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1104</div>
       </div>
     </div>
     <div class="header-right">
@@ -3096,7 +3096,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1103</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1104</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16828,12 +16828,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (!c.total) return;
     const f = c.done / c.total;
     // 砂時計：上の砂が減って下にたまる
-    const topY = 4 + 8 * f, botY = 20 - 8 * f;
+    const q = Math.sqrt(1 - f), topY = 12 - 8 * q, botY = 12 + 8 * q;   // 三角の面積で割る（高さで割ると3/4でも半分に見えた）
     document.getElementById('repChipSvg').innerHTML =
       '<defs><clipPath id="rcT"><path d="M7 4h10l-5 8z"/></clipPath><clipPath id="rcB"><path d="M12 12l5 8H7z"/></clipPath></defs>'
       + '<rect x="6" y="' + topY.toFixed(2) + '" width="12" height="' + (12 - topY).toFixed(2) + '" clip-path="url(#rcT)" fill="currentColor" stroke="none" opacity=".55"/>'
       + '<rect x="6" y="' + botY.toFixed(2) + '" width="12" height="' + (20 - botY + 0.5).toFixed(2) + '" clip-path="url(#rcB)" fill="currentColor" stroke="none"/>'
-      + (f > 0 && f < 1 ? '<path d="M12 12v' + (4 * (1 - f)).toFixed(2) + '" stroke-width="1.2"/>' : '')
+      + (f > 0 && f < 1 ? '<path d="M12 12v' + (8 * q * 0.5).toFixed(2) + '" stroke-width="1.2"/>' : '')
       + '<path d="M6 3h12M6 21h12M7 3c0 5 3 6 5 9-2 3-5 4-5 9M17 3c0 5-3 6-5 9 2 3 5 4 5 9"/>';
     document.getElementById('repChipTx').textContent = c.done + '/' + c.total;
     chip.classList.toggle('all-done', c.done >= c.total);
