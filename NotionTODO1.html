@@ -2744,6 +2744,39 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 #timeline .tl-event.gc-habit{background:#f5f3f1!important;border-color:transparent!important}
 #timeline .tl-event.gc-habit .tl-event-title,.allday-item.gc-habit .allday-title{color:#a39dab!important;font-weight:500!important}
 </style>
+<style id="reward-shop-v1">
+/* 2026-12-11 ごほうび一覧＝おままごとのお店屋さん */
+.shop{background:#fff3df;border-radius:22px;padding:0 0 14px;overflow:hidden;box-shadow:0 3px 0 #e8cfa6,0 8px 18px rgba(140,100,40,.12);background-image:radial-gradient(#ffe6bd 1.5px,transparent 1.6px);background-size:16px 16px;}
+.shop-awn{height:46px;background:repeating-linear-gradient(90deg,#ff8fa3 0 28px,#fff 28px 56px);position:relative;border-bottom:3px solid #f2677f;}
+.shop-awn::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;background:radial-gradient(circle at 14px 0,#ff8fa3 13px,transparent 14px) 0 0/56px 14px,radial-gradient(circle at 42px 0,#fff 13px,transparent 14px) 0 0/56px 14px;filter:drop-shadow(0 2px 0 #f2677f);}
+.shop-sign{position:relative;margin:-26px auto 0;width:max-content;max-width:86%;background:#fff;border:3px solid #c98f4f;border-radius:14px;padding:5px 16px;font-size:17px;font-weight:800;color:#8a5a2b;box-shadow:0 3px 0 #c98f4f;z-index:2;text-align:center;letter-spacing:.04em;}
+.shop-sign small{display:block;font-size:10px;font-weight:700;color:#e0627a;letter-spacing:.2em;}
+.shop-body{padding:24px 12px 0;}
+.shop-reg{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:2px solid #e8cfa6;border-radius:14px;padding:8px 12px;margin-bottom:6px;font-size:12px;color:#8a5a2b;font-weight:700;}
+.shop-reg b{font-size:18px;color:#d2445c;}
+.shop-shelf-h{display:inline-block;margin:16px 0 0 6px;background:#e0627a;color:#fff;border-radius:10px 10px 0 0;padding:4px 12px 3px;font-size:12.5px;font-weight:800;}
+.shop-shelf-h small{font-weight:600;opacity:.85;margin-left:6px;font-size:10.5px;}
+.shop-shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 10px;padding:12px 10px 10px;background:#fff8ec;border:3px solid #d9a766;border-radius:6px 14px 14px 14px;box-shadow:inset 0 -8px 0 #e9c48f;}
+.shop-it{position:relative;background:#fff;border-radius:16px;padding:14px 8px 10px;text-align:center;border:2px solid #f3dcc0;box-shadow:0 3px 0 #ead2ae;transition:transform .15s;}
+.shop-it:nth-child(odd){transform:rotate(-1.2deg);} .shop-it:nth-child(even){transform:rotate(1.2deg);}
+.shop-it:active{transform:scale(.96);}
+.shop-it .ico{font-size:44px;line-height:1;filter:drop-shadow(0 4px 0 rgba(200,150,80,.25));}
+.shop-it.ok .ico{animation:shopBob 1.6s ease-in-out infinite;}
+@keyframes shopBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+.shop-it .nm{font-size:13px;font-weight:800;color:#5a3d1e;margin-top:8px;line-height:1.3;}
+.shop-tag{display:inline-block;margin-top:6px;background:#fff0a8;border:2px dashed #e0b52e;border-radius:8px;padding:1px 10px;font-size:13px;font-weight:800;color:#8a6200;position:relative;}
+.shop-tag::before{content:"";position:absolute;left:-7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff8ec;border:2px solid #e0b52e;box-sizing:border-box;}
+.shop-buy{margin-top:9px;width:100%;border:none;border-radius:999px;padding:9px 0;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(#ff9bb0,#f2677f);box-shadow:0 4px 0 #cf4a63;cursor:pointer;font-family:inherit;}
+.shop-buy:active{transform:translateY(3px);box-shadow:0 1px 0 #cf4a63;}
+.shop-need{margin-top:9px;}
+.shop-need .bar{height:10px;background:#f3e4cc;border-radius:6px;overflow:hidden;border:1.5px solid #e6cfa8;}
+.shop-need .bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,#ffcf3e 0 6px,#ffb800 6px 12px);border-radius:6px;}
+.shop-need .tx{font-size:11px;font-weight:700;color:#a58455;margin-top:4px;}
+.shop-it.ng .ico{filter:grayscale(.35) drop-shadow(0 4px 0 rgba(200,150,80,.2));opacity:.88;}
+.shop-new{border:3px dashed #e6b9c2;border-radius:16px;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e0627a;font-weight:800;font-size:12px;cursor:pointer;background:#fff;gap:2px;margin:16px 6px 0;}
+.shop-new span{font-size:30px;line-height:1;}
+.shop-tk{background:#fff;border:2px dashed #e0b52e;border-radius:12px;padding:8px 12px;margin-top:6px;font-size:12.5px;color:#8a6200;font-weight:700;}
+</style>
 </head>
 <body>
 
@@ -2755,7 +2788,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1092</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1093</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3064,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1092</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1093</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11834,29 +11867,31 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const card = r => {
       const pl = rewardRedeemPlan(r);
       const affordable = r.cost > 0 && pl.ok;
-      const pct = r.cost > 0 ? Math.min(100, Math.round((bal + tkN * TICKET_VALUE) / r.cost * 100)) : 0;
-      const label = !affordable ? '' : (pl.tickets ? ('券' + pl.tickets + '枚' + (pl.coins ? '＋' + pl.coins : '') + ' で交換') : (r.cost + ' で交換'));
-      const footer = affordable
-        ? `<button onclick='rewardRedeemById(${JSON.stringify(r.id)})' style="margin-top:10px;width:100%;background:#f5c518;color:#5a4500;border:none;border-radius:12px;padding:9px 0;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;"><span class="coin-ico"></span> ${label}</button>`
-        : `<div style="margin-top:10px;width:100%;"><div style="height:7px;background:#ececf3;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#f5c518;border-radius:4px;"></div></div><div style="font-size:11px;color:#9a94a0;text-align:center;margin-top:5px;">${bal}${tkN ? '＋券' + tkN : ''}/${r.cost}</div></div>`;
-      return `<div style="background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);display:flex;flex-direction:column;align-items:center;text-align:center;">
-        <div style="font-size:40px;line-height:1;margin-bottom:10px;">${r.emoji}</div>
-        <div style="font-size:14px;font-weight:600;color:#2a2730;line-height:1.3;">${r.name}</div>
-        <div style="font-size:11px;color:#a77b00;margin-top:4px;">${r.cost}円</div>
-        ${footer}
+      const have = bal + tkN * TICKET_VALUE;
+      const pct = r.cost > 0 ? Math.min(100, Math.round(have / r.cost * 100)) : 0;
+      const label = !affordable ? '' : (pl.tickets ? ('券' + pl.tickets + '枚' + (pl.coins ? '＋' + pl.coins + '円' : '') + ' でかう') : ('かう！'));
+      const foot = affordable
+        ? `<button class="shop-buy" onclick='rewardRedeemById(${JSON.stringify(r.id)})'>🛍 ${label}</button>`
+        : `<div class="shop-need"><div class="bar"><i style="width:${pct}%"></i></div><div class="tx">あと ${Math.max(0, r.cost - have)}円</div></div>`;
+      return `<div class="shop-it ${affordable ? 'ok' : 'ng'}">
+        <div class="ico">${r.emoji}</div>
+        <div class="nm">${r.name}</div>
+        <div class="shop-tag">${r.cost}円</div>
+        ${foot}
       </div>`;
     };
-    const grid = inner => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;">' + inner + '</div>';
-    let html = '';
-    if (tkN) html += `<div style="background:#fff8e1;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#7a5d00;">🎟 ごほうび券 <b>${tkN}枚</b>（1枚＝1000円分・お金と組み合わせて使えます）</div>`;
-    // 値段でカテゴリが決まる。小→中→大→特別の順に並べる
+    const SHELF = { 1: 'おやつだな', 2: 'おたのしみだな', 3: 'ごほうびだな', 4: 'とくべつだな' };
+    let html = '<div class="shop"><div class="shop-awn"></div><div class="shop-sign"><small>OPEN</small>ごほうびやさん</div><div class="shop-body">';
+    html += `<div class="shop-reg"><span>🧾 レジ　おさいふ</span><b>${bal}円</b></div>`;
+    if (tkN) html += `<div class="shop-tk">🎟 ごほうび券 <b>${tkN}枚</b>（1枚＝1000円分・お金と組み合わせて使えます）</div>`;
+    // 値段でカテゴリが決まる。小→中→大→特別の順に棚を並べる
     [1, 2, 3, 4].forEach(k => {
       const items = rewards.filter(r => rewardCategory(r.cost).k === k).sort((a, b) => (a.cost - b.cost) || (a.order - b.order));
       if (!items.length) return;
       const c = rewardCategory(items[0].cost);
-      html += `<div style="font-size:13px;font-weight:800;color:#2a2730;margin:16px 2px 8px;">${c.ico} ${c.label} <span style="font-size:11px;font-weight:600;color:#9a94a0;">${c.sub}</span></div>` + grid(items.map(card).join(''));
+      html += `<div class="shop-shelf-h">${c.ico} ${SHELF[k]}<small>${c.sub}</small></div><div class="shop-shelf">${items.map(card).join('')}</div>`;
     });
-    html += '<div style="margin-top:14px;">' + grid('<div onclick="rewardOpenAddForm()" style="border:2px dashed #d6d3e6;border-radius:18px;min-height:110px;display:flex;align-items:center;justify-content:center;color:#c4c1d4;font-size:34px;cursor:pointer;">＋</div>') + '</div>';
+    html += '<div class="shop-new" onclick="rewardOpenAddForm()"><span>＋</span>あたらしい しなもの</div></div></div>';
     wrap.innerHTML = html;
   }
 
