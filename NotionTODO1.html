@@ -2707,6 +2707,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .tl-task-card.tl-habit .tl-task-name{color:#2a2730}
 .tl-habit-run{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;color:var(--hb-fg,#4c9a50)}
 .allday-item.allday-habit{background:var(--hb-bg,#eaf6ea)!important;border-color:transparent!important}
+/* 2026-12-11 スケジュールをすっきり（ユーザーが送ったアプリの見た目に寄せる。色は変えない）：
+   横の罫線を消し、縦の線1本＋白い丸のアイコンで時間の流れを見せる。カードは角を大きく丸め、余白を広め・影をやわらかく */
+#timeline .tl-hline{background:transparent!important}
+#timeline .tl-spine{width:2px!important;margin-left:-0.5px;background:#ebe8ee!important}
+#timeline .tl-gut-ico{width:34px!important;height:34px!important;margin-left:-1px;background:#fff!important;border:1px solid #ebe8ee!important;box-shadow:0 1px 3px rgba(40,30,60,.06)}
+#timeline .tl-task-card,#timeline .tl-event{border-radius:16px!important;border-width:1px!important;box-shadow:0 1px 2px rgba(40,30,60,.03),0 4px 14px rgba(40,30,60,.05)!important}
+#timeline .tl-task-card:not(.compact),#timeline .tl-event:not(.compact){padding-top:9px!important;padding-bottom:9px!important}
+#timeline .tl-task-card::before,#timeline .tl-event::before{border-radius:3px!important}
 /* 2026-12-11「タスクの完了ボタンは〇、日課は☆」：タスクのチェック（.habit-star）を丸に。日課（.habit-box）と日課画面の中は星のまま */
 .habit-star:not(.rt-item .habit-star) .eic{display:none}
 .habit-star:not(.rt-item .habit-star)::before{content:"";display:block;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.7px solid #cdc7cf;background:#fff}
@@ -2727,7 +2735,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1064</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1065</div>
       </div>
     </div>
     <div class="header-right">
@@ -3001,7 +3009,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1064</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1065</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6221,6 +6229,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     // 縦軸線
     const vline = document.createElement('div');
+    vline.className = 'tl-spine';
     vline.style.cssText = `position:absolute;left:75px;top:0;bottom:0;width:1px;background:#eee9ec;z-index:0;pointer-events:none;`;
     timeline.appendChild(vline);
 
@@ -6506,6 +6515,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (!cardStartMinsAll.includes(hMin) && !hourLineSpanned(hMin) && hourHasMidStart(hMin)) continue;
       const isMajor = h % 3 === 0;
       const line = document.createElement('div');
+      line.className = 'tl-hline';
       line.style.cssText = `position:absolute;left:60px;right:0;top:${y}px;height:1px;background:${isMajor?'#e0e0e5':'#f4f1f1'};z-index:0;pointer-events:none;`;
       timeline.appendChild(line);
       {
@@ -6544,6 +6554,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const mm = sm % 60;
       // 細い罫線
       const line = document.createElement('div');
+      line.className = 'tl-hline';
       line.style.cssText = `position:absolute;left:60px;right:0;top:${y}px;height:1px;background:#f4f1f1;z-index:0;pointer-events:none;`;
       timeline.appendChild(line);
       // ラベル
