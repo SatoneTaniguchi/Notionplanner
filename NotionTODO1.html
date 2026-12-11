@@ -741,6 +741,7 @@
     z-index: 1000;
     pointer-events: none;
     font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    will-change: transform; transition: none;
   }
 
   .drag-ghost .task-time { font-size:11px; color:#9a94a0; margin-bottom:2px; }
@@ -2735,7 +2736,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1073</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1075</div>
       </div>
     </div>
     <div class="header-right">
@@ -3009,7 +3010,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1073</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1075</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -19751,13 +19752,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         if (scroller) {
           dragScroller = scroller;
           scroller.style.scrollBehavior = 'auto';
-          const EDGE = 96;       // 端の感知ゾーンの高さ(px)
-          const MAX_SPEED = 24;  // 1フレームあたりの最大スクロール量(px)
+          const EDGE = 72;       // 端の感知ゾーンの高さ(px)（2026-12-11 96→72）
+          const MAX_SPEED = 14;  // 1フレームあたりの最大スクロール量(px)（2026-12-11 24→14。速すぎて行き過ぎていた）
           const step = () => {
             if (!isDragging) { autoScrollRAF = null; return; }
             const r = scroller.getBoundingClientRect();
             const topZone = r.top + EDGE;
-            const botZone = r.bottom - EDGE;
+            const _lp = document.getElementById('laterPanel'); const _vb = _lp ? Math.min(r.bottom, _lp.getBoundingClientRect().top) : r.bottom;   // 「あとでやる」の帯に隠れた所は端に数えない
+            const botZone = _vb - EDGE;
             let delta = 0;
             if (lastClientY < topZone) {
               const ratio = Math.min(1, (topZone - lastClientY) / EDGE);
@@ -19776,13 +19778,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, 500); // 400→500msに延長
+      }, (window.DRAG_HOLD_MS || 5000)); // 2026-12-11 「誤反応するので5秒以上長押ししたら」→ 5秒（window.DRAG_HOLD_MS で変えられる）
     }
 
     function updateDragTime(clientY) {
       if (!isDragging || !ghost) return;
-      ghost.style.top = (clientY - 30) + 'px';
-      timeIndicator.style.top = (clientY - 30) + 'px';
+      ghost.style.top = '0px'; ghost.style.transform = 'translate3d(0,' + (clientY - 30) + 'px,0)';   // 位置は transform で（なめらかに動く）
+      timeIndicator.style.top = '0px'; timeIndicator.style.transform = 'translate3d(0,' + (clientY - 30) + 'px,0)';
 
       const tlEl = document.getElementById('timeline');
       const tlRect = tlEl.getBoundingClientRect();
@@ -19867,7 +19869,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     card.addEventListener('touchmove', function(e) {
       const dy = Math.abs(e.touches[0].clientY - touchStartY);
-      if (dy > 8) touchMoved = true;
+      if (dy > 16) touchMoved = true;   // 2026-12-11 8→16px（5秒の長押し中の指の小さなぶれで取り消されないように）
       if (isDragging) {
         e.preventDefault();
         moveDrag(e.touches[0].clientY);
@@ -19965,11 +19967,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         if (scroller) {
           dragScroller = scroller;
           scroller.style.scrollBehavior = 'auto';
-          const EDGE = 96, MAX_SPEED = 24;
+          const EDGE = 72, MAX_SPEED = 14;   // 2026-12-11
           const step = () => {
             if (!isDragging) { autoScrollRAF = null; return; }
             const r = scroller.getBoundingClientRect();
-            const topZone = r.top + EDGE, botZone = r.bottom - EDGE;
+            const _lp = document.getElementById('laterPanel'); const _vb = _lp ? Math.min(r.bottom, _lp.getBoundingClientRect().top) : r.bottom; const topZone = r.top + EDGE, botZone = _vb - EDGE;
             let delta = 0;
             if (lastClientY < topZone) { const ratio = Math.min(1,(topZone-lastClientY)/EDGE); delta = -MAX_SPEED*ratio*ratio; }
             else if (lastClientY > botZone) { const ratio = Math.min(1,(lastClientY-botZone)/EDGE); delta = MAX_SPEED*ratio*ratio; }
@@ -19982,13 +19984,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, 500);
+      }, (window.DRAG_HOLD_MS || 5000));   // 2026-12-11 5秒
     }
 
     function updateDragTime(clientY) {
       if (!isDragging || !ghost) return;
-      ghost.style.top = (clientY - 30) + 'px';
-      timeIndicator.style.top = (clientY - 30) + 'px';
+      ghost.style.top = '0px'; ghost.style.transform = 'translate3d(0,' + (clientY - 30) + 'px,0)';   // 位置は transform で（なめらかに動く）
+      timeIndicator.style.top = '0px'; timeIndicator.style.transform = 'translate3d(0,' + (clientY - 30) + 'px,0)';
       const tlEl = document.getElementById('timeline');
       const tlRect = tlEl.getBoundingClientRect();
       const relY = clientY - tlRect.top;
@@ -20060,7 +20062,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }, { passive: true });
     card.addEventListener('touchmove', function(e) {
       const dy = Math.abs(e.touches[0].clientY - touchStartY);
-      if (dy > 8) touchMoved = true;
+      if (dy > 16) touchMoved = true;   // 2026-12-11 8→16px（5秒の長押し中の指の小さなぶれで取り消されないように）
       if (isDragging) { e.preventDefault(); moveDrag(e.touches[0].clientY); }
       else if (touchMoved) { clearTimeout(longPressTimer); }
     }, { passive: false });
