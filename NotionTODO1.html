@@ -2754,7 +2754,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1078</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1079</div>
       </div>
     </div>
     <div class="header-right">
@@ -3030,7 +3030,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1078</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1079</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -7239,7 +7239,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (t._type === 'time' && !(t['(A)実行日'] && t['(A)実行日'].start) && !taskHasProject(t)) return true;
       // 習慣は基本的に振り分けないが、間隔の空く日課（月1など）のやり逃しは拾う
       if (isRoutineKind(t)) return isCatchUpRoutine(t, today0);
-      // 2026-12-11 「フィルターを外して全部見えるように」：プロジェクトに入っているタスクも「あとでやる」に出す（以前はプロジェクト画面だけ。上の絞り込みチップで分けられる）
+      // 2026-12-11 プロジェクトのタスク：日付なしは「あとでやる」に出さない（プロジェクト画面で管理）。日付ありで過ぎたものだけ出す（下の time の判定へ）
+      if (taskHasProject(t) && t._type !== 'time') return false;
       if (t._type === 'later') return true;
       if (t._type === 'time') {
         // 繰り返しの「実体」(_habitTemplateId か 同名の繰り返しテンプレがある time タスク)は、
