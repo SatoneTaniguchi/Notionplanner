@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1088</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1089</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1088</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1089</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31102,14 +31102,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function renderBar(){
     var bar=document.getElementById('focusBar'); if(!bar) return;
     var t=cur();
-    if(isOff()){ bar.className='focus-bar off'; bar.innerHTML=''; return; }
+    if(isOff()){ bar.className='focus-bar off'; bar.innerHTML='<span class="fb-offtx">🎯 今これ：オフ<small>（明日は自動でオン）</small></span>'+'<button type="button" class="fb-sw" role="switch" aria-checked="false" aria-label="今これ オン/オフ" onclick="focusSetOff(false)"><i></i></button>'; return; }
     if(t){
       bar.className='focus-bar has';
       bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=taText(get()||{}); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.txt)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
-        +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
+        +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
     } else {
       bar.className='focus-bar';
-      bar.innerHTML='<button type="button" class="fb-empty" onclick="focusPick()">🎯 今やる1つを決める</button><button type="button" class="fb-off" onclick="focusSetOff(true)" aria-label="今日はオフ">今日はオフ</button>';
+      bar.innerHTML='<button type="button" class="fb-empty" onclick="focusPick()">🎯 今やる1つを決める</button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
     }
   }
   function decorate(){
@@ -31188,7 +31188,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var c=cur(), cs=candidates();
     var items=[];
     if(c) items.push({ label:'🎯 外す（今これ を決めない）', value:'__clear__' });
-    items.push({ label:'🌙 今日はオフ（明日また出ます）', value:'__off__' });
+    items.push({ label:'🌙 オフにする（明日は自動でオン）', value:'__off__' });
     cs.forEach(function(x){ var tm=hm(x.t); items.push({ label:(x.sec==='今日'?(tm?tm+'  ':'今日  '):'あとで  ')+x.t.name, value:x.t.id, on:!!(c&&c.id===x.t.id) }); });
     if(!cs.length){ items.push({ label:'今日のタスク・あとでやるがありません', value:'', disabled:true }); }
     if(typeof window.uiPickList!=='function') return;
@@ -31220,7 +31220,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // CSS
   var css=''
   +'.focus-bar{margin:6px 16px 0;}'
-  +'.focus-bar.off{display:none;}'
+  +'.focus-bar.off{display:flex;align-items:center;gap:8px;padding:2px 2px 0 4px;}'
+  +'.focus-bar .fb-offtx{flex:1;min-width:0;font-size:12px;font-weight:700;color:#a39dab;}'
+  +'.focus-bar .fb-offtx small{font-size:10.5px;font-weight:600;margin-left:2px;}'
+  +'.focus-bar .fb-sw{flex-shrink:0;align-self:center;position:relative;width:40px;height:24px;border:none;border-radius:12px;background:#ddd8e0;padding:0;cursor:pointer;transition:background .2s;}'
+  +'.focus-bar .fb-sw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s;}'
+  +'.focus-bar .fb-sw.on{background:#f29a5b;}'
+  +'.focus-bar .fb-sw.on i{transform:translateX(16px);}'
+  +'.focus-bar.has .fb-sw{width:34px;height:20px;}.focus-bar.has .fb-sw i{width:16px;height:16px;}.focus-bar.has .fb-sw.on i{transform:translateX(14px);}'
+  +'.focus-bar.has{gap:5px;}'
   +'#taResult{position:fixed;left:50%;bottom:calc(var(--navh,60px) + 90px);transform:translateX(-50%) translateY(20px);background:#2a2730;color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:14px;max-width:88vw;opacity:0;pointer-events:none;transition:all .25s;z-index:9800;line-height:1.5;}'
   +'#taResult.show{opacity:1;transform:translateX(-50%) translateY(0);}'
   +'#listPopTitle{white-space:pre-line;}'
