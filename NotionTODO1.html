@@ -2776,6 +2776,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .shop-new{border:3px dashed #e6b9c2;border-radius:16px;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e0627a;font-weight:800;font-size:12px;cursor:pointer;background:#fff;gap:2px;margin:16px 6px 0;}
 .shop-new span{font-size:30px;line-height:1;}
 .shop-tk{background:#fff;border:2px dashed #e0b52e;border-radius:12px;padding:8px 12px;margin-top:6px;font-size:12.5px;color:#8a6200;font-weight:700;}
+.shop-body{padding:22px 8px 0;}
+.shop-shelf{grid-template-columns:repeat(4,1fr);gap:8px 6px;padding:10px 6px 8px;}
+.shop-it{padding:8px 3px 7px;border-radius:12px;min-width:0;cursor:pointer;}
+.shop-it .ico{font-size:28px;min-height:44px;display:flex;align-items:center;justify-content:center;}
+.shop-it .nm{font-size:10.5px;margin-top:4px;line-height:1.2;word-break:break-all;}
+.shop-tag{font-size:10px;padding:0 5px;margin-top:4px;border-width:1.5px;}
+.shop-tag::before{display:none;}
+.shop-buy{font-size:11px;padding:5px 0;margin-top:5px;box-shadow:0 3px 0 #cf4a63;}
+.shop-need{margin-top:5px;} .shop-need .bar{height:7px;} .shop-need .tx{font-size:9.5px;margin-top:2px;}
+.shop-new{min-height:56px;flex-direction:row;gap:8px;}
 </style>
 </head>
 <body>
@@ -2788,7 +2798,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1093</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1094</div>
       </div>
     </div>
     <div class="header-right">
@@ -3064,7 +3074,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1093</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1094</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3600,13 +3610,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 <!-- 🎁 ごほうび追加フォーム -->
 <div id="rewardAddOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:4200;align-items:center;justify-content:center;padding:24px;" onclick="if(event.target===this)rewardCloseAddForm()">
   <div style="background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;">
-    <div style="font-size:17px;font-weight:700;margin-bottom:16px;color:#2a2730;">ごほうびを追加</div>
+    <div style="font-size:17px;font-weight:700;margin-bottom:16px;color:#2a2730;"><span id="rwAddTitle">ごほうびを追加</span></div>
     <input id="rwAddName" placeholder="名前（例: アイスを食べる）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;box-sizing:border-box;">
-    <input id="rwAddEmoji" placeholder="絵文字（例: 🍦）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;box-sizing:border-box;">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+      <div id="rwAddPhotoBtn" onclick="document.getElementById('rwAddFile').click()" style="width:64px;height:64px;flex-shrink:0;border-radius:16px;background:#f4f1f1;border:2px dashed #d6c9b5;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;overflow:hidden;">🎁</div>
+      <div style="flex:1;min-width:0;">
+        <input id="rwAddEmoji" placeholder="絵文字（空なら🎁）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;" oninput="rewardFormPreview()">
+        <div style="font-size:11px;color:#9a94a0;margin-top:5px;"><span onclick="document.getElementById('rwAddFile').click()" style="color:#e0627a;font-weight:700;cursor:pointer;">📷 写真をえらぶ</span> <span id="rwAddPhotoClr" onclick="rewardPhotoClear()" style="display:none;margin-left:8px;cursor:pointer;text-decoration:underline;">写真をやめる</span></div>
+      </div>
+      <input id="rwAddFile" type="file" accept="image/*" style="display:none;" onchange="rewardPhotoPicked(this)">
+    </div>
     <input id="rwAddCost" type="number" inputmode="numeric" placeholder="必要な金額（円。例: 400）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:16px;box-sizing:border-box;">
+    <button id="rwAddDel" onclick="rewardDeleteCurrent()" style="display:none;width:100%;background:#fff0f2;color:#d2445c;border:none;border-radius:12px;padding:11px 0;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;">🗑 このごほうびを消す</button>
     <div style="display:flex;gap:8px;">
       <button onclick="rewardCloseAddForm()" style="flex:1;background:#f4f1f1;color:#2a2730;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">キャンセル</button>
-      <button onclick="rewardSubmitAdd()" style="flex:1;background:#2a2730;color:#fff;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">追加</button>
+      <button onclick="rewardSubmitAdd()" style="flex:1;background:#2a2730;color:#fff;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;"><span id="rwAddOk">追加</span></button>
     </div>
   </div>
 </div>
@@ -11871,10 +11889,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const pct = r.cost > 0 ? Math.min(100, Math.round(have / r.cost * 100)) : 0;
       const label = !affordable ? '' : (pl.tickets ? ('券' + pl.tickets + '枚' + (pl.coins ? '＋' + pl.coins + '円' : '') + ' でかう') : ('かう！'));
       const foot = affordable
-        ? `<button class="shop-buy" onclick='rewardRedeemById(${JSON.stringify(r.id)})'>🛍 ${label}</button>`
-        : `<div class="shop-need"><div class="bar"><i style="width:${pct}%"></i></div><div class="tx">あと ${Math.max(0, r.cost - have)}円</div></div>`;
-      return `<div class="shop-it ${affordable ? 'ok' : 'ng'}">
-        <div class="ico">${r.emoji}</div>
+        ? `<button class="shop-buy" onclick='event.stopPropagation();rewardRedeemById(${JSON.stringify(r.id)})' title="${label}">かう</button>`
+        : `<div class="shop-need"><div class="bar"><i style="width:${pct}%"></i></div><div class="tx">あと${Math.max(0, r.cost - have)}</div></div>`;
+      return `<div class="shop-it ${affordable ? 'ok' : 'ng'}" onclick='rewardOpenAddForm(${JSON.stringify(r.id)})'>
+        <div class="ico">${rewardIconHTML(r, 44)}</div>
         <div class="nm">${r.name}</div>
         <div class="shop-tag">${r.cost}円</div>
         ${foot}
@@ -11914,24 +11932,82 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }).join('');
   }
 
-  function rewardOpenAddForm() {
-    document.getElementById('rwAddName').value = '';
-    document.getElementById('rwAddEmoji').value = '';
-    document.getElementById('rwAddCost').value = '';
+  // 2026-12-11 ごほうびの編集・削除・写真。写真は端末の localStorage `rewardPhotos`（ID→小さな画像）に持つ（端末間同期はしない）
+  let _rwEditId = null, _rwPhotoTmp = null;
+  function rewardPhotos() { try { return JSON.parse(localStorage.getItem('rewardPhotos') || '{}'); } catch (e) { return {}; } }
+  function rewardPhotoSave(id, url) { const m = rewardPhotos(); if (url) m[id] = url; else delete m[id]; try { localStorage.setItem('rewardPhotos', JSON.stringify(m)); } catch (e) { alert('写真を保存できませんでした（容量がいっぱいかもしれません）'); } }
+  function rewardIconHTML(r, px) {
+    const ph = rewardPhotos()[r.id];
+    return ph ? `<img src="${ph}" alt="" style="width:${px}px;height:${px}px;border-radius:12px;object-fit:cover;display:block;margin:0 auto;">` : r.emoji;
+  }
+  function rewardFormPreview() {
+    const b = document.getElementById('rwAddPhotoBtn'), clr = document.getElementById('rwAddPhotoClr');
+    if (_rwPhotoTmp) { b.innerHTML = `<img src="${_rwPhotoTmp}" style="width:100%;height:100%;object-fit:cover;">`; }
+    else b.textContent = (document.getElementById('rwAddEmoji').value || '').trim() || '🎁';
+    if (clr) clr.style.display = _rwPhotoTmp ? 'inline' : 'none';
+  }
+  function rewardPhotoClear() { _rwPhotoTmp = null; rewardFormPreview(); }
+  function rewardPhotoPicked(inp) {
+    const f = inp.files && inp.files[0]; inp.value = '';
+    if (!f) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const S = 160, c = document.createElement('canvas'); c.width = c.height = S;
+        const m = Math.min(im.width, im.height), sx = (im.width - m) / 2, sy = (im.height - m) / 2;
+        c.getContext('2d').drawImage(im, sx, sy, m, m, 0, 0, S, S);
+        _rwPhotoTmp = c.toDataURL('image/jpeg', 0.82); rewardFormPreview();
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(f);
+  }
+  function rewardOpenAddForm(id) {
+    const r = id ? (_rewardCache || []).find(x => x.id === id) : null;
+    _rwEditId = r ? r.id : null;
+    _rwPhotoTmp = r ? (rewardPhotos()[r.id] || null) : null;
+    document.getElementById('rwAddName').value = r ? r.name : '';
+    document.getElementById('rwAddEmoji').value = r && r.emoji !== '🎁' ? r.emoji : '';
+    document.getElementById('rwAddCost').value = r ? r.cost : '';
+    document.getElementById('rwAddTitle').textContent = r ? 'ごほうびを編集' : 'ごほうびを追加';
+    document.getElementById('rwAddDel').style.display = r ? 'block' : 'none';
+    document.getElementById('rwAddOk').textContent = r ? '保存' : '追加';
+    rewardFormPreview();
     document.getElementById('rewardAddOverlay').style.display = 'flex';
   }
-  function rewardCloseAddForm() { document.getElementById('rewardAddOverlay').style.display = 'none'; }
-  function rewardSubmitAdd() {
+  function rewardCloseAddForm() { document.getElementById('rewardAddOverlay').style.display = 'none'; _rwEditId = null; }
+  async function rewardSubmitAdd() {
     const name = document.getElementById('rwAddName').value.trim();
     const emoji = document.getElementById('rwAddEmoji').value.trim() || '🎁';
     const cost = parseInt(document.getElementById('rwAddCost').value, 10);
     if (!name) { alert('名前を入力してください'); return; }
     if (!cost || cost <= 0) { alert('必要な金額を正しく入力してください'); return; }
-    rewardCreate(name, cost, emoji)
-      .then(() => { rewardCloseAddForm(); renderRewardList(); })
-      .catch(e => alert('追加に失敗しました: ' + e.message));
+    try {
+      let id = _rwEditId;
+      if (id) {
+        const props = {};
+        props[REWARD_PROPS.name]  = { title: [{ text: { content: name } }] };
+        props[REWARD_PROPS.cost]  = { number: cost };
+        props[REWARD_PROPS.emoji] = { rich_text: [{ text: { content: emoji } }] };
+        await notionApiCall(`/pages/${id}`, 'PATCH', { properties: props });
+      } else {
+        const res = await rewardCreate(name, cost, emoji);
+        id = res && res.id;
+      }
+      if (id) rewardPhotoSave(id, _rwPhotoTmp);
+      rewardCloseAddForm(); renderRewardList();
+    } catch (e) { alert('保存に失敗しました: ' + e.message); }
   }
-
+  async function rewardDeleteCurrent() {
+    const id = _rwEditId; if (!id) return;
+    const r = (_rewardCache || []).find(x => x.id === id);
+    if (!confirm('「' + (r ? r.name : 'このごほうび') + '」を消しますか？\n（受け取り履歴は残ります）')) return;
+    try {
+      await notionApiCall(`/pages/${id}`, 'PATCH', { archived: true });
+      rewardPhotoSave(id, null); rewardCloseAddForm(); renderRewardList();
+    } catch (e) { alert('削除に失敗しました: ' + e.message); }
+  }
 
   // 疑似テンプレートの繰り返しパターンを日付集合から推定する
   function getHabitFreqOverride(taskId) {
