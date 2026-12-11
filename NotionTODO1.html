@@ -2722,7 +2722,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1058</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1059</div>
       </div>
     </div>
     <div class="header-right">
@@ -2996,7 +2996,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1058</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1059</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6017,7 +6017,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       }
       gcalAlldayEvs.forEach(ev => {
         if (!ev.title || !ev.title.trim()) return;
-        const _gcHb = /習慣/.test(ev.calendarName||'');
+        const _gcHb = /習慣|habit/i.test(ev.calendarName||'');
         const color = _gcHb ? '#b3adb8' : ((typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4'));
         const item = document.createElement('div');
         item.className = 'allday-item' + (_gcHb ? ' gc-habit' : '');
@@ -6564,7 +6564,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const nsy = nextSlotY(ev.endMin);
       const finalH = Math.max(40, Math.min(rawH, nsy - evTopBase - 12));
       const isPast = isPastDay || (isToday && ev.endMin < nowMin);
-      const _gcHb = /習慣/.test(ev.calendarName||'');   // 「習慣」カレンダーは灰色で控えめに（2026-12-11）
+      const _gcHb = /習慣|habit/i.test(ev.calendarName||'');   // 「習慣」カレンダーは灰色で控えめに（2026-12-11）
       const color = _gcHb ? '#b3adb8' : ((typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4'));
       const totalW = (timeline && timeline.clientWidth ? timeline.clientWidth : window.innerWidth) - 116;
       const colW = Math.floor(totalW / ev._totalCols);
@@ -22094,7 +22094,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (/ダブル|ブッキング|double/i.test(n)) return '#8b5cf6';   // 紫
     if (/プライベート|private/i.test(n))       return '#ec4899';   // ピンク
     if (/仕事|work/i.test(n))                  return '#2f6fe4';   // 青
-    if (/習慣|habit/i.test(n))                 return '#3e8c76';   // 緑（元の色がほぼ白で文字が見えなかった）
+    if (/習慣|habit/i.test(n))                 return '#b3adb8';   // 灰色（2026-12-11「カレンダーの習慣はすべて灰色」。以前は緑）
     return null;
   }
   window.gcalNameColor = gcalNameColor;
