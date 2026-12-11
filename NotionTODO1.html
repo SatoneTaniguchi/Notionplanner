@@ -2656,6 +2656,7 @@
     background:#fbfaf8; border-radius:18px; box-shadow:0 14px 40px rgba(40,30,90,.22); padding:6px 14px 14px; box-sizing:border-box;
     transform-origin: var(--tdy-org, 60px 0px); animation: wxPopIn .42s cubic-bezier(.34,1.56,.64,1) both; }
   #tdyOverlay.as-pop .tdy-head { height:28px; }
+  #tdyOverlay.rep-mode #gqQuest{display:none !important}
   /* AI機能は非表示（2026-12-03）。戻すときはこの行を消す */
   #modalHeaderSplit { display:none !important; }
 </style>
@@ -2817,7 +2818,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1102</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1103</div>
       </div>
     </div>
     <div class="header-right">
@@ -3095,7 +3096,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1102</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1103</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16787,10 +16788,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     });
   }
   // 今日のTODO：以前は下のタブ（全画面）。今はスケジュールの「✓ 0/7」ボタンから、ボタンの位置にふわっと出るポップアップ
-  function openTdyScreen() {
+  function openTdyScreen(mode) {
     navMoreClose(); closeAppOverlays('tdy');
-    const ov = document.getElementById('tdyOverlay'), chip = document.getElementById('tdyChip');
+    window.tdyRepMode = (mode === 'rep');   // 2026-12-11 砂時計チップから開いたときは、今日の繰り返しだけを出す
+    const ov = document.getElementById('tdyOverlay'), chip = document.getElementById(mode === 'rep' ? 'repChip' : 'tdyChip');
     if (ov) {
+      ov.classList.toggle('rep-mode', mode === 'rep');
       ov.classList.add('as-pop');
       const r = (chip && chip.offsetParent) ? chip.getBoundingClientRect() : null;
       ov.style.setProperty('--tdy-top', (r ? Math.round(r.bottom + 8) : 110) + 'px');
@@ -16837,7 +16840,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const fire = document.getElementById('repChipFire'); if (fire) fire.style.display = chalDoneToday() ? '' : 'none';
   }
   window.updateRepChip = updateRepChip;
-  function repChipTap() { try { switchScreen('routine'); setRoutineView('today'); } catch(e){} }
+  function repChipTap() { try { openTdyScreen('rep'); } catch(e){} }
   function updateTdyChip() {
     try { updateRepChip(); } catch(e){}
     const tx = document.getElementById('tdyChipTx'); if (!tx || typeof window.tdyCount !== 'function') return;
@@ -26314,9 +26317,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('tdyDays').innerHTML=html;
   }
 
+  // 砂時計チップ用：その日に出る繰り返し（日課・🎠定期ぜんぶ）
+  function repItemsOn(d){
+    var ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    return getTasks().filter(function(t){
+      if(!t||t._type!=='repeat'||t._endedAt) return false;
+      try{ if(typeof isHabitSkipped==='function' && isHabitSkipped(t.id, ds)) return false; }catch(e){}
+      try{ return isRoutineKind(t) ? habitOccursOn(t, d) : repeatTemplateOccursOn(t, d); }catch(e){ return false; }
+    });
+  }
   function render(){
     renderWeek();
-    var items=dayItems(selDate);
+    var items=window.tdyRepMode ? repItemsOn(selDate) : dayItems(selDate);
     var groups={morning:[],noon:[],night:[],unset:[]};
     items.forEach(function(t){ (groups[bucketOf(t)]||groups.unset).push(t); });
     Object.keys(groups).forEach(function(k){ groups[k].sort(function(a,b){ var ha=startHHMM(a),hb=startHHMM(b); ha=ha?parseInt(ha.replace(':',''),10):99999; hb=hb?parseInt(hb.replace(':',''),10):99999; return ha-hb; }); });
