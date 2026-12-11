@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1082</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1084</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1082</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1084</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31024,7 +31024,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(isOff()){ bar.className='focus-bar off'; bar.innerHTML=''; return; }
     if(t){
       bar.className='focus-bar has';
-      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':'')+'</button>'
+      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=countdown(t); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.sh)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
         +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
     } else {
       bar.className='focus-bar';
@@ -31038,7 +31038,51 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
     try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('focus-on'); }); }catch(e){}
   }
-  function refresh(){ renderBar(); decorate(); }
+  // 2026-12-11 「締切時間が決まると焦る。あと何分と出して」：今日の時刻つきタスクに残り時間を出す（30秒ごとに更新）
+  //  ・締め切り（実行期間「6.締め切り」）は開始時刻＝締切：「締切まで あと◯分」／過ぎたら「◯分すぎ」
+  //  ・ほかは 開始2時間前から「開始まで あと◯分」、やっている間は「終わりまで あと◯分」、終わりを過ぎて未完了なら「◯分オーバー」
+  //  ・30分を切ると橙、10分を切ると赤で点滅。終わったもの・繰り返し（🎠定期）・終日は出さない
+  function fmtLeft(m){ m=Math.max(0,Math.round(m)); if(m<60) return m+'分'; var h=Math.floor(m/60), r=m%60; return h+'時間'+(r?r+'分':''); }
+  function parseLocal(v){ var s=String(v||''); if(s.length<=10) return null; var d=new Date(s.length===16?s+':00':s); return isNaN(d)?null:d; }
+  function countdown(t){
+    try{
+      if(!t||t['(A)done']||t._type!=='time') return null;
+      var j=t['(A)実行日']||{}; var st=parseLocal(j.start); if(!st) return null;
+      var en=parseLocal(j.end); if(!en||en<=st) en=null;
+      var now=new Date(); if(st.toDateString()!==now.toDateString()) return null;
+      var isDl=String(t['(B)実行期間']||'').indexOf('締め切り')>=0;
+      var toS=(st-now)/60000, toE=en?(en-now)/60000:null;
+      if(isDl){
+        if(toS>=0) return { txt:'締切まで あと'+fmtLeft(toS), sh:'締切あと'+fmtLeft(toS), lv: toS<=10?3:toS<=30?2:1, dl:1 };
+        if(toS>-180) return { txt:'締切 '+fmtLeft(-toS)+'すぎ', sh:'締切'+fmtLeft(-toS)+'すぎ', lv:4, dl:1 };
+        return null;
+      }
+      if(toS>0){ if(toS>120) return null; return { txt:'開始まで あと'+fmtLeft(toS), sh:'開始あと'+fmtLeft(toS), lv: toS<=10?3:toS<=30?2:1 }; }
+      if(toE!=null && toE>0) return { txt:'終わりまで あと'+fmtLeft(toE), sh:'残り'+fmtLeft(toE), lv: toE<=10?3:toE<=30?2:1 };
+      var over = toE!=null ? -toE : -toS;
+      if(over<180 && (toE!=null || over>=1)){ var ov=(toE!=null?fmtLeft(over)+'オーバー':fmtLeft(over)+'すぎ'); return { txt:ov, sh:ov, lv:4 }; }
+      return null;
+    }catch(e){ return null; }
+  }
+  window.taskCountdown=countdown;
+  function decorateCountdown(){
+    try{
+      document.querySelectorAll('#timeline .tl-task-card[data-task-id]').forEach(function(card){
+        var old=card.querySelector('.cd-chip');
+        var t=findTask(card.getAttribute('data-task-id')); var c=countdown(t);
+        if(!c){ if(old) old.remove(); return; }
+        // 1行に縮めたカードは行の最後に短い形で、ふつうのカードは時刻の行に（時刻の行は省略「…」しないように）
+        var row=card.querySelector('.tl-row1');
+        var host=row||card.querySelector('.tl-task-time')||card.querySelector('.tl-task-info')||card;
+        if(!old){ old=document.createElement('span'); old.className='cd-chip'; host.appendChild(old); }
+        else if(old.parentNode!==host){ host.appendChild(old); }
+        if(!row){ var tt=card.querySelector('.tl-task-time'); if(tt) tt.classList.add('has-cd'); }
+        old.className='cd-chip lv'+c.lv+(c.dl?' dl':'')+(row?' in-row':''); old.textContent=row?c.sh:c.txt;
+      });
+    }catch(e){}
+  }
+  function refresh(){ renderBar(); decorate(); decorateCountdown(); }
+  setInterval(function(){ try{ if(document.visibilityState!=='hidden'){ decorateCountdown(); var t=cur(); if(t && countdown(t)) renderBar(); } }catch(e){} }, 30000);
   window.focusRefresh=refresh;
   // 候補：今日の時刻つき・終日（未完了・繰り返しでない）→ 期限切れ・あとでやる
   function candidates(){
@@ -31111,6 +31155,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'#timeline .tl-task-card.focus-on::after{content:"🎯 今これ";position:absolute;top:-11px;left:10px;font-size:11px;font-weight:900;color:#fff;background:#f29a5b;border-radius:9px;padding:0 8px;line-height:18px;pointer-events:none;box-shadow:0 2px 6px rgba(196,106,46,.35);white-space:nowrap;}'
   +'@keyframes focusGlow{0%,100%{box-shadow:0 0 0 0 rgba(242,154,91,.55),0 4px 14px rgba(242,154,91,.35);}50%{box-shadow:0 0 0 6px rgba(242,154,91,0),0 6px 20px rgba(242,154,91,.55);}}'
   +'.focus-bar .fb-main{animation:focusGlow 1.8s ease-in-out infinite;}'
+  // 残り時間のチップ
+  +'#timeline .cd-chip{display:inline-block;margin-left:6px;font-size:10.5px !important;font-weight:800 !important;line-height:16px;padding:0 6px;border-radius:8px;white-space:nowrap;vertical-align:1px;}'
+  +'#timeline .cd-chip.lv1{background:#f4f1ff;color:#6a5ae0 !important;}'
+  +'#timeline .cd-chip.lv2{background:#fff0e5;color:#c46a2e !important;}'
+  +'#timeline .cd-chip.lv3{background:#f0647a;color:#fff !important;animation:cdBlink 1s ease-in-out infinite;}'
+  +'#timeline .cd-chip.lv4{background:#ffecef;color:#d2445c !important;}'
+  +'#timeline .cd-chip.dl.lv1{background:#ffecef;color:#d2445c !important;}'
+  +'@keyframes cdBlink{0%,100%{opacity:1}50%{opacity:.55}}'
+  +'#timeline .tl-task-time.has-cd{overflow:visible !important;text-overflow:clip !important;}'
+  +'#timeline .tl-row1 .cd-chip.in-row{flex:none;margin-left:auto;}'
+  +'#timeline .tl-row1:has(.cd-chip) > span[style*="flex:none"]{display:none !important;}'   // 1行のカードは種類のラベルを外して残り時間を優先
+  +'#timeline .tl-row1 .tl-task-name{min-width:3.5em !important;}'
+  +'.focus-bar.has .fb-cd{background:#fff !important;color:#c46a2e !important;border-radius:8px;padding:2px 7px;font-weight:800;font-size:12px !important;opacity:1 !important;}'
+  +'.focus-bar.has .fb-cd.lv3,.focus-bar.has .fb-cd.lv4{color:#d2445c !important;}'
+  +'.focus-bar .fb-cd.lv3{animation:cdBlink 1s ease-in-out infinite;}'
   +'.allday-item.focus-on{box-shadow:0 0 0 2px #f29a5b !important;background:#fff8f2 !important;}'
   +'#laterList .later-item.focus-on{background:#fff6ee;box-shadow:inset 4px 0 0 #f29a5b;border-radius:10px;padding-left:8px;}'
   +'#laterList .later-item.focus-on .later-item-name::before{content:"🎯 ";}';
