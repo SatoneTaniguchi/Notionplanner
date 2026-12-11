@@ -2722,7 +2722,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1060</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1061</div>
       </div>
     </div>
     <div class="header-right">
@@ -2996,7 +2996,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1060</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1061</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -23883,11 +23883,35 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   async function gcalDeleteEvent() {
     const ev = gcalEditState.ev;
     if (!ev || gcalEditState.locked) return;
-    if (!confirm(`「${ev.title || '(タイトルなし)'}」を削除しますか？\nこの操作は取り消せません。`)) return;
+    // 繰り返しの1回分：Google と同じく「この予定のみ／これ以降すべて／すべて」を選ぶ（2026-12-11）
+    if (ev._recurringId && typeof window.uiPickList === 'function' && !gcalEditState._delMode) {
+      window.uiPickList({ title: '繰り返しの予定を削除', items: [
+        { label: 'この予定のみ', value: 'one' }, { label: 'これ以降のすべての予定', value: 'after' }, { label: 'すべての予定', value: 'all' }],
+        onPick: (v) => { gcalEditState._delMode = v; gcalDeleteEvent().finally(() => { gcalEditState._delMode = null; }); } });
+      return;
+    }
+    const mode = ev._recurringId ? (gcalEditState._delMode || 'one') : 'one';
+    const what = mode === 'all' ? '繰り返しのすべての予定' : mode === 'after' ? 'この日以降の繰り返しの予定' : `「${ev.title || '(タイトルなし)'}」`;
+    if (!confirm(`${what}を削除しますか？\nこの操作は取り消せません。`)) return;
     const delBtn = gcalEditEl('gcalEditDeleteBtn');
     try {
       if (delBtn) { delBtn.disabled = true; delBtn.textContent = '削除中…'; }
-      await gcalApiDelete(ev.calendarId, ev.id);
+      if (mode === 'all') {
+        await gcalApiDelete(ev.calendarId, ev._recurringId);
+      } else if (mode === 'after') {
+        // この回の元の日付（Google の originalStartTime）から、その前日で繰り返しを終える
+        let ymdCut = null;
+        try {
+          const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(ev.calendarId)}/events/${encodeURIComponent(ev.id)}?fields=originalStartTime,start`, { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
+          if (r.ok) { const j = await r.json(); const o = j.originalStartTime || j.start || {};
+            if (o.date) ymdCut = o.date; else if (o.dateTime) { const d = new Date(o.dateTime); ymdCut = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } }
+        } catch (e) {}
+        if (!ymdCut) throw new Error('この回の日付が分かりませんでした');
+        const res = await gcalStopSeries([ev._recurringId], ymdCut, ev.title || '');
+        if (!res || (!res.stopped && !res.pending)) throw new Error('繰り返しを止められませんでした');
+      } else {
+        await gcalApiDelete(ev.calendarId, ev.id);
+      }
       await gcalAfterWrite();
       gcalCloseEdit();
     } catch (err) {
