@@ -2642,6 +2642,15 @@
   .tdy-chip.all-done { color:#3e8c76; border-color:#c4e6d8; background:#e7f5ef; }
   .tdy-chip.all-done svg { stroke:#3e8c76; }
   .tdy-chip:active { transform:scale(.94); }
+  .rep-chip{padding:0 7px;gap:3px}
+  .cal-view-switch{gap:4px !important;padding-left:8px !important;padding-right:8px !important}
+  .cal-view-switch .tdy-chip{padding:0 7px;gap:3px}
+  .cal-view-switch .wx-chip{padding:0 7px !important}
+  .cal-view-switch .cvs-seg{min-width:88px}
+  .cal-view-switch .cvs-loc{padding:0 8px !important}
+  .rep-chip svg{fill:none;stroke:var(--primary);color:var(--primary);stroke-width:1.8}
+  .rep-chip.all-done svg{color:#3e8c76;stroke:#3e8c76}
+  .rep-chip span[data-keep-emoji]{font-size:13px;margin-left:1px}
   #tdyOverlay.as-pop { background: rgba(42,39,48,.22); overflow:hidden; animation: wxBgIn .25s ease both; }
   #tdyOverlay.as-pop .tdy-wrap { position:absolute; left:10px; right:10px; top: var(--tdy-top, 110px); max-height: calc(100% - var(--tdy-top, 110px) - 12px); overflow:auto; -webkit-overflow-scrolling:touch;
     background:#fbfaf8; border-radius:18px; box-shadow:0 14px 40px rgba(40,30,90,.22); padding:6px 14px 14px; box-sizing:border-box;
@@ -2808,7 +2817,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1101</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1102</div>
       </div>
     </div>
     <div class="header-right">
@@ -2834,6 +2843,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     <button id="wxChip" class="wx-chip" onclick="wxPopOpen()" aria-label="天気と洗濯"><span class="wx-chip-ico">☀️</span><span class="wx-chip-mk">…</span></button>
     <!-- 今日のTODO：完了数/件数だけ。押すと今日の一覧がふわっと出る（下のTODOタブの代わり） -->
     <button id="tdyChip" class="tdy-chip" onclick="openTdyScreen()" aria-label="今日のTODO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.2l2.6 2.6L16 9.4"/></svg><span id="tdyChipTx">0/0</span></button>
+    <!-- 2026-12-11 繰り返し（🎠定期）の今日の達成：砂時計がたまる。継続を達成した日は ❤️‍🔥 -->
+    <button id="repChip" class="tdy-chip rep-chip" onclick="repChipTap()" aria-label="今日の繰り返し" style="display:none"><svg id="repChipSvg" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="repChipTx">0/0</span><span id="repChipFire" data-keep-emoji="1" style="display:none">❤️‍🔥</span></button>
     <!-- 日/週/月はひとまとまりの切り替え（iOSのセグメント風：選ばれた1つだけ白く浮く） -->
     <div class="cvs-seg">
       <button id="cvs-day" class="cvs-btn active" onclick="setSchedView('day')">日</button>
@@ -3084,7 +3095,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1101</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1102</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6158,7 +6169,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const _ck = (_isHb || _isRepL)
           ? `<span data-allday-check="${t.id}" class="habit-box sm${_done?' done':''}"${_isRepL ? ` style="--hb-fg:${_shuruiOpt ? _shuruiOpt.color : '#8b7cf6'}"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>`
           : `<span data-allday-check="${t.id}" class="habit-star sm${_done?' done':''}"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg></span>`;
-        item.innerHTML = `<span class="allday-title" style="color:${_done?'#9a94a0':'#2a2730'};${_done?'text-decoration:line-through;':''}">${t.name}</span>`
+        item.innerHTML = `<span class="allday-title" style="color:${_done?'#9a94a0':'#2a2730'};${_done?'text-decoration:line-through;':''}">${_chalMk(t)}${t.name}</span>`
           + badgeHTML + _ck;
         item.addEventListener('click', e => { if (!e.target.closest('[data-allday-check]')) editTask(t.id); });
         item.querySelector('[data-allday-check]').addEventListener('click', e => { e.stopPropagation(); const ck = e.currentTarget; if (!_done) { try { spawnSparkles(ck); } catch (er) {} } toggleTaskDone(t.id, ck); });
@@ -6859,14 +6870,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       info.className = 'tl-task-info';
       if (item._compact && !isNarrow) {
         // 15分未満：1行のコンパクト行（タイトル＋時刻を横並び）
-        info.innerHTML = `<div class="tl-row1"><span class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}</span><span class="tl-task-time">${stEt}</span>${badgeHTML ? '<span style="margin-left:6px;flex:none">' + badgeHTML + '</span>' : ''}</div>`;   // 2026-12-11 1行のカードにも種類のラベル
+        info.innerHTML = `<div class="tl-row1"><span class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${_chalMk(t)}${t.name}${repeatBadge}</span><span class="tl-task-time">${stEt}</span>${badgeHTML ? '<span style="margin-left:6px;flex:none">' + badgeHTML + '</span>' : ''}</div>`;   // 2026-12-11 1行のカードにも種類のラベル
       } else if (isNarrow) {
         info.innerHTML = `<div class="tl-task-time">${stEt} ${badgeHTML}</div>`
-          + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
+          + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${_chalMk(t)}${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
           + childLine;
       } else {
         info.innerHTML = `<div class="tl-task-time">${stEt} ${badgeHTML}</div>`
-          + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
+          + `<div class="tl-task-name" style="${_done?'text-decoration:line-through;color:#9a94a0;':''}">${_chalMk(t)}${t.name}${repeatBadge}${projectBadgeHTML(t)}</div>`
           + childLine;
       }
 
@@ -9803,6 +9814,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // 日課集計セクションをタイムライン下部に描画
   function renderRoutineSummary(timeline, todayTasks) {
+    return;   // 2026-12-11 習慣日課のカードは、上の砂時計チップ（#repChip）に移した
     const habitTasks = todayTasks.filter(t => isRoutineKind(t) && !t._isRoutine);
     if (habitTasks.length === 0) return;
     const doneHabits = habitTasks.filter(t => t['(A)done']);
@@ -16787,7 +16799,47 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const b = document.getElementById('tdyLaunch'); if (b) b.click();
   }
   // ボタンの「完了/件数」を今の状態に合わせる
+  // 2026-12-11 今日やる繰り返し（日課・🎠定期ぜんぶ）の達成数。日課画面「今日」と同じ数え方
+  function repTodayCount() {
+    const today = new Date(); today.setHours(0,0,0,0); const ds = ymd(today);
+    let done = 0, total = 0, habits = [], reps = [];
+    try { habits = getHabitTasks(false, ['習慣','掃除','美容']).filter(h => !h._endedAt); } catch(e){}
+    try { reps = getRepeatTaskTemplates(false).filter(t => t._type === 'repeat'); } catch(e){}
+    habits.forEach(h => { try { if (habitOccursOn(h, today) && !isHabitSkipped(h.id, ds)) { total++; if (isHabitDoneOn(h.id, ds)) done++; } } catch(e){} });
+    reps.forEach(t => { try { if (repeatTemplateOccursOn(t, today) && !isHabitSkipped(t.id, ds)) { total++; if (_repDoneOn(t, ds)) done++; } } catch(e){} });
+    return { done: done, total: total };
+  }
+  // 継続（集中中の1つ）を今日やったか
+  function chalDoneToday() {
+    try { const t = getChallengeFocusTask(); return !!(t && habitOccursOn(t, new Date()) && isHabitDoneOn(t.id, ymd(new Date()))); } catch(e){ return false; }
+  }
+  // 継続に指定している日課か（スケジュールのカードに ❤️‍🔥）
+  function _chalMk(t) {
+    try { if (t && t._type === 'repeat' && isRoutineKind(t)) { const f = getChallengeFocusTask(); if (f && f.id === t.id) return '<span data-keep-emoji="1" style="margin-right:3px">❤️‍🔥</span>'; } } catch(e){}
+    return '';
+  }
+  function updateRepChip() {
+    const chip = document.getElementById('repChip'); if (!chip) return;
+    const c = repTodayCount();
+    chip.style.display = c.total ? '' : 'none';
+    if (!c.total) return;
+    const f = c.done / c.total;
+    // 砂時計：上の砂が減って下にたまる
+    const topY = 4 + 8 * f, botY = 20 - 8 * f;
+    document.getElementById('repChipSvg').innerHTML =
+      '<defs><clipPath id="rcT"><path d="M7 4h10l-5 8z"/></clipPath><clipPath id="rcB"><path d="M12 12l5 8H7z"/></clipPath></defs>'
+      + '<rect x="6" y="' + topY.toFixed(2) + '" width="12" height="' + (12 - topY).toFixed(2) + '" clip-path="url(#rcT)" fill="currentColor" stroke="none" opacity=".55"/>'
+      + '<rect x="6" y="' + botY.toFixed(2) + '" width="12" height="' + (20 - botY + 0.5).toFixed(2) + '" clip-path="url(#rcB)" fill="currentColor" stroke="none"/>'
+      + (f > 0 && f < 1 ? '<path d="M12 12v' + (4 * (1 - f)).toFixed(2) + '" stroke-width="1.2"/>' : '')
+      + '<path d="M6 3h12M6 21h12M7 3c0 5 3 6 5 9-2 3-5 4-5 9M17 3c0 5-3 6-5 9 2 3 5 4 5 9"/>';
+    document.getElementById('repChipTx').textContent = c.done + '/' + c.total;
+    chip.classList.toggle('all-done', c.done >= c.total);
+    const fire = document.getElementById('repChipFire'); if (fire) fire.style.display = chalDoneToday() ? '' : 'none';
+  }
+  window.updateRepChip = updateRepChip;
+  function repChipTap() { try { switchScreen('routine'); setRoutineView('today'); } catch(e){} }
   function updateTdyChip() {
+    try { updateRepChip(); } catch(e){}
     const tx = document.getElementById('tdyChipTx'); if (!tx || typeof window.tdyCount !== 'function') return;
     const c = window.tdyCount(); tx.textContent = c.done + '/' + c.total;
     const chip = document.getElementById('tdyChip'); if (chip) chip.classList.toggle('all-done', c.total > 0 && c.done >= c.total);
@@ -26338,7 +26390,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   function open(){ selDate=new Date(); selDate.setHours(0,0,0,0); $('tdyOverlay').classList.add('open'); render(); }
   // スケジュールの「✓ 0/7」ボタン用：今日の完了数と件数
-  window.tdyCount=function(){ try{ var d=new Date(); d.setHours(0,0,0,0); var it=dayItems(d); return { done: it.filter(function(t){return isDnOn(t, d);}).length, total: it.length }; }catch(e){ return {done:0,total:0}; } };
+  window.tdyCount=function(){ try{ var d=new Date(); d.setHours(0,0,0,0); var it=dayItems(d).filter(function(t){return t._type!=='repeat';}); return { done: it.filter(function(t){return isDnOn(t, d);}).length, total: it.length }; }catch(e){ return {done:0,total:0}; } };
   function close(){ $('tdyOverlay').classList.remove('open'); }
 
   function init(){
