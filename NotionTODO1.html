@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1086</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1087</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1086</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1087</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10907,6 +10907,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return g >= STAMP_TASK_MAX ? 0 : Math.max(0, STAMP_TASK_STEP * (g + 1) - n);
   }
   window.stampTaskDone = stampTaskDone;
+  // 2026-12-11 その日のタスク（🎠定期も）を全部クリアしたら1枚（1日1回）
+  window.stampGrantDayClear = function(ds){
+    try {
+      ds = ds || ymd(new Date());
+      const st = stampLoad(), a = st.awarded[ds] || {};
+      if (a.dc) return false;
+      a.dc = 1; st.pending.push(stampDraw()); st.awarded[ds] = a; stampSave(st);
+      stampUpdateBanner();
+      return true;
+    } catch (e) { return false; }
+  };
 
   // ---- 今日の条件チェック（1日：継続＋日課ぜんぶ＝最大2個）----
   function stampCheckToday() {
@@ -31351,6 +31362,218 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'#raOv .ra-err{color:#d2445c;font-size:12.5px;font-weight:700;min-height:16px;margin:10px 2px 0;}'
   +'#raOv .ra-ok{width:100%;margin-top:6px;border:none;border-radius:12px;background:var(--ra);color:#fff;font-family:inherit;font-size:15px;font-weight:800;padding:13px;cursor:pointer;}';
   try{ var el=document.createElement('style'); el.id='routine-add-v1'; el.textContent=css; document.head.appendChild(el); }catch(e){}
+})();
+</script>
+
+<script>
+// ===== その日ぜんぶクリア＆翌朝のふりかえり（2026-12-11） =====
+//  ・その日のタスク＝その日の時刻つき・終日のタスク＋その日の🎠定期（日課も）。1日を通して一度でも今日にあったものを数える（あとから足したものも）
+//  ・今日のタスクをほかの日・あとでやるへ動かしたとき：正午より前なら数えない（計画の立て直し）、正午からあとは「終わらなかった」に数える
+//  ・その日のうちに削除したものは数えない（やめると決めたもの）
+//  ・全部終わった瞬間に「ぜんぶクリア」＋シール1枚（1日1回・stampGrantDayClear）
+//  ・日付が変わって最初に開いたとき、終わらなかった日は不達成として記録（日の結果＝localStorage 'dayLedger'、残ったタスク＝不達成の記録 missedTasks）し、
+//    「昨日のふりかえり」で残ったタスクを1件ずつ 今日やる／あとでやる／日付を選ぶ／やめる。選ばずに閉じたものは今まで通り「あとでやる」に期限切れで出る
+(function(){
+  'use strict';
+  var KEY='dayLedger', NOON=12;
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function dk(d){ d=d||new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function load(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
+  function save(o){
+    try{ var ks=Object.keys(o).sort(); if(ks.length>60) ks.slice(0,ks.length-60).forEach(function(k){ delete o[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); }catch(e){}
+  }
+  function T(){ try{ return tasks||[]; }catch(e){ return []; } }
+  function find(id){ return T().find(function(t){ return t && t.id===id; }); }
+  function taskDay(t){ var j=t&&t['(A)実行日']; if(!j||!j.start) return ''; return String(j.start).slice(0,10); }
+  function isRep(t){ return t && (t._type==='repeat'); }
+  // その日の🎠定期（日課も）が出るか
+  function repOn(t, d){
+    try{
+      if(t._endedAt) return false;
+      var ds=dk(d);
+      if(typeof isRoutineKind==='function' && isRoutineKind(t)) return typeof habitRowOn==='function' ? habitRowOn(t, d) : false;
+      if(typeof isHabitSkipped==='function' && isHabitSkipped(t.id, ds)) return false;
+      return typeof repeatTemplateOccursOn==='function' ? repeatTemplateOccursOn(t, d) : false;
+    }catch(e){ return false; }
+  }
+  function itemDone(id, it, ds){
+    try{
+      if(it.r) return typeof isHabitDoneOn==='function' && isHabitDoneOn(id, ds);
+      var t=find(id); return !!(t && t['(A)done']);
+    }catch(e){ return false; }
+  }
+  // 今日の分を記録に足し、動いた・消えたものを判定する
+  function snapshot(){
+    var now=new Date(), ds=dk(now), L=load(), day=L[ds]||{ items:{} };
+    day.items=day.items||{};
+    T().forEach(function(t){
+      if(!t||!t.id||t._pseudo||t._projectOnly) return;
+      if(isRep(t)){ if(repOn(t, now) && !day.items[t.id]) day.items[t.id]={ n:t.name, r:1 }; return; }
+      if(t._type!=='time') return;
+      if(taskDay(t)===ds && !day.items[t.id]) day.items[t.id]={ n:t.name };
+    });
+    Object.keys(day.items).forEach(function(id){
+      var it=day.items[id];
+      if(it.r){ var tp=find(id); if(!tp || tp._type!=='repeat') delete day.items[id]; return; }   // 定期を消した・終えた
+      var t=find(id);
+      if(!t){ delete day.items[id]; return; }                       // その日のうちに削除 → 数えない
+      if(t['(A)done']) return;
+      if(t._type!=='time' || taskDay(t)!==ds){                      // ほかの日・あとでやるへ動かした
+        if(!it.mv){ if(now.getHours()<NOON) { delete day.items[id]; return; } it.mv=now.toISOString(); }
+      } else if(it.mv){ delete it.mv; }                              // 今日に戻した
+    });
+    // 全部クリア？
+    var ids=Object.keys(day.items), left=ids.filter(function(id){ var it=day.items[id]; return it.mv || !itemDone(id, it, ds); });
+    var wasClear=!!day.clear;
+    day.n=ids.length; day.left=left.length;
+    if(ids.length && !left.length && !day.clear){
+      day.clear=now.toISOString();
+      var got=false; try{ got = typeof window.stampGrantDayClear==='function' && window.stampGrantDayClear(ds); }catch(e){}
+      setTimeout(function(){ celebrate(ids.length, got); }, 600);
+    }
+    L[ds]=day; save(L);
+    return { ds:ds, n:ids.length, left:left.length, clear:!!day.clear && !wasClear };
+  }
+  function celebrate(n, got){
+    var el=document.getElementById('dcToast'); if(!el){ el=document.createElement('div'); el.id='dcToast'; document.body.appendChild(el); }
+    el.innerHTML='<div class="dc-big">🎉 今日ぜんぶクリア！</div><div class="dc-sub">'+n+'件 おつかれさま'+(got?'　🎴 シールを1枚もらったよ':'')+'</div>';
+    el.className='show'; clearTimeout(window._dcT); window._dcT=setTimeout(function(){ el.className=''; }, 4200);
+    try{ if(typeof spawnSparkles==='function') spawnSparkles(el); }catch(e){}
+  }
+  // ---- 日付が変わったあとの判定とふりかえり ----
+  function judgePast(){
+    var L=load(), today=dk(), out=[];
+    Object.keys(L).sort().forEach(function(ds){
+      if(ds>=today) return; var day=L[ds]; if(!day||day.result) return;
+      var items=day.items||{}, ids=Object.keys(items);
+      var left=ids.filter(function(id){ var it=items[id]; return it.mv || !itemDone(id, it, ds); });
+      day.result = !ids.length ? 'none' : (left.length ? 'miss' : 'clear');
+      day.n=ids.length; day.left=left.length;
+      if(left.length){
+        // 不達成の記録（一掃と同じ記録）へ
+        try{
+          var log=JSON.parse(localStorage.getItem('missedTasks')||'{}')||{}, iso=new Date().toISOString();
+          left.forEach(function(id){ var it=items[id], t=find(id);
+            log['d_'+ds+'_'+id]={ id:'d_'+ds+'_'+id, name:it.n, shurui:(t&&t['(B)種類'])||'', kind: it.r?'repeat-day':(it.mv?'moved':'day'), due:ds, days:0, clearedAt:iso, clearedDate:today, project:'' }; });
+          localStorage.setItem('missedTasks', JSON.stringify(log));
+        }catch(e){}
+        // ふりかえりで行き先を決めるのは、まだその日のまま残っている普通のタスクだけ（定期は次の回が来る・動かしたものは行き先が決まっている）
+        left.forEach(function(id){ var it=items[id]; if(it.r||it.mv) return; var t=find(id); if(t && !t['(A)done'] && t._type==='time' && taskDay(t)===ds) out.push(t); });
+      }
+      L[ds]=day;
+      if(left.length) day._review = out.map(function(t){ return t.id; });
+    });
+    save(L);
+    return L;
+  }
+  function pendingReview(){
+    var L=load(), list=[], days=[];
+    Object.keys(L).sort().forEach(function(ds){
+      var day=L[ds]; if(!day||day.result!=='miss'||day.reviewed) return;
+      days.push(ds);
+      (day._review||[]).forEach(function(id){ var t=find(id); if(t && !t['(A)done'] && t._type==='time' && taskDay(t)===ds) list.push({ t:t, ds:ds }); });
+    });
+    return { list:list, days:days };
+  }
+  function markReviewed(days){ var L=load(); days.forEach(function(ds){ if(L[ds]) L[ds].reviewed=1; }); save(L); }
+  function moveTo(t, ymdStr){
+    var j=t['(A)実行日']||{}; var st=String(j.start||''), en=String(j.end||'');
+    if(st.length>10){ t['(A)実行日']={ start: ymdStr+st.slice(10), end: en.length>10 ? ymdStr+en.slice(10) : ymdStr+st.slice(10) }; }
+    else { t['(A)実行日']={ start: ymdStr, end: ymdStr }; }
+    t._type='time'; t._localLastEdited=new Date().toISOString();
+  }
+  function afterEdit(){ try{ if(typeof persistTasks==='function') persistTasks(); }catch(e){} try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){} try{ renderTimeline(); renderLater(); }catch(e){} }
+  window.dcAct=function(id, act){
+    var t=find(id); if(!t) return;
+    if(act==='today'){ moveTo(t, dk()); }
+    else if(act==='later'){ t._type='later'; delete t['(A)実行日']; t._localLastEdited=new Date().toISOString(); }
+    else if(act==='drop'){ try{ if(typeof deleteTaskById==='function'){ deleteTaskById(id); } else { var i=T().indexOf(t); if(i>=0) tasks.splice(i,1); } }catch(e){} }
+    else if(act==='date'){
+      if(typeof window.uiDatePop==='function'){ window.uiDatePop({ title:'いつやる？', value:dk(), onDone:function(d){ moveTo(t, d); afterEdit(); doneRow(id, d.slice(5).replace('-','/')+'へ'); } }); }
+      return;
+    }
+    afterEdit(); doneRow(id, act==='today'?'今日へ':act==='later'?'あとでやるへ':'やめた');
+  };
+  function doneRow(id, label){
+    var r=document.querySelector('#dcReview [data-dcid="'+id+'"]'); if(!r) return;
+    r.classList.add('dc-done'); var a=r.querySelector('.dc-acts'); if(a) a.innerHTML='<span class="dc-lbl">✓ '+esc(label)+'</span>';
+  }
+  function showReview(){
+    var pr=pendingReview(); if(!pr.days.length) return;
+    var L=load(), firstDay=pr.days[pr.days.length-1], day=L[firstDay]||{};
+    var ov=document.getElementById('dcReview'); if(!ov){ ov=document.createElement('div'); ov.id='dcReview'; document.body.appendChild(ov); }
+    var dtxt=function(ds){ var p=ds.split('-'); return (+p[1])+'/'+(+p[2]); };
+    var h='<div class="dc-card"><div class="dc-head"><div class="dc-title">🌙 '+(pr.days.length>1?'これまでのふりかえり':'昨日のふりかえり')+'</div><button type="button" class="dc-x" onclick="dcCloseReview()" aria-label="閉じる">×</button></div>';
+    h+='<div class="dc-sum">'+pr.days.map(function(ds){ var d=L[ds]||{}; return dtxt(ds)+'：'+(d.n||0)+'件中 '+((d.n||0)-(d.left||0))+'件できた（不達成として記録）'; }).join('<br>')+'</div>';
+    if(pr.list.length){
+      h+='<div class="dc-note">残ったタスクの行き先を決めよう</div>';
+      pr.list.forEach(function(x){
+        var t=x.t, st=String((t['(A)実行日']||{}).start||''), tm=st.length>10?st.slice(11,16).replace(/^0/,''):'終日';
+        h+='<div class="dc-row" data-dcid="'+esc(t.id)+'"><div class="dc-name">'+esc(t.name)+'<span>'+dtxt(x.ds)+' '+tm+'</span></div><div class="dc-acts">'
+          +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'today\')">今日やる</button>'
+          +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'later\')">あとで</button>'
+          +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'date\')">日付</button>'
+          +'<button type="button" class="dc-drop" onclick="dcAct(\''+esc(t.id)+'\',\'drop\')">やめる</button></div></div>';
+      });
+    } else {
+      h+='<div class="dc-note">残ったタスクは、もう行き先が決まっています（🎠定期は次の回でまた出ます）</div>';
+    }
+    h+='<button type="button" class="dc-ok" onclick="dcCloseReview()">閉じる（残りは「あとでやる」に出ます）</button></div>';
+    ov.innerHTML=h; ov.style.display='flex'; ov._days=pr.days;
+  }
+  window.dcCloseReview=function(){ var ov=document.getElementById('dcReview'); if(!ov) return; try{ markReviewed(ov._days||[]); }catch(e){} ov.style.display='none'; ov.innerHTML=''; };
+  window.dcShowReview=showReview;
+  // 記録タブ用：直近14日の結果（◯ ぜんぶクリア／✕ 不達成／・ タスクなし）
+  window.dayClearStripHTML=function(){
+    var L=load(), h='<div class="dc-strip"><div class="dc-strip-h">ぜんぶクリアの記録（直近14日）</div><div class="dc-strip-row">';
+    for(var i=13;i>=0;i--){ var d=new Date(); d.setDate(d.getDate()-i); var ds=dk(d), x=L[ds]||{};
+      var r = i===0 ? (x.clear?'clear':'today') : (x.result || (x.clear?'clear':'none'));
+      var mk = r==='clear'?'◯':r==='miss'?'✕':r==='today'?'…':'・';
+      h+='<div class="dc-cell '+r+'"><b>'+mk+'</b><i>'+d.getDate()+'</i></div>'; }
+    return h+'</div></div>';
+  };
+  function addStripToTracker(){
+    try{ if(typeof routineViewMode==='undefined' || routineViewMode!=='tracker') return;
+      var c=document.getElementById('routineList'); if(!c || c.querySelector('.dc-strip')) return;
+      c.insertAdjacentHTML('afterbegin', window.dayClearStripHTML()); }catch(e){}
+  }
+  function wrap(name, after){
+    var f=window[name]; if(typeof f!=='function'||f['_dc_'+after.name]) return;
+    var w=function(){ var r=f.apply(this, arguments); try{ after(); }catch(e){} return r; }; w['_dc_'+after.name]=true; Object.keys(f).forEach(function(k){ w[k]=f[k]; }); window[name]=w;
+  }
+  function tick(){ try{ snapshot(); }catch(e){} }
+  function boot(){
+    try{ judgePast(); }catch(e){}
+    tick();
+    wrap('renderTimeline', function dcTick(){ clearTimeout(window._dcSnapT); window._dcSnapT=setTimeout(tick, 300); });
+    wrap('renderRoutineScreen', addStripToTracker);
+    setInterval(function(){ if(document.visibilityState!=='hidden'){ try{ judgePast(); }catch(e){} tick(); } }, 60000);
+    setTimeout(showReview, 1500);
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePast(); }catch(e){} tick(); setTimeout(showReview, 800); } });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 1200); }); else setTimeout(boot, 1200);
+  window.dayClearSnapshot=snapshot; window.dayClearJudge=judgePast;
+  var css=''
+  +'#dcToast{position:fixed;left:50%;top:35%;transform:translate(-50%,-50%) scale(.9);background:linear-gradient(135deg,#8b7cf6,#f29a5b);color:#fff;border-radius:20px;padding:18px 22px;text-align:center;z-index:9850;opacity:0;pointer-events:none;transition:all .3s;box-shadow:0 10px 30px rgba(106,90,224,.35);}'
+  +'#dcToast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}'
+  +'#dcToast .dc-big{font-size:20px;font-weight:900;}#dcToast .dc-sub{font-size:13px;font-weight:700;margin-top:6px;opacity:.95;}'
+  +'#dcReview{position:fixed;inset:0;z-index:calc(var(--z-nav,9700) + 47);background:rgba(20,18,30,.5);display:none;align-items:flex-end;justify-content:center;font-family:inherit;}'
+  +'#dcReview .dc-card{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px);box-sizing:border-box;max-height:86vh;overflow-y:auto;}'
+  +'#dcReview .dc-head{display:flex;align-items:center;margin-bottom:8px;}#dcReview .dc-title{font-size:16px;font-weight:800;color:#2a2730;}'
+  +'#dcReview .dc-x{margin-left:auto;border:none;background:#f4f1f1;width:32px;height:32px;border-radius:50%;font-size:18px;color:#716b78;}'
+  +'#dcReview .dc-sum{font-size:13px;color:#d2445c;font-weight:700;background:#ffecef;border-radius:12px;padding:10px 12px;line-height:1.6;}'
+  +'#dcReview .dc-note{font-size:12px;color:#9a94a0;font-weight:700;margin:12px 2px 6px;}'
+  +'#dcReview .dc-row{border:1.5px solid #eee9ec;border-radius:12px;padding:10px;margin-bottom:8px;}#dcReview .dc-row.dc-done{opacity:.55;}'
+  +'#dcReview .dc-name{font-size:14px;font-weight:700;color:#2a2730;margin-bottom:8px;}#dcReview .dc-name span{font-size:11px;color:#9a94a0;font-weight:600;margin-left:6px;}'
+  +'#dcReview .dc-acts{display:flex;gap:6px;flex-wrap:wrap;}#dcReview .dc-acts button{border:none;background:#f4f1ff;color:#6a5ae0;font-family:inherit;font-size:12.5px;font-weight:800;border-radius:10px;padding:7px 11px;}'
+  +'#dcReview .dc-acts .dc-drop{background:#f4f1f1;color:#716b78;}#dcReview .dc-lbl{font-size:12.5px;font-weight:800;color:#3e8c76;}'
+  +'#dcReview .dc-ok{width:100%;margin-top:8px;border:none;border-radius:12px;background:#8b7cf6;color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:12px;}'
+  +'.dc-strip{grid-column:1/-1;width:100%;box-sizing:border-box;background:#fff;border-radius:14px;padding:10px 12px;margin:4px 0 12px;box-shadow:0 1px 3px rgba(40,30,90,.06);}'
+  +'.dc-strip-h{font-size:12px;font-weight:800;color:#716b78;margin-bottom:6px;}.dc-strip-row{display:flex;justify-content:space-between;}'
+  +'.dc-cell{display:flex;flex-direction:column;align-items:center;gap:2px;width:20px;}.dc-cell b{font-size:13px;line-height:16px;}.dc-cell i{font-style:normal;font-size:9.5px;color:#a39dab;}'
+  +'.dc-cell.clear b{color:#3e8c76;}.dc-cell.miss b{color:#d2445c;}.dc-cell.none b,.dc-cell.today b{color:#c8c2cc;}';
+  try{ var st=document.createElement('style'); st.id='dayclear-v1'; st.textContent=css; document.head.appendChild(st); }catch(e){}
 })();
 </script>
 </body>
