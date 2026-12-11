@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1085</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1086</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1085</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1086</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31000,8 +31000,61 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var KEY='focusTask';
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function get(){ try{ var o=JSON.parse(localStorage.getItem(KEY)||'null'); return (o&&o.id)?o:null; }catch(e){ return null; } }
-  function set(id){ try{ if(id) localStorage.setItem(KEY, JSON.stringify({ id:id, at:new Date().toISOString() })); else localStorage.removeItem(KEY); }catch(e){} refresh(); }
+  // 2026-12-11 タイムアタック：「今これ」に選んだ時刻から、見込み時間（無ければ予定の長さ・それも無ければ30分）で残り時間を数える。
+  //  終わったら「見込み → 実際（差）」を記録（localStorage 'timeAttackLog'）し、手入力の実績が空なら実績にも入れる（見込みと実績のグラフに出る）
+  function estMin(t){
+    try{
+      var h=parseFloat(t['(C)見込み/h'])||0; if(h>0) return Math.round(h*60);
+      var j=t['(A)実行日']||{}; var a=new Date(j.start), b=new Date(j.end);
+      if(String(j.start||'').length>10 && String(j.end||'').length>10 && b>a) return Math.round((b-a)/60000);
+    }catch(e){}
+    return 30;
+  }
+  function set(id){
+    try{
+      if(id){
+        var old=get(); var t=findTask(id);
+        var keep = old && old.id===id;   // 同じタスクを選び直したときは続きから
+        localStorage.setItem(KEY, JSON.stringify({ id:id, at: keep ? old.at : new Date().toISOString(), est: keep && old.est ? old.est : estMin(t||{}) }));
+      } else localStorage.removeItem(KEY);
+    }catch(e){}
+    refresh(); syncTaNotif();
+  }
   function findTask(id){ try{ return (window.tasks||tasks||[]).find(function(t){ return t && t.id===id; }); }catch(e){ return null; } }
+  function taLeft(f){ try{ return (new Date(f.at).getTime() + (f.est||30)*60000 - Date.now())/60000; }catch(e){ return null; } }
+  function taText(f){ var l=taLeft(f); if(l==null) return null; return l>=0 ? { txt:'⏱ 残り'+fmtLeft(Math.ceil(l)), lv: l<=5?3:l<=15?2:1 } : { txt:'⏱ '+fmtLeft(Math.ceil(-l))+'オーバー', lv:4 }; }
+  function taLog(){ try{ var a=JSON.parse(localStorage.getItem('timeAttackLog')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function taRecord(t, f){
+    try{
+      var act=Math.max(1, Math.round((Date.now()-new Date(f.at).getTime())/60000)); var est=f.est||30;
+      if(act>12*60) return null;   // 半日以上は選びっぱなしだったとみなして記録しない
+      var log=taLog(); log.push({ id:t.id, name:t.name, kind:t['(B)種類']||'', est:est, act:act, d:tdyKey() }); if(log.length>300) log=log.slice(-300);
+      localStorage.setItem('timeAttackLog', JSON.stringify(log));
+      if(!(parseFloat(t['(C)手入力実績時間_out'])>0)){ t['(C)手入力実績時間_out']=Math.round(act/60*100)/100; t._localLastEdited=new Date().toISOString(); try{ if(typeof persistTasks==='function') persistTasks(); }catch(e){} }
+      // 同じ種類のこれまで（最近10回）で、見込みの何倍かかっているか
+      var same=log.filter(function(x){ return x.kind===(t['(B)種類']||''); }).slice(-10), se=0, sa=0; same.forEach(function(x){ se+=x.est; sa+=x.act; });
+      var diff=act-est;
+      var msg='見込み'+fmtLeft(est)+' → 実際'+fmtLeft(act)+'（'+(diff===0?'ぴったり！':(diff>0?'+':'−')+fmtLeft(Math.abs(diff)))+'）';
+      if(same.length>=3 && se>0){ var r=sa/se; msg+='　'+(t['(B)種類']||'このタスク')+'はふだん見込みの'+(Math.round(r*10)/10)+'倍'; }
+      return msg;
+    }catch(e){ return null; }
+  }
+  window.timeAttackLog=taLog;
+  // 通知：タイムアタックの「あと5分」と「時間です」だけ（今これのタスクにだけ）
+  function syncTaNotif(){
+    try{
+      if(typeof _postJobsIfChanged!=='function') return;
+      var f=get(), t=f?findTask(f.id):null, jobs=[];
+      if(f && t && !t['(A)done'] && !isOff()){
+        var end=new Date(f.at).getTime()+(f.est||30)*60000, now=Date.now();
+        var url=(typeof _notifUrl==='function')?_notifUrl('#task='+t.id):'';
+        if((f.est||30)>=10 && end-5*60000>now) jobs.push({ id:'ta5', when:end-5*60000, tag:'ta5_'+t.id+'_'+f.at, url:url, title:'⏱タイムアタック｜あと5分', body:'【'+t.name+'】' });
+        if(end>now) jobs.push({ id:'ta0', when:end, tag:'ta0_'+t.id+'_'+f.at, url:url, title:'⏰タイムアタック｜時間です', body:'【'+t.name+'】見込み'+fmtLeft(f.est||30)+'が終わりました' });
+      }
+      _postJobsIfChanged('-ta', jobs);
+    }catch(e){}
+  }
+  window.focusSyncNotif=syncTaNotif;
   // 「今日はオフ」：その日だけ帯も強調も出さない。日付が変われば自動で元に戻る（localStorage 'focusOff' = 'YYYY-MM-DD'）
   function tdyKey(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function isOff(){ try{ return localStorage.getItem('focusOff')===tdyKey(); }catch(e){ return false; } }
@@ -31011,8 +31064,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var t=findTask(f.id);
     if(!t || t['(A)done']){
       try{ localStorage.removeItem(KEY); }catch(e){}
+      var res = (t && t['(A)done']) ? taRecord(t, f) : null;   // タイムアタックの結果（見込みと実際の差）を記録
+      setTimeout(syncTaNotif, 0);
       // 終わったら、すぐ次の「今これ」を聞く（削除のときは聞かない・オフの日は聞かない）
-      if(t && t['(A)done'] && !isOff() && document.visibilityState!=='hidden'){ clearTimeout(window._focusAskT); window._focusAskT=setTimeout(function(){ try{ window.focusPick(true); }catch(e){} }, 900); }
+      if(t && t['(A)done'] && !isOff() && document.visibilityState!=='hidden'){ clearTimeout(window._focusAskT); window._focusAskT=setTimeout(function(){ try{ window.focusPick(true, res); }catch(e){} }, 900); }
       return null;
     }
     return t;
@@ -31024,7 +31079,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(isOff()){ bar.className='focus-bar off'; bar.innerHTML=''; return; }
     if(t){
       bar.className='focus-bar has';
-      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=countdown(t); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.sh)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
+      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=taText(get()||{}); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.txt)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
         +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>';
     } else {
       bar.className='focus-bar';
@@ -31070,6 +31125,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       document.querySelectorAll('#timeline .tl-task-card[data-task-id]').forEach(function(card){
         var old=card.querySelector('.cd-chip');
         var t=findTask(card.getAttribute('data-task-id')); var c=countdown(t);
+        // 2026-12-11 「タイムアタックの残り時間だけ」：今これのカードはタイムアタックの残り、ほかは締め切りのタスクだけ
+        var ff=(!isOff())?get():null;
+        if(ff && t && ff.id===t.id && !t['(A)done']){ var tc=taText(ff); c = tc ? { txt:tc.txt, sh:tc.txt, lv:tc.lv } : null; }
+        else if(c && !c.dl) c=null;
         if(!c){ if(old) old.remove(); return; }
         // 1行に縮めたカードは行の最後に短い形で、ふつうのカードは時刻の行に（時刻の行は省略「…」しないように）
         var row=card.querySelector('.tl-row1');
@@ -31082,7 +31141,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }catch(e){}
   }
   function refresh(){ renderBar(); decorate(); decorateCountdown(); }
-  setInterval(function(){ try{ if(document.visibilityState!=='hidden'){ decorateCountdown(); var t=cur(); if(t && countdown(t)) renderBar(); } }catch(e){} }, 30000);
+  setInterval(function(){ try{ if(document.visibilityState!=='hidden'){ decorateCountdown(); if(cur()) renderBar(); } }catch(e){} }, 30000);
   window.focusRefresh=refresh;
   // 候補：今日の時刻つき・終日（未完了・繰り返しでない）→ 期限切れ・あとでやる
   function candidates(){
@@ -31099,7 +31158,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     later.forEach(function(t){ if(!t||seen[t.id]||t._type==='repeat'||t._type==='repeat_ended') return; seen[t.id]=1; out.push({ t:t, sec:'あとで' }); });
     return out;
   }
-  window.focusPick=function(next){
+  window.focusPick=function(next, result){
     var c=cur(), cs=candidates();
     var items=[];
     if(c) items.push({ label:'🎯 外す（今これ を決めない）', value:'__clear__' });
@@ -31107,9 +31166,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     cs.forEach(function(x){ var tm=hm(x.t); items.push({ label:(x.sec==='今日'?(tm?tm+'  ':'今日  '):'あとで  ')+x.t.name, value:x.t.id, on:!!(c&&c.id===x.t.id) }); });
     if(!cs.length){ items.push({ label:'今日のタスク・あとでやるがありません', value:'', disabled:true }); }
     if(typeof window.uiPickList!=='function') return;
-    if(next && !cs.length) return;   // 次が無ければ聞かない
-    window.uiPickList({ title: next ? '🎉 おつかれさま！次の「今これ」は？' : '🎯 今やる1つ', items:items, onPick:function(v){ if(v==='__clear__') set(null); else if(v==='__off__') window.focusSetOff(true); else if(v) set(v); } });
+    if(next && !cs.length){ if(result){ try{ showResult(result); }catch(e){} } return; }   // 次が無ければ結果だけ見せる
+    window.uiPickList({ title: next ? ('🎉 おつかれさま！'+(result?'\n'+result:'')+'\n次の「今これ」は？') : '🎯 今やる1つ', items:items, onPick:function(v){ if(v==='__clear__') set(null); else if(v==='__off__') window.focusSetOff(true); else if(v) set(v); } });
   };
+  function showResult(msg){
+    var el=document.getElementById('taResult'); if(!el){ el=document.createElement('div'); el.id='taResult'; document.body.appendChild(el); }
+    el.textContent='⏱ '+msg; el.className='show'; clearTimeout(window._taResT); window._taResT=setTimeout(function(){ el.className=''; }, 5000);
+  }
   window.focusDone=function(btn){
     var t=cur(); if(!t) return;
     try{ if(typeof spawnSparkles==='function') spawnSparkles(btn); }catch(e){}
@@ -31132,6 +31195,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var css=''
   +'.focus-bar{margin:6px 16px 0;}'
   +'.focus-bar.off{display:none;}'
+  +'#taResult{position:fixed;left:50%;bottom:calc(var(--navh,60px) + 90px);transform:translateX(-50%) translateY(20px);background:#2a2730;color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:14px;max-width:88vw;opacity:0;pointer-events:none;transition:all .25s;z-index:9800;line-height:1.5;}'
+  +'#taResult.show{opacity:1;transform:translateX(-50%) translateY(0);}'
+  +'#listPopTitle{white-space:pre-line;}'
   +'.focus-bar:not(.has):not(.off){display:flex;gap:6px;}'
   +'.focus-bar .fb-off{flex-shrink:0;border:none;background:transparent;color:#a39dab;font-family:inherit;font-size:11.5px;font-weight:600;padding:0 4px;cursor:pointer;}'
   +'.focus-bar .fb-empty{flex:1;width:100%;border:1.5px dashed #f2b98a;background:#fffaf5;color:#c46a2e;font-family:inherit;font-size:13px;font-weight:700;border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;}'
