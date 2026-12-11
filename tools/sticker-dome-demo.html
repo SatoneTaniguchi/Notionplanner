@@ -187,7 +187,7 @@ function make(src){var img=new Image();img.onload=function(){
   var BB=blur(B,W,H,1);
   for(i=0;i<n;i++){var bv=(BB[i]-.35)/.3;bv=bv<0?0:bv>1?1:bv*bv*(3-2*bv);var a0=Math.max(d[i*4+3]/255,.02);
     for(var ch=0;ch<3;ch++)dd[i*4+ch]=Math.min(255,d[i*4+ch]/a0);
-    dd[i*4+3]=Math.round(bv*M[i]*255);}
+    dd[i*4+3]=Math.round(bv*M[i]*Math.min(1,A[i]*6)*255);}   // 元の絵で透明な穴（輪と星のすき間など）は黒く塗らず、透明な樹脂のまま
   // 写真のシールの白っぽいフチ（色の部分の外側の細い帯）は、少し内側の本当の色に置きかえる。暗い線（輪郭線）はそのまま。
   //  あわせて「縁の色」（どこでも、いちばん近い内側の本当の色）を作る＝透明なフチをシールの色で染める
   var EC=new Uint8Array(n*4);(function(){var DI=new Float32Array(n),j,k,r;for(j=0;j<n;j++)DI[j]=B[j]>0?1e9:0;
@@ -256,11 +256,19 @@ function make(src){var img=new Image();img.onload=function(){
   var CORE=new Uint8Array(n);for(i=0;i<n;i++)CORE[i]=LN[i]>0?1:0;
   (function(){var out=new Uint8Array(n),st=[],j,xx,yy;for(xx=0;xx<W;xx++)st.push(xx,(H-1)*W+xx);for(yy=0;yy<H;yy++)st.push(yy*W,yy*W+W-1);
     while(st.length){j=st.pop();if(out[j]||CORE[j])continue;out[j]=1;xx=j%W;yy=(j-xx)/W;if(xx>0)st.push(j-1);if(xx<W-1)st.push(j+1);if(yy>0)st.push(j-W);if(yy<H-1)st.push(j+W);}
-    var lab=new Uint8Array(n),hmax=Math.max(4,S*S*0.0025);
+    var lab=new Uint8Array(n),hmax=Math.max(4,S*S*(window.HMX||0.02));
     for(j=0;j<n;j++){if(out[j]||CORE[j]||lab[j])continue;var q=[j],pix=[];lab[j]=1;var ok=true;
       while(q.length){var k=q.pop();pix.push(k);if(pix.length>hmax){ok=false;}var kx=k%W,ky=(k-kx)/W;
         [k-1,k+1,k-W,k+W].forEach(function(p,ii){if(ii==0&&kx==0||ii==1&&kx==W-1||ii==2&&ky==0||ii==3&&ky==H-1)return;if(!out[p]&&!CORE[p]&&!lab[p]){lab[p]=1;q.push(p);}});}
       if(ok)for(var t=0;t<pix.length;t++)CORE[pix[t]]=2;}})();   // 2＝線に囲まれた小さな穴（目の光など）。色はそのまま上へ
+  // 線（上の層）につながっている、まわりの塗りとはっきり違う色の所（目の中の色・ひげの先など）も上の層へ。
+  //  同じ絵の一部が上と下に分かれると、傾けたときにずれて二重・欠けに見えるため（ユーザーの指摘「前に部分が拾えず後ろにある」）
+  if(!window.NOGROW)(function(){var j,VA=new Float32Array(n);for(j=0;j<n;j++)VA[j]=(!CORE[j]&&inB[j]&&dd[j*4+3]>128)?1:0;
+    var rr=Math.max(3,Math.round(S*0.04)),den=blur(VA,W,H,rr),FC=[];for(var c=0;c<3;c++){var C=new Float32Array(n);for(j=0;j<n;j++)C[j]=dd[j*4+c]*VA[j];FC.push(blur(C,W,H,rr));}
+    function far(j){if(!inB[j]||den[j]<0.05||dd[j*4+3]<160)return false;var d2=0;for(var c=0;c<3;c++){var v=dd[j*4+c]-FC[c][j]/den[j];d2+=v*v;}return Math.sqrt(d2)>(window.GRT||60);}
+    var st=[],dist=new Int16Array(n),maxD=Math.max(2,Math.round(S*0.025));for(j=0;j<n;j++)if(CORE[j]){st.push(j);dist[j]=0;}else dist[j]=-1;
+    while(st.length){var nx=[];for(var t=0;t<st.length;t++){var k=st[t],kx=k%W,ky=(k-kx)/W;if(dist[k]>=maxD)continue;
+      for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(dist[q]>=0)continue;if(far(q)){dist[q]=dist[k]+1;CORE[q]=1;nx.push(q);}else dist[q]=-2;}}st=nx;}})();
   var RG=new Uint8Array(n),dR=Math.max(1,Math.round(S*0.005));   // 下から消す範囲＝線＋にじみ
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!CORE[i])continue;for(var oy=-dR;oy<=dR;oy++)for(var ox=-dR;ox<=dR;ox++){var xx2=x+ox,yy2=y+oy;if(xx2>=0&&yy2>=0&&xx2<W&&yy2<H)RG[yy2*W+xx2]=1;}}
   var ORG=new Uint8ClampedArray(dd);   // 元の色
@@ -285,6 +293,10 @@ function make(src){var img=new Image();img.onload=function(){
   if(!window.NOPARTS)(function(){var SEP=new Uint8Array(n),j,GL=new Float32Array(n);for(j=0;j<n;j++)GL[j]=.3*ORG[j*4]+.59*ORG[j*4+1]+.11*ORG[j*4+2];
     for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){j=y*W+x;if(M[j]<0.5){SEP[j]=1;continue;}
       var e=0;for(var c=0;c<3;c++){var gx=ORG[(j+1)*4+c]-ORG[(j-1)*4+c],gy=ORG[(j+W)*4+c]-ORG[(j-W)*4+c];e=Math.max(e,Math.abs(gx)+Math.abs(gy));}if(e>110&&B[j]>0&&!RG[j])SEP[j]=1;}
+    (function(){var lab=new Int32Array(n),sz=[0],cur=0,st,k;for(var q=0;q<n;q++){if(SEP[q]||lab[q])continue;cur++;var c=0;st=[q];lab[q]=cur;while(st.length){k=st.pop();c++;var kx=k%W,ky=(k-kx)/W;
+        if(kx>0&&!SEP[k-1]&&!lab[k-1]){lab[k-1]=cur;st.push(k-1);}if(kx<W-1&&!SEP[k+1]&&!lab[k+1]){lab[k+1]=cur;st.push(k+1);}if(ky>0&&!SEP[k-W]&&!lab[k-W]){lab[k-W]=cur;st.push(k-W);}if(ky<H-1&&!SEP[k+W]&&!lab[k+W]){lab[k+W]=cur;st.push(k+W);}}sz.push(c);}
+      var small=new Uint8Array(n),mn=S*S*0.02;for(var q=0;q<n;q++)if(lab[q]&&sz[lab[q]]<mn&&M[q]>=0.5)small[q]=1;
+      var r2=3;for(y=0;y<H;y++)for(x=0;x<W;x++){var q=y*W+x;if(!SEP[q]||M[q]<0.5)continue;var hit=false;for(var oy=-r2;oy<=r2&&!hit;oy++)for(var ox=-r2;ox<=r2;ox++){var xx=x+ox,yy=y+oy;if(xx>=0&&yy>=0&&xx<W&&yy<H&&small[yy*W+xx]){hit=true;break;}}if(hit)SEP[q]=0;}})();
     var DL=new Float32Array(n);for(j=0;j<n;j++)DL[j]=SEP[j]?0:1e9;
     for(y=0;y<H;y++)for(x=0;x<W;x++){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x>0)v=Math.min(v,DL[j-1]+1);if(y>0){v=Math.min(v,DL[j-W]+1);if(x>0)v=Math.min(v,DL[j-W-1]+1.4142);if(x<W-1)v=Math.min(v,DL[j-W+1]+1.4142);}DL[j]=v;}
     for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x<W-1)v=Math.min(v,DL[j+1]+1);if(y<H-1){v=Math.min(v,DL[j+W]+1);if(x<W-1)v=Math.min(v,DL[j+W+1]+1.4142);if(x>0)v=Math.min(v,DL[j+W-1]+1.4142);}DL[j]=v;}

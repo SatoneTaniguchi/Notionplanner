@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>うるちゅるシール デモ</title>
+<style>
+html,body{margin:0;background:#fbfaf8;font-family:-apple-system,"Hiragino Sans",sans-serif;color:#2a2730;-webkit-user-select:none;user-select:none;overscroll-behavior:none;overflow-x:hidden}
+h1{font-size:16px;margin:16px 16px 2px}
+p.s{font-size:12px;color:#716b78;margin:0 16px 8px}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:56px;padding:40px 0 80px}
+.st{position:relative;touch-action:none}
+.st canvas{position:absolute;pointer-events:none;will-change:transform}
+.sh{position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform;pointer-events:none;opacity:.5}
+.tg{display:flex;gap:8px;justify-content:center;margin:4px 0 0}
+.tg button{border:1.5px solid #e6e1ea;background:#fff;border-radius:999px;padding:6px 12px;font-size:12px;color:#716b78}
+.tg button.on{background:#f4f1ff;border-color:#8b7cf6;color:#6a5ae0}
+</style></head><body>
+<h1>うるちゅるシール（立体デモ 3）</h1>
+<p class="s">押さえたまま上下左右に大きく動かしてみてください。シールを手で傾けたときのように、厚みのある立体のまま光が動きます。</p>
+<div class="tg"><button id="bOn" class="on">光あり</button><button id="bOff">光なし</button></div>
+<div class="wrap" id="wrap"></div>
+<script>
+var SRCS=__SRCS__,lightOn=1,all=[];
+var bOn=document.getElementById('bOn'),bOff=document.getElementById('bOff');
+bOn.onclick=function(){lightOn=1;bOn.className='on';bOff.className='';all.forEach(function(k){k();});};
+bOff.onclick=function(){lightOn=0;bOff.className='on';bOn.className='';all.forEach(function(k){k();});};
+function blur(a,w,h,r){var t=new Float32Array(w*h),o=new Float32Array(w*h),x,y,s;
+  for(y=0;y<h;y++){s=0;for(x=-r;x<=r;x++)s+=a[y*w+Math.min(w-1,Math.max(0,x))];
+    for(x=0;x<w;x++){t[y*w+x]=s/(2*r+1);s+=a[y*w+Math.min(w-1,x+r+1)]-a[y*w+Math.max(0,x-r)];}}
+  for(x=0;x<w;x++){s=0;for(y=-r;y<=r;y++)s+=t[Math.min(h-1,Math.max(0,y))*w+x];
+    for(y=0;y<h;y++){o[y*w+x]=s/(2*r+1);s+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}
+  return o;}
+var VS='attribute vec2 p;varying vec2 sp;void main(){sp=p;gl_Position=vec4(p,0.,1.);}';
+var FS=['precision highp float;varying vec2 sp;',
+'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;uniform vec2 T;',
+'float hAt(vec2 q){vec2 uv=vec2(q.x/AX+.5,.5-q.y/AY);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return -1.;vec4 t=texture2D(nm,uv);return t.a>.5?t.b*TH:-1.;}',
+'vec3 env(vec3 r){',
+'  r=normalize(vec3(r.xy+T*1.2,r.z));',
+'  float b=mix(.3,.95,smoothstep(-.4,.8,r.y))*mix(.7,1.,smoothstep(.1,.6,abs(r.x)));',                                     // 明るいパステルの部屋（暗い映り込みはやめる）
+'  float w1=smoothstep(.8,.97,dot(r,normalize(vec3(0.,.42,.91))));',                  // 左上の大きな窓（くっきりした縁）
+'  float w1s=smoothstep(.70,.88,dot(r,normalize(vec3(0.,.42,.91))))*.35;',             // 窓のまわりのにじみ
+'  float st=0.;',               // 右の細長い光
+'  float w3=smoothstep(.90,.96,dot(r,normalize(vec3(.2,-.7,.68))));',                  // 下からの照り返し
+'  vec3 wd=normalize(vec3(0.,.72,.69));float wc=dot(r,wd);vec3 ax=normalize(cross(wd,vec3(0.,0.,1.))),ay=cross(ax,wd);vec2 wq=vec2(dot(r,ax),dot(r,ay));float win=smoothstep(.012,0.,max(abs(wq.x)-.11,abs(wq.y)-.035))*step(0.,wc);float sp=0.;sp+=smoothstep(.992,.997,dot(r,normalize(vec3(-.32,.62,.72))));sp+=smoothstep(.992,.997,dot(r,normalize(vec3(.34,.58,.74))));sp+=smoothstep(.993,.9975,dot(r,normalize(vec3(.05,.86,.5))))*.9;sp+=smoothstep(.994,.998,dot(r,normalize(vec3(-.55,.3,.78))))*.7;sp+=smoothstep(.994,.998,dot(r,normalize(vec3(.58,.25,.78))))*.7;return vec3(b*.9,b*.89,b*.96)+vec3(win*1.6+w1*.08+w3*.35+sp*1.6);}',
+'float box(vec3 r,vec3 c,vec2 sz,float sf){c=normalize(c);float k=dot(r,c);vec3 ax=normalize(cross(c,vec3(0.,0.,1.)+vec3(.0001,0.,0.))),ay=cross(ax,c);vec2 w=vec2(dot(r,ax),dot(r,ay));vec2 dd=abs(w)-sz;float e=length(max(dd,0.))+min(max(dd.x,dd.y),0.);return smoothstep(sf,-sf,e)*step(0.,k);}',
+'vec3 studio(vec3 r){',   // 撮影スタジオのような映り込み：暗めの床・明るい天井・大きなソフトボックス2つ・細い棒の照明（くっきりしたツヤが流れる）
+'  float g=mix(.06,.42,smoothstep(-.35,.55,r.y));',
+'  float b1=box(r,vec3(-.42,.72,.55),vec2(.2,.13),.05),b2=box(r,vec3(.45,.66,.6),vec2(.16,.1),.05),b3=box(r,vec3(0.,.97,.25),vec2(.36,.025),.02);',
+'  return vec3(g*.95,g*.95,g)+vec3(1.,.99,.97)*(b1*7.+b2*5.+b3*9.);}',
+'vec3 room(vec3 r){',   // 現実の部屋（上から照明）：明るい天井（HDR）・天井の照明・見ている人の頭（暗い）・暗めの床。光は部屋に固定、シールが傾くと映り込みが流れる
+'  float ce=mix(.03,.32,smoothstep(-.1,.5,r.y));',
+'  float wn=box(r,vec3(-.22,.62,.75),vec2(.3,.2),.17)*9.+box(r,vec3(.36,.5,.79),vec2(.08,.06),.07)*7.;',   // 窓（やわらかい四角）：部分ごとの白い光のかたまりになる
+'  vec3 Ld=normalize(vec3(0.,.55,.84));float lc=dot(r,Ld);',
+'  float lamp=smoothstep(.9965,.9985,lc)*20.+smoothstep(.985,.997,lc)*.6;',
+'  float head=1.-.6*smoothstep(.975,.99,dot(r,normalize(vec3(0.,-.12,1.))))*(1.-smoothstep(.9965,.9985,lc));',
+'  return vec3(.97,.97,1.)*ce*head+vec3(1.,.99,.97)*(lamp*.6+wn);}',
+'void main(){',
+'  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
+'  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
+'  if(d.z>-.05)discard;',
+'  float t0=(TH-o.z)/d.z,t1=(0.-o.z)/d.z;',
+'  float dt=(t1-t0)/64.,t=t0,hit=-1.;vec3 p;',
+'  for(int i=0;i<64;i++){p=o+d*t;float h=hAt(p.xy);if(h>=0.&&p.z<=h){hit=t;break;}t+=dt;}',
+'  if(hit<0.)discard;',
+'  float ta=hit-dt,tb=hit;for(int j=0;j<6;j++){float tm=(ta+tb)*.5;vec3 pm=o+d*tm;float hm=hAt(pm.xy);if(hm>=0.&&pm.z<=hm)tb=tm;else ta=tm;}',
+'  p=o+d*tb;vec2 uv=vec2(p.x/AX+.5,.5-p.y/AY);vec4 q=texture2D(nm,uv);',
+'  vec2 nxy=q.rg*2.-1.;vec3 n=vec3(nxy,sqrt(max(0.,1.-dot(nxy,nxy))));',
+'  float edge=smoothstep(.3,.7,q.a);',                                        // 輪郭をなめらかに
+// 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
+'  vec3 rr=refract(d,n,.9);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
+// 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
+'  vec2 ap=p.xy+d.xy*(-p.z/min(d.z,-.12))*.42;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec4 c=texture2D(im,clamp(auv,0.,1.));',
+// 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
+'  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
+'  vec4 c1=texture2D(im,clamp(uv+inw*.05,0.,1.)),c2=texture2D(im,clamp(uv+inw*.09,0.,1.)),c3=texture2D(im,clamp(uv+inw*.13,0.,1.)),c4=texture2D(im,clamp(uv+inw*.2,0.,1.));vec4 cI=(c1+c2+c3)/3.;if(ws>0.){vec2 ruv=vec2(apR.x/AX+.5,.5-apR.y/AY);vec4 cR=texture2D(im,clamp(ruv,0.,1.));c=c;}',
+// 縁（ボンドロの縁取り）：シールの色を濃く・あざやかにした細い帯＋オーロラのような虹色。色の少ないシールはオーロラだけ
+'  vec3 ic=texture2D(ec,uv).rgb;float icL=dot(ic,vec3(.3,.59,.11));float icS=max(ic.r,max(ic.g,ic.b))-min(ic.r,min(ic.g,ic.b));',
+'  vec3 vivid=clamp(mix(vec3(icL),ic,1.9)*.82,0.,1.);',
+'  vec3 nW=R*n;float hu=fract(dot(nW.xy,vec2(.55,.35))*1.3+(uv.x*.6-uv.y*.45)+dot(rd.xy,vec2(.8,.5)));vec3 aur=mix(vec3(1.),.5+.5*cos(6.2832*(hu+vec3(.0,.33,.67))),.55);aur=mix(aur,vec3(.72,.78,1.),.25);',
+'  float colw=smoothstep(.04,.14,icS);vec3 rimC=mix(vec3(.93,.94,.97),vivid,colw);aur=vec3(1.);',
+'  float foot=smoothstep(.1,.17,q.b)*smoothstep(.55,.3,q.b);float ledge=smoothstep(.17,.12,q.b)*smoothstep(.3,.55,q.a);float wall=smoothstep(.25,.7,1.-n.z)*(1.-foot);',
+'  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
+'  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
+'  float sl0=1.-n.z;float aL=dot(art,vec3(.3,.59,.11));art=clamp(mix(vec3(aL),art,1.18),0.,1.);vec3 deep=pow(art,vec3(1.9));art=mix(art,deep,smoothstep(.15,.75,sl0)*.7);'+
+'  vec4 lc=texture2D(ln,uv);art=mix(art,lc.rgb/max(lc.a,.001),lc.a);ab=max(ab,lc.a);'+
+'  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
+'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.15);ab=max(ab,cz*.1);float fz=foot*cz;body=mix(body,rimC,fz*.85);ab=max(ab,fz*mix(.25,.45,colw));ab=mix(ab,min(ab,.1),ledge);body=mix(body,body*aur*.97,wall*.08);'+
+'  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
+'  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
+'  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
+'  vec3 E=room(rf);float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
+'  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
+'  vec3 H=normalize(normalize(vec3(0.,.4,.92))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*2.4+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
+'  float kf=mix(.05,1.,smoothstep(.08,.4,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
+'  vec2 gg=uv*vec2(AX,AY)*38.;vec2 ce=floor(gg),fc=fract(gg)-.5;',
+'  float h1=fract(sin(dot(ce,vec2(127.1,311.7)))*43758.55),h2=fract(sin(dot(ce,vec2(269.5,183.3)))*43758.55),h3=fract(sin(dot(ce,vec2(419.2,371.9)))*43758.55);',
+'  vec2 jo=vec2(h2,h1)-.5;vec3 mn=normalize(n+vec3((h1-.5)*1.1,(h2-.5)*1.1,0.));vec3 MN=normalize(R*mn);',
+'  float dm=smoothstep(.24,.06,length(fc-jo*.45))*step(.38,h3);',
+'  float sp1=smoothstep(.93,.985,dot(reflect(rd,MN),normalize(vec3(0.,.42,.91))))+smoothstep(.95,.99,dot(reflect(rd,MN),normalize(vec3(-.18,.3,.94))))*.8;',
+'  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a)+pow(clamp(1.-n.z,0.,1.),2.5)*.18;',
+'  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.1;',
+'  vec3 Lo=normalize(vec3(0.,.55,.84)*R);vec2 ld=normalize(vec2(0.,.35)+(Lo.xy-vec2(0.,.4))*3.+vec2(.0001,0.));',
+'  float rimS=smoothstep(.08,.6,sl)*smoothstep(.12,.4,q.b);float fa=dot(n.xy/max(length(n.xy),.001),ld);',
+// ボンドロ自体の光と影（ちゅるん）：照明の反対側の縁の内側は、樹脂を通って集まった光で明るく光る。照明側の縁の内側は厚みでかげる。真ん中は澄んだまま
+'  float glow=rimS*smoothstep(.0,.8,-fa);body=mix(body,min(vec3(1.),body*1.25+body*body*.6+vec3(.08)),glow*.75);ab=max(ab,glow*.55);',
+'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));body=mix(body,pow(body,vec3(1.35)),shd*.3*on);',
+'  float core=smoothstep(.3,.95,q.b)*(1.-sl);body*=mix(1.,.9,core*.5);',
+// ドーム全体の中の光と影：照明側はうす暗く、反対側へいくほど明るく澄む（傾けると向きが動く）
+'  vec2 pc=vec2(p.x/AX,p.y/AY)*2.;float gv=clamp(dot(pc,ld),-1.,1.);float ins=smoothstep(.05,.3,q.b);',
+'  body=mix(body,pow(body,vec3(1.3))*.96,ins*smoothstep(.0,.9,gv)*.45*on);body=mix(body,min(vec3(1.),body*1.15+vec3(.05)),ins*smoothstep(.0,.9,-gv)*.5*on);',
+'  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(0.,.8,.6))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
+'  float sheen=.4*pow(smoothstep(.55,1.,dot(N,normalize(vec3(0.,.38,.93)))),2.)*smoothstep(.1,.4,q.b)*.32;',
+'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,pow(body,vec3(1.5)),dl2*.35);',
+'  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(0.,1.))),0.,1.));',
+'  vec2 dT=T-vec2(0.,.139);vec2 hc=clamp(vec2(.5,.36)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.03)*.08;',
+'  vec2 hc2=clamp(vec2(.5,.8)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=0.;',
+'  float swm=smoothstep(.3,.6,q.a);',
+
+'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);body=mix(body,pow(body,vec3(1.4)),dn*.3*on);',
+'  Fk=Fc;vec3 refl=(E*Fc+rimW*.3)*on;',
+
+'  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
+'  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
+'  float A=clamp(ba+min(1.,dot(refl,vec3(.333)))*edge*(1.-ba),0.,1.);',
+'  pm=min(pm/(1.+max(pm-1.,0.)*.6),vec3(A));vec3 col=pm;float al=A;',
+'  if(!(col.r==col.r&&col.g==col.g&&col.b==col.b)||!(al==al)){col=body*ba;al=ba;}gl_FragColor=vec4(clamp(col,0.,1.),al);}'].join('\n');
+function make(src){var img=new Image();img.onload=function(){
+  var W0=img.naturalWidth,H0=img.naturalHeight,sc=Math.min(1,460/Math.max(W0,H0));W0=Math.round(W0*sc);H0=Math.round(H0*sc);
+  var PD=Math.round(Math.max(W0,H0)*0.11),W=W0+PD*2,H=H0+PD*2;   // まわりに余白（縁のフチを足す場所）
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;var g2=cv.getContext('2d');g2.drawImage(img,PD,PD,W0,H0);
+  var d=g2.getImageData(0,0,W,H).data,n=W*H,A=new Float32Array(n),i,x,y;
+  for(i=0;i<n;i++)A[i]=d[i*4+3]/255;
+  var S=Math.max(W,H);
+  // 色の部分の形（写真のフチのムラは使わない）：ならしてから二値に
+  // キャラクターの形＝写真の透明なフチ（白っぽい膜）を除いた色の部分。膜の色を半透明の所から取り、それと色がはっきり違う所だけ（白いキャラは輪郭線の内側を埋めて拾う）
+  var rB=Math.max(1,Math.round(S*0.008)),B=new Float32Array(n);
+  (function(){var fr=[],fg=[],fb=[],j;for(j=0;j<n;j++)if(A[j]>0.15&&A[j]<0.85){fr.push(d[j*4]);fg.push(d[j*4+1]);fb.push(d[j*4+2]);}
+    var all0=0;for(j=0;j<n;j++)if(A[j]>0.3)all0++;
+    for(j=0;j<n;j++)B[j]=A[j]>0.3?1:0;
+    if(fr.length<S*0.5)return;function med(v){v.sort(function(p,q){return p-q;});return v[v.length>>1];}
+    var Fr=med(fr),Fg=med(fg),Fb=med(fb);if(Fr+Fg+Fb<540)return;   // 膜が白っぽくないシールは今まで通り
+    var C=new Float32Array(n);for(j=0;j<n;j++){var dr=d[j*4]-Fr,dg=d[j*4+1]-Fg,db=d[j*4+2]-Fb;C[j]=(A[j]>0.9&&Math.sqrt(dr*dr+dg*dg+db*db)>24)?1:0;}
+    var rc=Math.max(1,Math.round(S*0.006));C=blur(C,W,H,rc);for(j=0;j<n;j++)C[j]=C[j]>0.35?1:0;   // 輪郭線のすき間をつなぐ
+    var out=new Uint8Array(n),st=[],xx,yy;for(xx=0;xx<W;xx++)st.push(xx,(H-1)*W+xx);for(yy=0;yy<H;yy++)st.push(yy*W,yy*W+W-1);
+    while(st.length){j=st.pop();if(out[j]||C[j]>0)continue;out[j]=1;xx=j%W;yy=(j-xx)/W;if(xx>0)st.push(j-1);if(xx<W-1)st.push(j+1);if(yy>0)st.push(j-W);if(yy<H-1)st.push(j+W);}
+    var cnt=0;for(j=0;j<n;j++){if(!out[j])cnt++;}
+    if(cnt<all0*0.45)return;   // 取れすぎ・取れなさすぎは今まで通り
+    var A0=new Float32Array(n);for(j=0;j<n;j++)A0[j]=A[j]>0.3?1:0;var re=Math.max(2,Math.round(S*0.022)),Ae=blur(blur(A0,W,H,re),W,H,re);   // 膜の幅より内側は、白っぽくてもシールの一部（ツヤ・白い部分）
+    for(j=0;j<n;j++)B[j]=(!out[j]||Ae[j]>0.985)?1:0;
+    var rk=Math.max(2,Math.round(S*0.018)),Bk=blur(blur(B,W,H,rk),W,H,rk);for(j=0;j<n;j++)Bk[j]=Bk[j]>0.2?1:0;   // ギザギザ（髪のふちのすき間など）を閉じて、なめらかに戻す
+    Bk=blur(blur(Bk,W,H,rk),W,H,rk);for(j=0;j<n;j++)B[j]=(Bk[j]>0.8||B[j]>0)?1:0;
+    var rs2=Math.max(1,Math.round(S*0.013)),Bs=blur(blur(B,W,H,rs2),W,H,rs2);for(j=0;j<n;j++)B[j]=Bs[j]>0.5?1:0;})();B=blur(blur(B,W,H,rB),W,H,rB);for(i=0;i<n;i++)B[i]=B[i]>0.5?1:0;var rO=Math.max(2,Math.round(S*0.014));B=blur(B,W,H,rO);for(i=0;i<n;i++)B[i]=B[i]>0.8?1:0;B=blur(B,W,H,rO);for(i=0;i<n;i++)B[i]=B[i]>0.2?1:0;  // 細いつながりを切る
+  (function(){var out=new Uint8Array(n),st=[],j;for(x=0;x<W;x++){st.push(x,(H-1)*W+x);}for(y=0;y<H;y++){st.push(y*W,y*W+W-1);}
+    while(st.length){j=st.pop();if(out[j]||B[j]>0)continue;out[j]=1;var xx=j%W,yy=(j-xx)/W;if(xx>0)st.push(j-1);if(xx<W-1)st.push(j+1);if(yy>0)st.push(j-W);if(yy<H-1)st.push(j+W);}
+    for(j=0;j<n;j++)if(!out[j])B[j]=1;
+    // 離れた小さなかけら（台紙のゴミなど）は形に入れない：一番大きい塊の3%未満は捨てる
+    var lab=new Int32Array(n),sz=[0],cur=0;for(j=0;j<n;j++){if(!B[j]||lab[j])continue;cur++;var c2=0;st=[j];lab[j]=cur;while(st.length){var k2=st.pop();c2++;var kx=k2%W,ky=(k2-kx)/W;
+      if(kx>0&&B[k2-1]&&!lab[k2-1]){lab[k2-1]=cur;st.push(k2-1);}if(kx<W-1&&B[k2+1]&&!lab[k2+1]){lab[k2+1]=cur;st.push(k2+1);}if(ky>0&&B[k2-W]&&!lab[k2-W]){lab[k2-W]=cur;st.push(k2-W);}if(ky<H-1&&B[k2+W]&&!lab[k2+W]){lab[k2+W]=cur;st.push(k2+W);}}sz.push(c2);}
+    var mx=Math.max.apply(null,sz);for(j=0;j<n;j++)if(B[j]&&sz[lab[j]]<mx*0.03)B[j]=0;})();
+  // 写真のシールの白っぽいフチ（ざらざら）は色の部分から外し、きれいな透明のフチに置きかえる：色の部分を少し内側へ削る
+  (function(){var rE=Math.max(1,Math.round(S*0.002)),Be=blur(blur(B,W,H,rE),W,H,rE);for(var j=0;j<n;j++)B[j]=Be[j]>0.93?1:0;})();
+  // 輪郭＝色の部分から一定の幅の透明なフチ。ズバッとなめらかに切る（1画素だけのなめらかな境目）
+  var DO=new Float32Array(n),BIG0=1e9;for(i=0;i<n;i++)DO[i]=B[i]>0?0:BIG0;
+  for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x>0)v=Math.min(v,DO[i-1]+1);if(y>0){v=Math.min(v,DO[i-W]+1);if(x>0)v=Math.min(v,DO[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DO[i-W+1]+1.4142);}DO[i]=v;}
+  for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x<W-1)v=Math.min(v,DO[i+1]+1);if(y<H-1){v=Math.min(v,DO[i+W]+1);if(x<W-1)v=Math.min(v,DO[i+W+1]+1.4142);if(x>0)v=Math.min(v,DO[i+W-1]+1.4142);}DO[i]=v;}
+  var RIM=S*0.022,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
+  M=blur(blur(M,W,H,Math.max(1,Math.round(S*.006))),W,H,1);for(i=0;i<n;i++){var v=(M[i]-.5)*3+.5;M[i]=v<0?0:v>1?1:v;}
+  // 高さ：シール全体（透明なフチも含む）を、端っこまでぷっくり。縁は丸く立ち上がり（細く平らな所を作らない）、全体はまくら形
+  var DT=new Float32Array(n),BIG=1e9,q1=1,q2=1.4142;
+  for(i=0;i<n;i++)DT[i]=M[i]>0.5?BIG:0;
+  for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DT[i])continue;var v=DT[i];
+    if(x>0)v=Math.min(v,DT[i-1]+q1);if(y>0){v=Math.min(v,DT[i-W]+q1);if(x>0)v=Math.min(v,DT[i-W-1]+q2);if(x<W-1)v=Math.min(v,DT[i-W+1]+q2);}
+    if(x==0||y==0||x==W-1||y==H-1)v=Math.min(v,1);DT[i]=v;}
+  for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DT[i])continue;var v=DT[i];
+    if(x<W-1)v=Math.min(v,DT[i+1]+q1);if(y<H-1){v=Math.min(v,DT[i+W]+q1);if(x<W-1)v=Math.min(v,DT[i+W+1]+q2);if(x>0)v=Math.min(v,DT[i+W-1]+q2);}DT[i]=v;}
+  var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];
+  var EW=RIM*0.95,h=new Float32Array(n);
+  // 横から見た形（本物のボンドロ）：透明な平らな台（薄い板・ふちは丸く落ちる）の上に、キャラクターの形のぷっくりしたドームがのる
+  var LH=0.08,LIP=Math.max(2,RIM*0.45),DW=S*0.10,din0=Math.max(1,dmax-RIM);
+  for(i=0;i<n;i++){if(M[i]<=0.02){h[i]=0;continue;}var e=Math.min(1,DT[i]/LIP);e=Math.sqrt(e*(2-e));var hv=LH*e;
+    var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.max(0,1-(1-xv)*(1-xv));hv=LH+(1-LH)*(0.45*e2+0.55*pl);}
+    h[i]=hv;}
+  var rb=Math.max(1,Math.round(S*0.02));var hb=blur(blur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
+  var hs=blur(h,W,H,1),TH=0.21;
+  // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
+  var id2=g2.createImageData(W,H),dd=id2.data;
+  // 色の部分の形をなめらかに取り直す（写真のフチのムラは使わない＝縁をきれいに）
+  var BB=blur(B,W,H,1);
+  for(i=0;i<n;i++){var bv=(BB[i]-.35)/.3;bv=bv<0?0:bv>1?1:bv*bv*(3-2*bv);var a0=Math.max(d[i*4+3]/255,.02);
+    for(var ch=0;ch<3;ch++)dd[i*4+ch]=Math.min(255,d[i*4+ch]/a0);
+    dd[i*4+3]=Math.round(bv*M[i]*255);}
+  // 写真のシールの白っぽいフチ（色の部分の外側の細い帯）は、少し内側の本当の色に置きかえる。暗い線（輪郭線）はそのまま。
+  //  あわせて「縁の色」（どこでも、いちばん近い内側の本当の色）を作る＝透明なフチをシールの色で染める
+  var EC=new Uint8Array(n*4);(function(){var DI=new Float32Array(n),j,k,r;for(j=0;j<n;j++)DI[j]=B[j]>0?1e9:0;
+    for(y=0;y<H;y++)for(x=0;x<W;x++){j=y*W+x;if(!DI[j])continue;var v=DI[j];if(x>0)v=Math.min(v,DI[j-1]+1);if(y>0){v=Math.min(v,DI[j-W]+1);if(x>0)v=Math.min(v,DI[j-W-1]+1.4142);if(x<W-1)v=Math.min(v,DI[j-W+1]+1.4142);}if(x==0||y==0)v=Math.min(v,1);DI[j]=v;}
+    for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){j=y*W+x;if(!DI[j])continue;var v=DI[j];if(x<W-1)v=Math.min(v,DI[j+1]+1);if(y<H-1){v=Math.min(v,DI[j+W]+1);if(x<W-1)v=Math.min(v,DI[j+W+1]+1.4142);if(x>0)v=Math.min(v,DI[j+W-1]+1.4142);}DI[j]=v;}
+    var Wf=S*0.015,wA=new Float32Array(n),ch=[new Float32Array(n),new Float32Array(n),new Float32Array(n)];
+    for(j=0;j<n;j++){var L_=.3*dd[j*4]+.59*dd[j*4+1]+.11*dd[j*4+2];var a_=(DI[j]>=Wf&&DI[j]<Wf+S*0.08&&dd[j*4+3]>150&&L_>70)?1:0;wA[j]=a_;for(k=0;k<3;k++)ch[k][j]=dd[j*4+k]*a_;}
+    var rs=[Math.round(S*0.03),Math.round(S*0.07),Math.round(S*0.15)],dn=[],cc=[];
+    for(r=0;r<rs.length;r++){dn.push(blur(wA,W,H,rs[r]));cc.push([blur(ch[0],W,H,rs[r]),blur(ch[1],W,H,rs[r]),blur(ch[2],W,H,rs[r])]);}
+    for(j=0;j<n;j++){var u=-1;for(r=0;r<rs.length;r++)if(dn[r][j]>0.03){u=r;break;}
+      var e0=u<0?235:cc[u][0][j]/dn[u][j],e1=u<0?235:cc[u][1][j]/dn[u][j],e2=u<0?235:cc[u][2][j]/dn[u][j];
+      EC[j*4]=Math.min(255,Math.round(e0));EC[j*4+1]=Math.min(255,Math.round(e1));EC[j*4+2]=Math.min(255,Math.round(e2));EC[j*4+3]=255;
+      if(B[j]>0&&DI[j]<Wf&&u>=0){var pl=.3*dd[j*4]+.59*dd[j*4+1]+.11*dd[j*4+2],el=.3*e0+.59*e1+.11*e2;
+        var kk=Math.max(0,Math.min(1,(pl-el+6)/30))*(1-0.35*DI[j]/Wf);if(kk>0){dd[j*4]=dd[j*4]*(1-kk)+e0*kk;dd[j*4+1]=dd[j*4+1]*(1-kk)+e1*kk;dd[j*4+2]=dd[j*4+2]*(1-kk)+e2*kk;}}}})();
+  // 2層に分ける（本物のボンドロ：描かれた線＝主線・目・口・服や手の線は上のぷっくりした層の表面、色塗り・背景は下の層）
+  //  線＝まわりより細く暗い所（グレースケールの「クロージング」との差＝ブラックハット）＋目のような小さな黒い塊。
+  //  大きな塗り（髪・服の色など）は下の層。写真の透明な膜（キャラクターの外側）の線は拾わない。下の層の線の所はまわりの色で埋める
+  var LUM=new Float32Array(n);for(i=0;i<n;i++)LUM[i]=.3*dd[i*4]+.59*dd[i*4+1]+.11*dd[i*4+2];
+  var inB=new Uint8Array(n);for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(B[i]>0||(x>0&&B[i-1]>0)||(x<W-1&&B[i+1]>0)||(y>0&&B[i-W]>0)||(y<H-1&&B[i+W]>0))inB[i]=1;}
+  function mm(a,r,isMax){var o=new Float32Array(n),t=new Float32Array(n),x0,y0,k,v;
+    for(y0=0;y0<H;y0++)for(x0=0;x0<W;x0++){v=isMax?-1e9:1e9;for(k=-r;k<=r;k++){var xx=x0+k;if(xx<0||xx>=W)continue;var q=a[y0*W+xx];v=isMax?(q>v?q:v):(q<v?q:v);}t[y0*W+x0]=v;}
+    for(y0=0;y0<H;y0++)for(x0=0;x0<W;x0++){v=isMax?-1e9:1e9;for(k=-r;k<=r;k++){var yy=y0+k;if(yy<0||yy>=H)continue;var q=t[yy*W+x0];v=isMax?(q>v?q:v):(q<v?q:v);}o[y0*W+x0]=v;}return o;}
+  var L2=new Float32Array(n);for(i=0;i<n;i++)L2[i]=inB[i]?LUM[i]:255;
+  var r1=Math.max(2,Math.round(S*0.011)),CL=mm(mm(L2,r1,true),r1,false);
+  var LN=new Float32Array(n);for(i=0;i<n;i++)LN[i]=(inB[i]&&CL[i]-L2[i]>30&&LUM[i]<185)?1:0;var BHv=new Float32Array(n);for(i=0;i<n;i++)BHv[i]=CL[i]-L2[i];
+  function sat(j){var r_=dd[j*4],g_=dd[j*4+1],b_=dd[j*4+2],M_=Math.max(r_,g_,b_);return M_>0?(M_-Math.min(r_,g_,b_))/M_:0;}
+  (function(){var lab=new Int32Array(n),j,t;   // 目のような小さな黒い塊（線より太いもの）も上の層へ。大きな黒い面は下
+    for(j=0;j<n;j++){if(!(inB[j]&&LUM[j]<80&&sat(j)<0.45)||lab[j])continue;var st=[j],pix=[];lab[j]=1;
+      while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(inB[q]&&LUM[q]<80&&sat(q)<0.45&&!lab[q]){lab[q]=1;st.push(q);}}}
+      if(pix.length<S*S*0.02)for(t=0;t<pix.length;t++)LN[pix[t]]=1;}})();
+  // キャラクターの形のふち（B の境目）にぴったり沿う線は、写真の縁のかげ・ツヤで描かれた線ではないので外す
+  var DE=new Float32Array(n);for(i=0;i<n;i++)DE[i]=inB[i]?1e9:0;
+  for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DE[i])continue;var v=DE[i];if(x>0)v=Math.min(v,DE[i-1]+1);if(y>0){v=Math.min(v,DE[i-W]+1);if(x>0)v=Math.min(v,DE[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DE[i-W+1]+1.4142);}DE[i]=v;}
+  for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DE[i])continue;var v=DE[i];if(x<W-1)v=Math.min(v,DE[i+1]+1);if(y<H-1){v=Math.min(v,DE[i+W]+1);if(x<W-1)v=Math.min(v,DE[i+W+1]+1.4142);if(x>0)v=Math.min(v,DE[i+W-1]+1.4142);}DE[i]=v;}
+  var rimD=Math.max(2.5,S*0.03);
+  // 手で決めた顔の範囲の中は、まわり（顔の地の色）よりはっきり暗い所も線（ぼやけた写真の目など）
+  (function(){var F0=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:null,bb=F0?(F0.o||F0.b||(F0.map?F0:null)):null;if(!bb)return;
+    bb.forEach(function(r){var x0=Math.round(PD+r[0]*W0/10),y0=Math.round(PD+r[1]*H0/10),x1=Math.round(PD+r[2]*W0/10),y1=Math.round(PD+r[3]*H0/10),v=[],xx,yy;
+      for(yy=y0;yy<=y1;yy++)for(xx=x0;xx<=x1;xx++){var j=yy*W+xx;if(j>=0&&j<n&&inB[j])v.push(LUM[j]);}if(v.length<20)return;v.sort(function(p,q){return p-q;});var med=v[v.length>>1];
+      for(yy=y0;yy<=y1;yy++)for(xx=x0;xx<=x1;xx++){var j=yy*W+xx;if(j>=0&&j<n&&inB[j]&&LUM[j]<med-55&&sat(j)<0.5)LN[j]=1;}});})();
+  var LN0=LN.slice();
+  // 線をシールごとに手で直す表（_FHM[src]）：0＝線を上に出さない／[[x0,y0,x1,y1],…]＝その四角にほぼ入っている線は上に出さない（元の絵の大きさを10とした範囲）
+  var FHx=(window._FHM&&Object.prototype.hasOwnProperty.call(window._FHM,src))?window._FHM[src]:undefined;
+  //  配列＝顔の範囲（手で確かめた四角。中の線はうすくても上へ、外は自動の判定）。{x:[…]}＝その四角にほぼ入っている線は外す
+  //  {o:[…]}＝その四角の中の線だけ上へ（写真のツヤが強いシート。外は描かれた線と見分けにくいので出さない）
+  //  {b:[…],t:数}＝顔の範囲＋うすい線の目安（線のきれいなシートは小さく＝服などのうすい線も上へ）
+  (function(){var only=!!(FHx&&FHx.o),inc=!!(FHx&&(FHx.map||FHx.o||FHx.b)),fT=(FHx&&FHx.t)||48,bl=FHx&&FHx.o?FHx.o:(FHx&&FHx.b?FHx.b:(inc?FHx:[])),exB=((FHx&&FHx.x)||[]).map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];}),bx=bl.map(function(r){return [PD+r[0]*W0/10,PD+r[1]*H0/10,PD+r[2]*W0/10,PD+r[3]*H0/10];});
+    var lab=new Uint8Array(n),j,t,minN=Math.max(5,Math.round(S*S*0.00004));
+    for(j=0;j<n;j++){if(!LN[j]||lab[j])continue;var st=[j],pix=[];lab[j]=1;
+      while(st.length){var k=st.pop();pix.push(k);var kx=k%W,ky=(k-kx)/W;
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var xx=kx+dx,yy=ky+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;var q=yy*W+xx;if(LN[q]&&!lab[q]){lab[q]=1;st.push(q);}}}
+      var exh=false;for(var r2=0;r2<exB.length&&!exh;r2++){var E4=exB[r2],ie=0;for(t=0;t<pix.length;t++){var px3=pix[t]%W,py3=(pix[t]-px3)/W;if(px3>=E4[0]&&px3<=E4[2]&&py3>=E4[1]&&py3<=E4[3])ie++;}if(ie>=pix.length*0.5)exh=true;}
+      if(exh){for(t=0;t<pix.length;t++)LN[pix[t]]=0;continue;}   // 手で「これは描かれた線ではない」とした所
+      var hit=false;for(var r=0;r<bx.length&&!hit;r++){var B4=bx[r],inn=0;for(t=0;t<pix.length;t++){var px=pix[t]%W,py=(pix[t]-px)/W;if(px>=B4[0]&&px<=B4[2]&&py>=B4[1]&&py<=B4[3])inn++;}if(inn>=pix.length*(inc?0.75:0.5))hit=true;}
+      if(inc&&hit&&pix.length>=3&&FHx!==0)continue;   // 手で確かめた顔の範囲の線は、うすくても上へ（顔の線）
+      var drop=FHx===0||only||pix.length<Math.max(minN,S*S*0.00016)||(!inc&&hit),nr=0,sb=0,sl=0;for(t=0;t<pix.length;t++){if(DE[pix[t]]<=rimD)nr++;sb+=BHv[pix[t]];sl+=LUM[pix[t]];}if(nr>=pix.length*0.6)drop=true;
+      if(sb/pix.length<fT&&sl/pix.length>95)drop=true;
+      if(!drop&&pix.length>S*S*0.004){var per=0;for(t=0;t<pix.length;t++){var pp=pix[t],px2=pp%W;if(px2==0||px2==W-1||!LN[pp-1]||!LN[pp+1]||!LN[pp-W]||!LN[pp+W])per++;}if(2*pix.length/Math.max(1,per)>S*0.02)drop=true;}   // 大きくて太い暗い面（髪・帽子の塗り）は色塗りなので下   // うすい線（写真の映り込み・ドームのふちのかげ）は描かれた線ではない。目のような黒い所は残す
+
+      if(drop)for(t=0;t<pix.length;t++)LN[pix[t]]=0;}})();
+  // 線と下の色を混ぜない（ユーザーの希望「背景と混合しないように、特に顔の線」）：
+  //  ①線の中の小さな穴（目の中の白い光など）は線の一部として上へ。線どうしの間の色（ほっぺの斜線の間のピンクなど）は下のまま
+  //  ②下の層は、線と、そのふちのにじみ（線の色と下の色が混ざった画素）まで消して、まわりの色で埋める
+  //  ③上の層の色は線そのものの色だけ。にじみの画素は「線の色」と「下の色」に分けて、線の濃さだけを不透明度にする
+  var CORE=new Uint8Array(n);for(i=0;i<n;i++)CORE[i]=LN[i]>0?1:0;
+  (function(){var out=new Uint8Array(n),st=[],j,xx,yy;for(xx=0;xx<W;xx++)st.push(xx,(H-1)*W+xx);for(yy=0;yy<H;yy++)st.push(yy*W,yy*W+W-1);
+    while(st.length){j=st.pop();if(out[j]||CORE[j])continue;out[j]=1;xx=j%W;yy=(j-xx)/W;if(xx>0)st.push(j-1);if(xx<W-1)st.push(j+1);if(yy>0)st.push(j-W);if(yy<H-1)st.push(j+W);}
+    var lab=new Uint8Array(n),hmax=Math.max(4,S*S*0.0025);
+    for(j=0;j<n;j++){if(out[j]||CORE[j]||lab[j])continue;var q=[j],pix=[];lab[j]=1;var ok=true;
+      while(q.length){var k=q.pop();pix.push(k);if(pix.length>hmax){ok=false;}var kx=k%W,ky=(k-kx)/W;
+        [k-1,k+1,k-W,k+W].forEach(function(p,ii){if(ii==0&&kx==0||ii==1&&kx==W-1||ii==2&&ky==0||ii==3&&ky==H-1)return;if(!out[p]&&!CORE[p]&&!lab[p]){lab[p]=1;q.push(p);}});}
+      if(ok)for(var t=0;t<pix.length;t++)CORE[pix[t]]=2;}})();   // 2＝線に囲まれた小さな穴（目の光など）。色はそのまま上へ
+  var RG=new Uint8Array(n),dR=Math.max(1,Math.round(S*0.005));   // 下から消す範囲＝線＋にじみ
+  for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!CORE[i])continue;for(var oy=-dR;oy<=dR;oy++)for(var ox=-dR;ox<=dR;ox++){var xx2=x+ox,yy2=y+oy;if(xx2>=0&&yy2>=0&&xx2<W&&yy2<H)RG[yy2*W+xx2]=1;}}
+  var ORG=new Uint8ClampedArray(dd);   // 元の色
+  (function(){var VA=new Float32Array(n);for(var j=0;j<n;j++)VA[j]=(!RG[j]&&dd[j*4+3]>128)?1:0;
+    for(var pass=0;pass<3;pass++){var r=[3,8,16][pass],den=blur(VA,W,H,r);for(var ch=0;ch<3;ch++){var C=new Float32Array(n);for(j=0;j<n;j++)C[j]=dd[j*4+ch]*VA[j];C=blur(C,W,H,r);
+      for(j=0;j<n;j++)if(RG[j]&&VA[j]<1&&den[j]>0.02){dd[j*4+ch]=C[j]/den[j];}}
+      for(j=0;j<n;j++)if(RG[j]&&den[j]>0.02)VA[j]=1;}})();
+  // 線の色：線の芯の画素の色を近くで平均（にじみは使わない）
+  var LCc=[],wC=new Float32Array(n);for(i=0;i<n;i++)wC[i]=CORE[i]==1?1:0;var wCb=blur(wC,W,H,2);
+  for(var ch=0;ch<3;ch++){var C=new Float32Array(n);for(i=0;i<n;i++)C[i]=ORG[i*4+ch]*wC[i];LCc.push(blur(C,W,H,2));}
+  var cvL=document.createElement('canvas');cvL.width=W;cvL.height=H;var gL=cvL.getContext('2d'),idL=gL.createImageData(W,H),dl=idL.data;LN=new Float32Array(n);
+  for(i=0;i<n;i++){if(!RG[i])continue;var al=ORG[i*4+3]/255;
+    if(CORE[i]==2){dl[i*4]=ORG[i*4];dl[i*4+1]=ORG[i*4+1];dl[i*4+2]=ORG[i*4+2];dl[i*4+3]=Math.round(al*255);LN[i]=1;continue;}
+    if(wCb[i]<0.02)continue;var lr=LCc[0][i]/wCb[i],lg=LCc[1][i]/wCb[i],lb=LCc[2][i]/wCb[i];
+    var lL=.3*lr+.59*lg+.11*lb,fL=.3*dd[i*4]+.59*dd[i*4+1]+.11*dd[i*4+2],pL=LUM[i];
+    var a=fL-lL>8?Math.max(0,Math.min(1,(fL-pL)/(fL-lL))):(CORE[i]?1:0);if(CORE[i]==1)a=Math.max(a,0.85);
+    if(a<0.06)continue;dl[i*4]=lr;dl[i*4+1]=lg;dl[i*4+2]=lb;dl[i*4+3]=Math.round(a*al*255);LN[i]=a;}
+  gL.putImageData(idL,0,0);
+  g2.putImageData(id2,0,0);  // 厚み（幅に対して）
+  // 本物のボンドロは、キャラクターの部分ごと（足・手・顔・リボン…）にぷっくり盛り上がっている（型に沿って樹脂が膨らむ）。
+  //  描かれた線と、はっきりした色の境目を「部分の境目」にして、そこを浅い谷にする → ツヤが部分ごとの小さな光のかたまりに分かれ、傾けると1つずつ流れる
+  if(!window.NOPARTS)(function(){var SEP=new Uint8Array(n),j,GL=new Float32Array(n);for(j=0;j<n;j++)GL[j]=.3*ORG[j*4]+.59*ORG[j*4+1]+.11*ORG[j*4+2];
+    for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){j=y*W+x;if(M[j]<0.5){SEP[j]=1;continue;}
+      var e=0;for(var c=0;c<3;c++){var gx=ORG[(j+1)*4+c]-ORG[(j-1)*4+c],gy=ORG[(j+W)*4+c]-ORG[(j-W)*4+c];e=Math.max(e,Math.abs(gx)+Math.abs(gy));}if(e>110&&B[j]>0&&!RG[j])SEP[j]=1;}
+    var DL=new Float32Array(n);for(j=0;j<n;j++)DL[j]=SEP[j]?0:1e9;
+    for(y=0;y<H;y++)for(x=0;x<W;x++){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x>0)v=Math.min(v,DL[j-1]+1);if(y>0){v=Math.min(v,DL[j-W]+1);if(x>0)v=Math.min(v,DL[j-W-1]+1.4142);if(x<W-1)v=Math.min(v,DL[j-W+1]+1.4142);}DL[j]=v;}
+    for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){j=y*W+x;if(!DL[j])continue;var v=DL[j];if(x<W-1)v=Math.min(v,DL[j+1]+1);if(y<H-1){v=Math.min(v,DL[j+W]+1);if(x<W-1)v=Math.min(v,DL[j+W+1]+1.4142);if(x>0)v=Math.min(v,DL[j+W-1]+1.4142);}DL[j]=v;}
+    var Rp=S*((window.PRT&&window.PRT[0])||0.07),dep=(window.PRT&&window.PRT[1])||0.22;
+    for(j=0;j<n;j++){if(M[j]<0.5)continue;var u=Math.min(1,DL[j]/Rp),hp=Math.sqrt(u*(2-u));var inn=Math.min(1,Math.max(0,(DT[j]-RIM)/(S*0.04)));h[j]=h[j]*(1-dep*inn*(1-hp));}
+    var hb2=blur(blur(h,W,H,Math.max(1,Math.round(S*0.008))),W,H,Math.max(1,Math.round(S*0.008)));for(j=0;j<n;j++)hs[j]=hb2[j];})();
+  var k=S*TH;     // 高さ→傾き
+  var NB=new Uint8Array(n*4);
+  for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;
+    var dx=(hs[y*W+Math.min(W-1,x+1)]-hs[y*W+Math.max(0,x-1)])*k*0.5,dy=(hs[Math.min(H-1,y+1)*W+x]-hs[Math.max(0,y-1)*W+x])*k*0.5,l=Math.sqrt(dx*dx+dy*dy+1);
+    // 物体の座標は y が上向き
+    NB[i*4]=(-dx/l*.5+.5)*255;NB[i*4+1]=(dy/l*.5+.5)*255;NB[i*4+2]=hs[i]*255;NB[i*4+3]=M[i]*255;}
+  var ax=W/S,ay=H/S;
+  var st=document.createElement('div');st.className='st';var w=Math.min(250,innerWidth*0.64),hh=w*H/W;st.style.width=w+'px';st.style.height=hh+'px';
+  var SR=0,SG=0,SB=0,SN=0;for(i=0;i<n;i+=7){if(d[i*4+3]>200){SR+=d[i*4];SG+=d[i*4+1];SB+=d[i*4+2];SN++;}}if(SN){SR=SR/SN*.55|0;SG=SG/SN*.5|0;SB=SB/SN*.6|0;}else{SR=90;SG=70;SB=120;}
+  var sh=document.createElement('canvas');sh.className='sh';sh.width=W;sh.height=H;(function(){   // 影：すぐ下のくっきりした影＋広いやわらかい影、影の中にドームを通って集まった光（明るいところ）
+    var sg=sh.getContext('2d'),r1=Math.max(1,Math.round(S*.008)),r2=Math.round(S*.03),C1=blur(blur(M,W,H,r1),W,H,r1),C2=blur(blur(M,W,H,r2),W,H,r2);
+    var EM=new Float32Array(n),ox=0,oy=Math.round(S*.05);for(var y2=0;y2<H;y2++)for(var x2=0;x2<W;x2++){var sx2=x2-ox,sy2=y2-oy;if(sx2>=0&&sy2>=0&&sx2<W&&sy2<H)EM[y2*W+x2]=DT[sy2*W+sx2]>S*.09?1:0;}
+    var rc=Math.round(S*.05),CA=blur(blur(EM,W,H,rc),W,H,rc),id=sg.createImageData(W,H);
+    for(var j=0;j<n;j++){var a1=Math.min(1,C1[j]*0.55+C2[j]*0.5)*(1-0.75*CA[j]*C1[j]);id.data[j*4]=SR;id.data[j*4+1]=SG;id.data[j*4+2]=SB;id.data[j*4+3]=Math.round(a1*150);}
+    sg.putImageData(id,0,0);})();var c=document.createElement('canvas');
+  var big=Math.max(w,hh)*1.7,dpr=Math.min(2,devicePixelRatio||1);c.width=c.height=Math.round(big*dpr);
+  c.style.width=c.style.height=big+'px';c.style.left=(w-big)/2+'px';c.style.top=(hh-big)/2+'px';
+  st.appendChild(sh);st.appendChild(c);document.getElementById('wrap').appendChild(st);
+  var gl=c.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false,depth:false});
+  var ext=gl.getExtension('OES_element_index_uint');
+  function shd(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.log(gl.getShaderInfoLog(o));return o;}
+  var pr=gl.createProgram();gl.attachShader(pr,shd(gl.VERTEX_SHADER,VS));gl.attachShader(pr,shd(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  function buf(arr,loc,sz){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);var l=gl.getAttribLocation(pr,loc);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,0,0);}
+  buf([-1,-1,3,-1,-1,3],'p',2);
+  function tex(u,unit,data){var t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    if(data.nodeName){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);}
+    else{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,data);}
+    gl.uniform1i(gl.getUniformLocation(pr,u),unit);}
+  tex('im',0,cv);tex('nm',1,NB);tex('ln',2,cvL);tex('ec',3,EC);
+  var uR=gl.getUniformLocation(pr,'R'),uOn=gl.getUniformLocation(pr,'on'),uT=gl.getUniformLocation(pr,'T');
+  var half=0.85,fov=Math.PI/7,D=half/Math.tan(fov/2);  // 0.85 = キャンバス半分の大きさ（物の単位）
+  gl.uniform1f(gl.getUniformLocation(pr,'D'),D);gl.uniform1f(gl.getUniformLocation(pr,'TH'),TH);gl.uniform1f(gl.getUniformLocation(pr,'HALF'),half);gl.uniform1f(gl.getUniformLocation(pr,'AX'),ax);gl.uniform1f(gl.getUniformLocation(pr,'AY'),ay);
+  gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  var REST={x:0,y:0,rx:8,ry:0,s:1};
+  var Pp={x:0,y:0,rx:8,ry:0,s:1,vx:0,vy:0,vrx:0,vry:0,vs:0},Tg={x:0,y:0,rx:8,ry:0,s:1},down=false,sx=0,sy=0,raf=0;
+  function render(){var a=Pp.rx*Math.PI/180,b=Pp.ry*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),s=Pp.s;
+    // R = Rx(a)*Ry(b)*s （列ごと）
+    gl.uniformMatrix3fv(uR,false,[cb,sa*sb,-ca*sb, 0,ca,sa, sb,-sa*cb,ca*cb]);
+    gl.uniform1f(uOn,lightOn);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
+    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.max(.1,.24-ol*.004));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
+  function step(){raf=0;var kS=down?0.3:0.13,dm=down?0.6:0.86,mv=false;
+    ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
+    render();if(mv||down)raf=requestAnimationFrame(step);}
+  function kick(){if(!raf)raf=requestAnimationFrame(step);}all.push(kick);
+  function f(v,m){return m*Math.tanh(v/m);}
+  st.addEventListener('pointerdown',function(e){down=true;sx=e.clientX;sy=e.clientY;st.style.zIndex=5;st.setPointerCapture(e.pointerId);Tg.s=1.08;kick();});
+  st.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;
+    Tg.x=f(dx*0.6,90);Tg.y=f(dy*0.6,110);Tg.ry=REST.ry+f(dx*0.4,55);Tg.rx=REST.rx+f(dy*0.4,55);kick();});
+  function up(){if(!down)return;down=false;st.style.zIndex='';for(var q in REST)Tg[q]=REST[q];kick();}
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  render();
+};img.src=src;}
+SRCS.forEach(make);
+</script></body></html>
