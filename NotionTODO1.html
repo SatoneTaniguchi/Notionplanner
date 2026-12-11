@@ -2707,6 +2707,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .tl-task-card.tl-habit .tl-task-name{color:#2a2730}
 .tl-habit-run{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;color:var(--hb-fg,#4c9a50)}
 .allday-item.allday-habit{background:var(--hb-bg,#eaf6ea)!important;border-color:transparent!important}
+/* 2026-12-11「タスクの完了ボタンは〇、日課は☆」：タスクのチェック（.habit-star）を丸に。日課（.habit-box）と日課画面の中は星のまま */
+.habit-star:not(.rt-item .habit-star) .eic{display:none}
+.habit-star:not(.rt-item .habit-star)::before{content:"";display:block;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.7px solid #cdc7cf;background:#fff}
+.habit-star.sm:not(.rt-item .habit-star)::before{width:17px;height:17px}
+.habit-star.done:not(.rt-item .habit-star)::before{border-color:#8b7cf6;background:#8b7cf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat}
 /* 2026-12-11「習慣」カレンダー（Google）の予定は灰色で控えめに（色は _gcHb で灰に） */
 #timeline .tl-event.gc-habit{background:#f5f3f1!important;border-color:transparent!important}
 #timeline .tl-event.gc-habit .tl-event-title,.allday-item.gc-habit .allday-title{color:#a39dab!important;font-weight:500!important}
@@ -2722,7 +2727,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1062</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1063</div>
       </div>
     </div>
     <div class="header-right">
@@ -2996,7 +3001,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1062</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1063</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
