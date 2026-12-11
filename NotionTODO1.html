@@ -2730,7 +2730,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1069</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1070</div>
       </div>
     </div>
     <div class="header-right">
@@ -3004,7 +3004,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1069</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1070</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6045,8 +6045,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const _done = t._type === 'repeat' ? isHabitDoneOn(t.id, ymd(currentDate)) : taskDisplayDone(t, currentDate);
         const _isHb = isRoutineKind(t);
         const item = document.createElement('div');
-        item.className = 'allday-item allday-task' + (_done ? ' allday-task-done' : '') + (_isHb ? ' allday-habit' : '');
-        if (_isHb && _shuruiOpt) { item.style.setProperty('--hb-bg', _shuruiOpt.bg); item.style.setProperty('--hb-fg', _shuruiOpt.color); }
+        const _isRepA = !_isHb && (t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId);
+        item.className = 'allday-item allday-task' + (_done ? ' allday-task-done' : '') + ((_isHb || _isRepA) ? ' allday-habit' : '');
+        if ((_isHb || _isRepA) && _shuruiOpt) { item.style.setProperty('--hb-bg', _shuruiOpt.bg); item.style.setProperty('--hb-fg', _shuruiOpt.color); }
         // 2026-12-10：タスクは星、日課は角の丸い四角
         const _isRepL = !_isHb && (t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId);   // 🎠定期も☆（2026-12-11）
         const _ck = (_isHb || _isRepL)
@@ -6728,7 +6729,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       card.style.cssText = `position:absolute;top:${cardTop}px;height:${cardH}px;left:${cardLeft}px;width:${cardWidth}px;box-sizing:border-box;z-index:2;${(isPast||_done)?'opacity:0.62;':''}`;
       window._maxCardBottom = Math.max(window._maxCardBottom || 0, cardTop + cardH);
       const badgeHTML = _shuruiOpt ? `<span style="background:${_shuruiOpt.bg};color:${_shuruiOpt.color};padding:1px 5px;border-radius:7px;font-size:10px;font-weight:600;">${_shuruiOpt.label}</span>` : '';
-      const repeatBadge = isHabit ? '<span style="font-size:10px;margin-left:3px;opacity:0.6;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg></span>' : '';
+      const _isRepT = !isHabit && (t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId);   // 🎠定期（2026-12-11：日課と同じ見た目・⇄の印）
+      const repeatBadge = (isHabit || _isRepT) ? '<span style="font-size:10px;margin-left:3px;opacity:0.6;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg></span>' : '';
 
       const info = document.createElement('div');
       info.className = 'tl-task-info';
@@ -6760,6 +6762,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         // 2026-12-11 🎠定期タスクも☆（日課と同じ点線の星。色は種類の色。カードの見た目はタスクのまま）
         checkEl.className = 'habit-box' + (_done?' done':'');
         checkEl.style.setProperty('--hb-fg', _shuruiOpt ? _shuruiOpt.color : '#8b7cf6');
+        card.classList.add('tl-habit');   // カードも日課と同じ（種類の淡い色の塗り＋同じ色の線）
+        card.style.setProperty('--hb-bg', _shuruiOpt ? _shuruiOpt.bg : '#f4f1ff'); card.style.setProperty('--hb-fg', _shuruiOpt ? _shuruiOpt.color : '#8b7cf6');
         checkEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><path d="M12 3.2l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.4l1.1-6.2L3 9.8l6.2-.9L12 3.2z" stroke-linejoin="round"/></svg>';
       } else {
         // サイズと塗りは .habit-star のCSSに任せる（インラインで上書きしない）
@@ -7502,7 +7506,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       // グループ表示中はバッジ重複を避けるため、グループ化のときはバッジ非表示
       const _projBadge = laterGroupByProject ? '' : projectBadgeHTML(t);
       const _isHabitL = isRoutineKind(t);
-      const _repeatBadgeL = _isHabitL ? '<span style="font-size:11px;margin-left:4px;opacity:0.6;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg></span>' : '';
+      const _repeatBadgeL = (_isHabitL || t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId) ? '<span style="font-size:11px;margin-left:4px;opacity:0.6;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 12v-2a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 12v2a4 4 0 0 1-4 4H3"/></svg></span>' : '';
       const _isRepLt = _isHabitL || t._type === 'repeat' || t._type === 'repeat_ended' || !!t._habitTemplateId;   // 2026-12-11 日課・🎠定期は☆（種類の色の点線の星）
       const _kOptL = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']);
       const _checkL = _isRepLt
