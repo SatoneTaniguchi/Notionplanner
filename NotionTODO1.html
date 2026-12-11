@@ -2820,7 +2820,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1105</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1106</div>
       </div>
     </div>
     <div class="header-right">
@@ -3100,7 +3100,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1105</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1106</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26279,6 +26279,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return arr.filter(function(t){
       if(!t) return false;
       if(t._type==='time'){ var dd=t['(A)実行日']; if(!dd||!dd.start) return false; return dateStrOf(t)===dayStr; }
+      if(t._type==='repeat' && isRoutineKind(t)){   // 2026-12-11 習慣・掃除・美容もここに出す（以前は仕事などの定期だけだった）
+        try{
+          if(t._endedAt) return false;
+          var _q=function(n){return String(n).padStart(2,'0');};
+          var _dh=d.getFullYear()+'-'+_q(d.getMonth()+1)+'-'+_q(d.getDate());
+          if(typeof isHabitSkipped==='function' && isHabitSkipped(t.id,_dh)) return false;
+          return !!habitOccursOn(t,d);
+        }catch(e){ return false; }
+      }
       if(t._type==='repeat' && !isRoutineKind(t)){
         try{
           if(window.hasInstanceForRepeat){
