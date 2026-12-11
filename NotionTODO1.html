@@ -2798,7 +2798,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1094</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1095</div>
       </div>
     </div>
     <div class="header-right">
@@ -3074,7 +3074,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1094</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1095</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10494,7 +10494,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // （獲得履歴を同じDBに共用していても混ざらない＆消費合計を汚さない）
     const items = (res.results || []).map(p => {
       const pr = p.properties || {};
-      return { name: _rwText(pr[HISTORY_PROPS.name]) || '(無題)', cost: _rwNum(pr[HISTORY_PROPS.cost]), date: p.created_time };
+      return { id: p.id, name: _rwText(pr[HISTORY_PROPS.name]) || '(無題)', cost: _rwNum(pr[HISTORY_PROPS.cost]), date: p.created_time };
     }).filter(x => (x.cost || 0) > 0);
     const s = getRewardStore();
     s.spent = items.reduce((sum, x) => sum + (x.cost || 0), 0); // 消費合計をキャッシュ
@@ -10544,13 +10544,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (pl.tickets) {
         const st = stampLoad();
         st.tickets.splice(0, pl.tickets);
-        st.redeemed.unshift({ name: r.name, at: Date.now() });
+        st.redeemed.unshift({ name: r.name, at: Date.now(), n: pl.tickets });
         st.redeemed = st.redeemed.slice(0, 50);
         stampSave(st);
       }
       if (pl.coins) { const s = getRewardStore(); s.spent = (s.spent || 0) + pl.coins; saveRewardStore(s); }
       updateCoinDisplays();
-      showRewardToast('「' + r.name + '」を交換しました！');
+      showRewardToast('「' + r.name + '」を交換しました！（' + parts.join('＋') + '）');
       try { renderRewardList(); } catch (e) {}
       try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
     };
@@ -11921,15 +11921,37 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try { items = await rewardFetchHistory(); }
     catch (e) { wrap.innerHTML = '<div style="text-align:center;color:#e8607a;padding:30px;">取得に失敗しました</div>'; return; }
     updateCoinDisplays();
-    if (!items.length) { wrap.innerHTML = '<div style="text-align:center;color:#bdb7c0;padding:40px;">まだ受け取り履歴がありません</div>'; return; }
-    wrap.innerHTML = items.map(it => {
+    // 券で交換したもの（スタンプ側の記録）も一緒に並べる
+    const tks = (stampLoad().redeemed || []).map((x, i) => ({ tk: true, idx: i, name: x.name, n: x.n || 1, date: x.at }));
+    const all = items.map(x => Object.assign({ tk: false }, x)).concat(tks).sort((p, q) => new Date(q.date) - new Date(p.date));
+    if (!all.length) { wrap.innerHTML = '<div style="text-align:center;color:#bdb7c0;padding:40px;">まだ受け取り履歴がありません</div>'; return; }
+    wrap.innerHTML = '<div style="font-size:11px;color:#9a94a0;margin:0 2px 8px;">まちがえたものは 🗑 で取り消せます（円・券がもどります）</div>' + all.map(it => {
       const d = new Date(it.date); const p = n => String(n).padStart(2, '0');
       const ds = `${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-      return `<div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:13px 16px;margin-bottom:8px;box-shadow:0 1px 6px rgba(80,70,140,0.04);">
-        <div><div style="font-size:14px;font-weight:600;color:#2a2730;">${it.name}</div><div style="font-size:11px;color:#9a94a0;margin-top:2px;">${ds}</div></div>
-        <div style="font-size:13px;font-weight:800;color:#c08a00;">−<span class="coin-ico"></span>${it.cost}</div>
+      const amt = it.tk ? `🎟 券${it.n}枚` : `−${it.cost}円`;
+      const arg = it.tk ? `rewardHistoryUndo('t',${it.idx})` : `rewardHistoryUndo('c',${JSON.stringify(it.id).replace(/"/g, '&quot;')})`;
+      return `<div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 6px rgba(80,70,140,0.04);">
+        <div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:600;color:#2a2730;">${it.name}</div><div style="font-size:11px;color:#9a94a0;margin-top:2px;">${ds}</div></div>
+        <div style="font-size:13px;font-weight:800;color:#c08a00;">${amt}</div>
+        <button onclick="${arg}" aria-label="取り消す" style="border:none;background:#fff0f2;color:#d2445c;border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer;">🗑</button>
       </div>`;
     }).join('');
+  }
+  async function rewardHistoryUndo(kind, ref) {
+    if (!confirm('この受け取りを取り消しますか？\n' + (kind === 't' ? '使った券がもどります。' : '使った円がもどります。'))) return;
+    try {
+      if (kind === 't') {
+        const st = stampLoad(); const x = st.redeemed[ref]; if (!x) return;
+        const n = x.n || 1;
+        for (let i = 0; i < n; i++) st.tickets.push({ id: 't' + Date.now() + '_' + i, at: Date.now() });
+        st.redeemed.splice(ref, 1); stampSave(st);
+      } else {
+        await notionApiCall(`/pages/${ref}`, 'PATCH', { archived: true });
+      }
+      await rewardFetchHistory();
+      updateCoinDisplays(); renderRewardHistory();
+      showRewardToast('取り消しました');
+    } catch (e) { alert('取り消しに失敗しました: ' + e.message); }
   }
 
   // 2026-12-11 ごほうびの編集・削除・写真。写真は端末の localStorage `rewardPhotos`（ID→小さな画像）に持つ（端末間同期はしない）
