@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1089</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1090</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1089</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1090</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11126,6 +11126,25 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (n && src) { try { stDomeMount(ov.querySelector('.st-zm-pic'), src, undefined, stFaceOf(id)); } catch (e) {} }
   }
   window.stampZoom = stampZoom;
+  // 2026-12-11 「今これ」のアイコン：当てて持っているスーパーレア以上（絵のシール）からランダムに1枚
+  //  stampFocusIcon() → シールID（無ければ null）／ stampFocusIconHTML(id, size) → 絵の <img>（この端末に絵が無ければ ''）
+  window.stampFocusIcon = function (avoid) {
+    try {
+      const col = stampLoad().collection || {};
+      const ids = Object.keys(col).filter(id => (col[id] || 0) > 0 && /^(j|p):/.test(id) && (stickerInfo(id).rar || 0) >= 2 && stickerHTML(id, 10).indexOf('<img') === 0);
+      if (!ids.length) return null;
+      const pool = ids.length > 1 && avoid ? ids.filter(x => x !== avoid) : ids;
+      return pool[Math.floor(Math.random() * pool.length)];
+    } catch (e) { return null; }
+  };
+  window.stampHas = function (id) { try { return !!id && (stampLoad().collection || {})[id] > 0; } catch (e) { return false; } };
+  window.stampFocusIconHTML = function (id, size) {
+    try {
+      if (!id || !/^(j|p):/.test(id)) return '';
+      const col = stampLoad().collection || {}; if (!(col[id] > 0)) return '';
+      const h = stickerHTML(id, size || 24); return h.indexOf('<img') === 0 ? h : '';
+    } catch (e) { return ''; }
+  };
 
   // ============================================================
   // 🫧 シールの立体表示（2026-12-10・ユーザーの希望「本物のボンドロのように動かすと光が流れる」）
@@ -31041,7 +31060,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(id){
         var old=get(); var t=findTask(id);
         var keep = old && old.id===id;   // 同じタスクを選び直したときは続きから
-        localStorage.setItem(KEY, JSON.stringify({ id:id, at: keep ? old.at : new Date().toISOString(), est: keep && old.est ? old.est : estMin(t||{}) }));
+        var ic = keep && old.ic ? old.ic : ((typeof window.stampFocusIcon==='function') ? window.stampFocusIcon(old&&old.ic) : null);   // 2026-12-11 アイコンはSR以上の持っているシールからランダム
+        localStorage.setItem(KEY, JSON.stringify({ id:id, at: keep ? old.at : new Date().toISOString(), est: keep && old.est ? old.est : estMin(t||{}), ic: ic||null }));
       } else localStorage.removeItem(KEY);
     }catch(e){}
     refresh(); syncTaNotif();
@@ -31098,6 +31118,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }
     return t;
   }
+  // 今これのアイコン：選んだときに決めたシール（無い・まだ持っていない・絵がこの端末に無いときは 🎯）
+  function icHTML(size){
+    try{
+      var f=get(); if(!f) return '';
+      var h=(typeof window.stampFocusIconHTML==='function')?window.stampFocusIconHTML(f.ic,size):'';
+      if(!h && typeof window.stampFocusIcon==='function'){
+        // まだアイコンが無い（前からの今これ・シールを初めて当てた）ときは今ここで決める。絵が読み込み前なだけなら決め直さない
+        var has=(typeof window.stampHas==='function')?window.stampHas(f.ic):false;
+        if(!f.ic || !has){ var n=window.stampFocusIcon(); if(n){ f.ic=n; try{ localStorage.setItem(KEY, JSON.stringify(f)); }catch(e){} h=window.stampFocusIconHTML(n,size); } }
+      }
+      return h;
+    }catch(e){ return ''; }
+  }
   function hm(t){ try{ var st=t['(A)実行日']&&t['(A)実行日'].start; if(!st||String(st).length<=10) return ''; var d=new Date(st); var tdy=new Date(); var pre=(d.toDateString()===tdy.toDateString())?'':((d.getMonth()+1)+'/'+d.getDate()+' '); return pre+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); }catch(e){ return ''; } }
   function renderBar(){
     var bar=document.getElementById('focusBar'); if(!bar) return;
@@ -31105,7 +31138,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(isOff()){ bar.className='focus-bar off'; bar.innerHTML='<span class="fb-offtx">🎯 今これ：オフ<small>（明日は自動でオン）</small></span>'+'<button type="button" class="fb-sw" role="switch" aria-checked="false" aria-label="今これ オン/オフ" onclick="focusSetOff(false)"><i></i></button>'; return; }
     if(t){
       bar.className='focus-bar has';
-      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico">🎯</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=taText(get()||{}); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.txt)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
+      bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico'+(function(){ var h=icHTML(30); window._focusIcH=h; return h?' st':''; })()+'">'+(window._focusIcH||'🎯')+'</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=taText(get()||{}); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.txt)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
         +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
     } else {
       bar.className='focus-bar';
@@ -31117,7 +31150,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     document.querySelectorAll('.focus-on').forEach(function(el){ if(!id || (el.getAttribute('data-task-id')!==id && el.getAttribute('data-id')!==id)) el.classList.remove('focus-on'); });
     if(!id) return;
     var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
-    try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('focus-on'); }); }catch(e){}
+    var src=''; try{ var m=/src="([^"]+)"/.exec(icHTML(18)||''); src=m?m[1]:''; }catch(e){}
+    try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('focus-on'); if(src){ el.classList.add('fic'); el.style.setProperty('--fic','url("'+src+'")'); } else el.classList.remove('fic'); }); }catch(e){}
   }
   // 2026-12-11 「締切時間が決まると焦る。あと何分と出して」：今日の時刻つきタスクに残り時間を出す（30秒ごとに更新）
   //  ・締め切り（実行期間「6.締め切り」）は開始時刻＝締切：「締切まで あと◯分」／過ぎたら「◯分すぎ」
@@ -31242,6 +31276,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'.focus-bar.has .fb-tm{color:#fff !important;opacity:.95;}'
   +'.focus-bar.has .fb-done{background:#c46a2e !important;}'
   +'.focus-bar .fb-ico{font-size:16px;line-height:1;}'
+  +'.focus-bar .fb-ico.st{flex-shrink:0;width:30px;height:30px;margin:-6px -2px -6px -4px;display:flex;align-items:center;justify-content:center;}'
+  +'.focus-bar .fb-ico.st img{width:30px !important;height:30px !important;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(120,60,20,.35));}'
+  +'#timeline .tl-task-card.focus-on.fic::after{content:"今これ";padding-left:24px;background:var(--fic) 3px 50%/18px 18px no-repeat,#f29a5b;}'
   +'.focus-bar .fb-lbl{font-size:11px;font-weight:800;color:#fff;background:#f29a5b;border-radius:8px;padding:2px 6px;flex-shrink:0;}'
   +'.focus-bar .fb-name{font-size:14.5px;font-weight:800;color:#2a2730;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}'
   +'.focus-bar .fb-tm{font-size:12px;color:#c46a2e;font-weight:700;margin-left:auto;flex-shrink:0;}'
