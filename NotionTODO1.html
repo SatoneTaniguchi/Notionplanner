@@ -2722,7 +2722,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1059</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1060</div>
       </div>
     </div>
     <div class="header-right">
@@ -2996,7 +2996,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1059</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1060</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -18177,7 +18177,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const k = date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
       const v = window.attLeaveOn(k);
       if (v && window.leaveHasGcEvent && window.leaveHasGcEvent(k)) return null;   // Google の「仕事」カレンダーに入っていれば、そちらの予定で表示される
-      return v === 'full' ? '有給' : v === 'am' ? '午前休（有給）' : v === 'pm' ? '午後休（有給）' : (v ? '休み' : null);
+      return v === 'full' ? '有給' : v === 'am' ? '午前休（有給）' : v === 'pm' ? '午後休（有給）' : v === 'co' ? '会社の休み' : (v ? '休み' : null);
     } catch (e) { return null; }
   }
   function scheduleItemsForDate(date, applyFilter){
@@ -22794,7 +22794,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   let _leaveGcBusy = false, _leaveGcTimer = null;
   function _leaveGcMap() { try { return JSON.parse(localStorage.getItem(ATT_LEAVE_GC_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function _leaveGcSave(m) { try { localStorage.setItem(ATT_LEAVE_GC_KEY, JSON.stringify(m)); } catch (e) {} }
-  function _leaveTitle(kind) { return kind === 'full' ? '🏖 有給' : kind === 'am' ? '🏖 午前休（有給）' : kind === 'pm' ? '🏖 午後休（有給）' : '🏖 休み'; }
+  function _leaveTitle(kind) { return kind === 'co' ? '🏖 会社の休み' : kind === 'full' ? '🏖 有給' : kind === 'am' ? '🏖 午前休（有給）' : kind === 'pm' ? '🏖 午後休（有給）' : '🏖 休み'; }
   function _leaveWorkCal() {
     return (gcalCalendars || []).find(c => (c.accessRole === 'owner' || c.accessRole === 'writer') && /仕事|work/i.test(c.name || '')) || null;
   }
@@ -22803,11 +22803,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //  作る前に Google 側を見て、すでにあればそれを使う。二重になっている日は一番古い1件だけ残す（どの端末でも同じ1件を選ぶ）。
   async function _leaveDayEvents(calId, k) {
     const d2 = new Date(k + 'T00:00:00'); d2.setDate(d2.getDate() + 1);
-    const q = new URLSearchParams({ timeMin: new Date(k + 'T00:00:00').toISOString(), timeMax: d2.toISOString(), singleEvents: 'true', q: '有給', fields: 'items(id,summary,description,created,start,status)' });
+    const q = new URLSearchParams({ timeMin: new Date(k + 'T00:00:00').toISOString(), timeMax: d2.toISOString(), singleEvents: 'true', fields: 'items(id,summary,description,created,start,status)' });
     const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events?` + q.toString(), { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
     if (!r.ok) return null;
     const j = await r.json();
-    return (j.items || []).filter(e => e.status !== 'cancelled' && e.start && e.start.date === k && /有給/.test(e.summary || '') && (/NotionTODO/.test(e.description || '') || /^🏖/.test(e.summary || '')))
+    return (j.items || []).filter(e => e.status !== 'cancelled' && e.start && e.start.date === k && /有給|会社の休み/.test(e.summary || '') && (/NotionTODO/.test(e.description || '') || /^🏖/.test(e.summary || '')))
       .sort((a, b) => String(a.created || '').localeCompare(String(b.created || '')) || String(a.id).localeCompare(String(b.id)));
   }
   async function _leaveAdoptOrDedupe(cal, k, cur) {
@@ -22827,7 +22827,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const from = new Date(); from.setDate(1); from.setMonth(from.getMonth() - 1);
       const fromK = ymd(from);
       const want = {};
-      Object.keys(R).forEach(k => { const lv = R[k] && R[k].leave; if (lv && lv !== 'none' && k >= fromK) want[k] = lv; });
+      Object.keys(R).forEach(k => { const lv = R[k] && R[k].leave; if (k < fromK) return; if (lv && lv !== 'none') want[k] = lv; else if (R[k] && R[k].holiday) want[k] = 'co'; });   // 会社の休み（勤怠で登録したもの）も「🏖 会社の休み」として入れる（2026-12-11）
       const m = _leaveGcMap(); let n = 0, changed = false;
       let chk = {}; try { chk = JSON.parse(localStorage.getItem('attLeaveGcChk') || '{}') || {}; } catch (e) {}
       for (const k of Object.keys(want).sort()) {
@@ -22847,7 +22847,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           else {
             const d2 = new Date(k + 'T00:00:00'); d2.setDate(d2.getDate() + 1);
             const ev = await gcalApiInsert(cal.id, { summary: _leaveTitle(want[k]), start: { date: k }, end: { date: ymd(d2) },
-              description: '勤怠で記録した有給（NotionTODO が自動で作成）', transparency: 'transparent', reminders: { useDefault: false, overrides: [] } });
+              description: (want[k] === 'co' ? '勤怠で記録した会社の休み' : '勤怠で記録した有給') + '（NotionTODO が自動で作成）', transparency: 'transparent', reminders: { useDefault: false, overrides: [] } });
             if (ev && ev.id) m[k] = { id: ev.id, cal: cal.id, kind: want[k] };
             delete chk[k]; try { localStorage.setItem('attLeaveGcChk', JSON.stringify(chk)); } catch (_) {}   // 別の端末と同時に作ったかもしれないので、次の回にもう一度確かめる
           }
@@ -27496,7 +27496,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{ clearTimeout(window._attRedrawT); window._attRedrawT=setTimeout(function(){ try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof applySchedView==='function') applySchedView(); }catch(e){} }, 50); }catch(e){}
   }
   // その日の有給（'full'=全休 / 'am'=午前休 / 'pm'=午後休 / なし=null）。スケジュール側の表示用
-  window.attLeaveOn=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; return (rec && rec.leave && rec.leave!=='none') ? rec.leave : null; }catch(e){ return null; } };
+  window.attLeaveOn=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; return (rec && rec.leave && rec.leave!=='none') ? rec.leave : (rec && rec.holiday) ? 'co' : null; }catch(e){ return null; } };   // 'co'＝会社の休み（2026-12-11）
 
   var S=loadSet(), R=loadRec();
   var todayKey=ymd(new Date());
