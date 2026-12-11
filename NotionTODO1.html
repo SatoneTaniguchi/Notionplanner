@@ -409,6 +409,10 @@
 
   .tl-task-card.past { opacity: 0.35; }
   .tl-task-card.dragging { opacity: 0.3; }
+  /* 2026-12-11 長押しの進み具合：カードの下に紫の線が伸び、満ちたら持ち上がる */
+  .tl-holding { filter: brightness(.97); }
+  .tl-holdbar { position:absolute; left:6px; bottom:3px; height:3px; width:0; max-width:calc(100% - 12px); border-radius:2px; background:#8b7cf6; opacity:.85; pointer-events:none; z-index:3; animation: tlHoldFill linear forwards; }
+  @keyframes tlHoldFill { from { width:0; } to { width:calc(100% - 12px); } }
 
   /* 「この日だけ/この日以降」選択シート */
   .scope-overlay {
@@ -2739,7 +2743,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1076</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1077</div>
       </div>
     </div>
     <div class="header-right">
@@ -3013,7 +3017,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1076</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1077</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -19670,6 +19674,26 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     requestAnimationFrame(() => requestAnimationFrame(run));
   }
 
+  // 2026-12-11 長押しの待ち時間（カードの下に線が伸びて、満ちたら持ち上がる）
+  function _holdFxStart(card, ms) {
+    _holdFxStop(card);
+    card._holdAt = Date.now();
+    card._holdT = setTimeout(() => {
+      try {
+        const b = document.createElement('div'); b.className = 'tl-holdbar';
+        b.style.animationDuration = Math.max(100, ms - 200) + 'ms';
+        card.appendChild(b); card.classList.add('tl-holding');
+      } catch (e) {}
+    }, 200);
+  }
+  function _holdFxStop(card) {
+    clearTimeout(card._holdT); card._holdAt = 0;
+    card.classList.remove('tl-holding');
+    card.querySelectorAll(':scope > .tl-holdbar').forEach(b => b.remove());
+  }
+  // 長押しを待っている間（押してから0.2秒より後）の小さな指のぶれで、iPhone がスクロールを始めてしまわないように
+  function _holdBlockScroll(card) { return !!(card._holdAt && Date.now() - card._holdAt > 200); }
+
   // 2026-12-11 ドラッグで置いたカードを、指を離した位置（ゴーストの位置）にそのまま見せてから、ふわっと着地させる
   function _settleDropped(sel, ghostTop) {
     try {
@@ -19708,6 +19732,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       touchMoved = false;
       longPressTimer = setTimeout(() => {
         try { const _sel = window.getSelection && window.getSelection(); if (_sel) _sel.removeAllRanges(); } catch (e) {}   // 長押しで選ばれた文字を外す
+        _holdFxStop(card);
         if (touchMoved) return; // 指が動いていたらドラッグ開始しない
         isDragging = true;
         lastClientY = touchStartY; // 指の現在位置で初期化（0のまま誤って上端スクロールするのを防ぐ）
@@ -19794,7 +19819,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, (window.DRAG_HOLD_MS || 5000)); // 2026-12-11 「誤反応するので5秒以上長押ししたら」→ 5秒（window.DRAG_HOLD_MS で変えられる）
+      }, (window.DRAG_HOLD_MS || 2000)); // 2026-12-11 5秒だと待つ間に指がずれてスクロールに取られ動かなかった → 2秒＋進み具合の線（window.DRAG_HOLD_MS で変えられる）
     }
 
     function updateDragTime(clientY) {
@@ -19886,6 +19911,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // タッチイベント
     card.addEventListener('touchstart', function(e) {
       startLongPress(e.touches[0].clientY);
+      _holdFxStart(card, window.DRAG_HOLD_MS || 2000);
     }, { passive: true });
 
     card.addEventListener('touchmove', function(e) {
@@ -19895,16 +19921,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         e.preventDefault();
         moveDrag(e.touches[0].clientY);
       } else if (touchMoved) {
-        clearTimeout(longPressTimer);
+        clearTimeout(longPressTimer); _holdFxStop(card);
+      } else if (_holdBlockScroll(card)) {
+        e.preventDefault();   // 長押しの途中の小さなぶれでスクロールに取られないように
       }
     }, { passive: false });
 
     card.addEventListener('touchend', function(e) {
+      _holdFxStop(card);
       endDrag(e);
     });
 
     card.addEventListener('touchcancel', function() {
-      clearTimeout(longPressTimer);
+      clearTimeout(longPressTimer); _holdFxStop(card);
       const was = isDragging;
       isDragging = false;
       card.classList.remove('dragging');
@@ -19948,6 +19977,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       touchMoved = false;
       longPressTimer = setTimeout(() => {
         try { const _sel = window.getSelection && window.getSelection(); if (_sel) _sel.removeAllRanges(); } catch (e) {}   // 長押しで選ばれた文字を外す
+        _holdFxStop(card);
         if (touchMoved) return;
         isDragging = true;
         lastClientY = touchStartY;
@@ -20005,7 +20035,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, (window.DRAG_HOLD_MS || 5000));   // 2026-12-11 5秒
+      }, (window.DRAG_HOLD_MS || 2000));   // 2026-12-11 2秒
     }
 
     function updateDragTime(clientY) {
@@ -20080,16 +20110,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     card.addEventListener('touchstart', function(e) {
       startLongPress(e.touches[0].clientY);
+      _holdFxStart(card, window.DRAG_HOLD_MS || 2000);
     }, { passive: true });
     card.addEventListener('touchmove', function(e) {
       const dy = Math.abs(e.touches[0].clientY - touchStartY);
       if (dy > 16) touchMoved = true;   // 2026-12-11 8→16px（5秒の長押し中の指の小さなぶれで取り消されないように）
       if (isDragging) { e.preventDefault(); moveDrag(e.touches[0].clientY); }
-      else if (touchMoved) { clearTimeout(longPressTimer); }
+      else if (touchMoved) { clearTimeout(longPressTimer); _holdFxStop(card); }
+      else if (_holdBlockScroll(card)) { e.preventDefault(); }
     }, { passive: false });
-    card.addEventListener('touchend', function(e) { endDrag(e); });
+    card.addEventListener('touchend', function(e) { _holdFxStop(card); endDrag(e); });
     card.addEventListener('touchcancel', function() {
-      clearTimeout(longPressTimer);
+      clearTimeout(longPressTimer); _holdFxStop(card);
       const was = isDragging;
       isDragging = false;
       card.classList.remove('dragging');
