@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1091</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1092</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1091</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1092</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3424,8 +3424,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   <div style="display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#fff6d6,#ffe9a8);border:1px solid #f4dc8a;border-radius:18px;padding:16px 18px;margin-bottom:18px;">
     <div style="font-size:34px;line-height:1;"><span class="coin-ico"></span></div>
     <div>
-      <div style="font-size:12px;color:#9a7b1a;font-weight:600;">貯まったコイン</div>
-      <div style="font-size:28px;font-weight:800;color:#7a5d00;line-height:1.1;"><span data-coin-count>0</span> <span style="font-size:14px;font-weight:700;">コイン</span></div>
+      <div style="font-size:12px;color:#9a7b1a;font-weight:600;">ためた金額</div>
+      <div style="font-size:28px;font-weight:800;color:#7a5d00;line-height:1.1;"><span data-coin-count>0</span> <span style="font-size:14px;font-weight:700;">円</span></div>
     </div>
   </div>
 
@@ -3540,7 +3540,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 </div>
 
 <div id="coinToast" style="display:none;position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:4000;background:#2a2730;color:#fff;border-radius:24px;padding:10px 18px;align-items:center;gap:8px;font-size:14px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,0.25);">
-  <span style="font-size:18px;"><span class="coin-ico"></span></span> +1 コイン！
+  <span style="font-size:18px;"><span class="coin-ico"></span></span> +1円！
 </div>
 
 <!-- 🎁 ごほうび画面 -->
@@ -3570,7 +3570,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     <div style="font-size:17px;font-weight:700;margin-bottom:16px;color:#2a2730;">ごほうびを追加</div>
     <input id="rwAddName" placeholder="名前（例: アイスを食べる）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;box-sizing:border-box;">
     <input id="rwAddEmoji" placeholder="絵文字（例: 🍦）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;box-sizing:border-box;">
-    <input id="rwAddCost" type="number" inputmode="numeric" placeholder="必要コイン（例: 15）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:16px;box-sizing:border-box;">
+    <input id="rwAddCost" type="number" inputmode="numeric" placeholder="必要な金額（円。例: 400）" style="width:100%;background:#f4f1f1;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-family:inherit;outline:none;margin-bottom:16px;box-sizing:border-box;">
     <div style="display:flex;gap:8px;">
       <button onclick="rewardCloseAddForm()" style="flex:1;background:#f4f1f1;color:#2a2730;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">キャンセル</button>
       <button onclick="rewardSubmitAdd()" style="flex:1;background:#2a2730;color:#fff;border:none;border-radius:12px;padding:12px 0;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">追加</button>
@@ -10067,7 +10067,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     showToast('<div style="display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;">'
       + head
       + '<div style="font-size:14px;font-weight:700;">' + praise + '</div>'
-      + '<div><span class="coin-ico"></span> +' + (amt != null ? amt : 1) + ' コイン</div>'
+      + '<div><span class="coin-ico"></span> +' + (amt != null ? amt : 1) + ' 円</div>'
       + (extra ? '<div style="font-size:11.5px;font-weight:700;color:#d9d2ff;">' + extra + '</div>' : '')
       + '</div>');
   }
@@ -10464,10 +10464,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   const TICKET_VALUE = 1000;   // 券1枚＝1000コイン分
   function rewardCategory(cost) {
     cost = cost || 0;
-    if (cost >= 5000) return { k: 4, label: '特別な願い', sub: '5000コイン〜', ico: '🌟' };
-    if (cost >= 2000) return { k: 3, label: '大きい願い', sub: '2000〜4999コイン', ico: '🎁' };
-    if (cost >= 1000) return { k: 2, label: '中くらいの願い', sub: '1000〜1999コイン', ico: '🍰' };
-    return { k: 1, label: '小さい願い', sub: '1000コイン未満', ico: '🍬' };
+    if (cost >= 5000) return { k: 4, label: '特別な願い', sub: '5000円〜', ico: '🌟' };
+    if (cost >= 2000) return { k: 3, label: '大きい願い', sub: '2000〜4999円', ico: '🎁' };
+    if (cost >= 1000) return { k: 2, label: '中くらいの願い', sub: '1000〜1999円', ico: '🍰' };
+    return { k: 1, label: '小さい願い', sub: '1000円未満', ico: '🍬' };
   }
   // 券とコインの組み合わせを決めて交換する。券はおつりが出ない（余った分は消える）ので、足りないときだけ確認つきで多めに使う
   function rewardRedeemPlan(r) {
@@ -10482,12 +10482,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function rewardRedeem(r) {
     if (!r) return;
     const pl = rewardRedeemPlan(r);
-    if (!pl.ok) { alert('コインが足りません' + (pl.tk ? '（券 ' + pl.tk + '枚は1枚＝1000コイン分です）' : '')); return; }
+    if (!pl.ok) { alert('お金が足りません' + (pl.tk ? '（券 ' + pl.tk + '枚は1枚＝1000円分です）' : '')); return; }
     const parts = [];
     if (pl.tickets) parts.push('券' + pl.tickets + '枚');
-    if (pl.coins) parts.push(pl.coins + 'コイン');
+    if (pl.coins) parts.push(pl.coins + '円');
     let msg = '「' + r.name + '」を ' + parts.join('＋') + ' で交換しますか？';
-    if (pl.waste > 0) msg += '\n\n⚠️ 券はおつりが出ないので、' + pl.waste + 'コイン分がもったいないです。';
+    if (pl.waste > 0) msg += '\n\n⚠️ 券はおつりが出ないので、' + pl.waste + '円分がもったいないです。';
     if (!confirm(msg)) return;
     const done = () => {
       if (pl.tickets) {
@@ -10520,7 +10520,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //   ・毎日1個：継続（集中する1つ）を記録 ／ ボーナス1個：今日の日課をぜんぶ達成
   //   ・タスクを終えるごとにも：ポイント制（2026-12-11。10ptで1枚・上限なし・翌日へ持ち越しなし）
   //   ・シールは完全ランダム（種類×色×表情×アクセ×レア度）。同じものが出にくく飽きない
-  //   ・20個でカード完成 → ごほうび券1枚（1000コイン分の金券。貯められる。コインと組み合わせて願いに使う）
+  //   ・20個でカード完成 → ごほうび券1枚（1000コイン分の金券。貯められる。円と組み合わせて願いに使う）
   //   ・キャラは“オリジナル”。自分の好きな画像（ちいかわ等）は「画像を追加」で混ぜられる
   // ============================================================
   const STAMP_KEY = 'stampCard', STAMP_CUSTOM_KEY = 'stampCustom';
@@ -11088,7 +11088,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     st.completed = st.completed.slice(0, 20);
     st.slots = [];
     stampSave(st);
-    showRewardToast('🎟 ごほうび券をゲット！（1000コイン分）');
+    showRewardToast('🎟 ごほうび券をゲット！（1000円分）');
     stampRender();
     if (st.pending.length) setTimeout(stampReveal, 500);
   }
@@ -11106,8 +11106,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
     ov.innerHTML = `<div class="st-tk-box">
       <div class="st-tk-title">🎟 ごほうび券をつかう（${st.tickets.length}枚）</div>
-      <div class="st-tk-sub">券1枚＝1000コイン分。足りない分はコインで。おつりは出ません</div>
-      <div class="st-tk-list">${list.map(r => `<button class="st-tk-item" data-id="${stampEsc(r.id)}"><span>${stampEsc(r.emoji)} ${stampEsc(r.name)}</span><small>${r.cost}コイン（${rewardCategory(r.cost).label}）</small></button>`).join('') || '<div class="st-tk-sub">ごほうび一覧が空です。先に願いを登録してください</div>'}</div>
+      <div class="st-tk-sub">券1枚＝1000円分。足りない分は円で。おつりは出ません</div>
+      <div class="st-tk-list">${list.map(r => `<button class="st-tk-item" data-id="${stampEsc(r.id)}"><span>${stampEsc(r.emoji)} ${stampEsc(r.name)}</span><small>${r.cost}円（${rewardCategory(r.cost).label}）</small></button>`).join('') || '<div class="st-tk-sub">ごほうび一覧が空です。先に願いを登録してください</div>'}</div>
       <button class="st-tk-close">やめる</button>
     </div>`;
     document.body.appendChild(ov);
@@ -11754,7 +11754,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="st-card">
         <div class="st-card-h"><b>🎴 スタンプカード ${st.cards + 1}枚目</b><span>${st.slots.length} / ${STAMP_PER_CARD}</span></div>
         <div class="st-grid">${slots}</div>
-        ${full ? '<button class="st-btn gold" onclick="stampClaimCard()">🎉 カード完成！ごほうび券をうけとる（1000コイン分）</button>' : ''}
+        ${full ? '<button class="st-btn gold" onclick="stampClaimCard()">🎉 カード完成！ごほうび券をうけとる（1000円分）</button>' : ''}
       </div>
       <div class="st-card">
         <div class="st-card-h"><b>今日のスタンプ</b><span>上限なし</span></div>
@@ -11767,7 +11767,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       </div>
       <div class="st-card">
         <div class="st-card-h"><b>🎟 ごほうび券</b><span>${tk}枚</span></div>
-        <div class="st-red">20枚そろえるともらえる券。<b>1枚＝1000コイン分</b>の金券で、ためておけます（上限・期限なし）。コインと組み合わせて願いと交換できます（おつりは出ません）。</div>
+        <div class="st-red">20枚そろえるともらえる券。<b>1枚＝1000円分</b>の金券で、ためておけます（上限・期限なし）。円と組み合わせて願いと交換できます（おつりは出ません）。</div>
         ${tk ? '<button class="st-btn gold" onclick="stampUseTicket()">券をつかう</button>' : ''}
         ${st.redeemed.length ? '<div class="st-red" style="margin-top:10px;color:#9a94a0">' + st.redeemed.slice(0, 5).map(r => { const d = new Date(r.at); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + stampEsc(r.name); }).join('<br>') + '</div>' : ''}
       </div>
@@ -11842,13 +11842,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return `<div style="background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);display:flex;flex-direction:column;align-items:center;text-align:center;">
         <div style="font-size:40px;line-height:1;margin-bottom:10px;">${r.emoji}</div>
         <div style="font-size:14px;font-weight:600;color:#2a2730;line-height:1.3;">${r.name}</div>
-        <div style="font-size:11px;color:#a77b00;margin-top:4px;">${r.cost}コイン</div>
+        <div style="font-size:11px;color:#a77b00;margin-top:4px;">${r.cost}円</div>
         ${footer}
       </div>`;
     };
     const grid = inner => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;">' + inner + '</div>';
     let html = '';
-    if (tkN) html += `<div style="background:#fff8e1;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#7a5d00;">🎟 ごほうび券 <b>${tkN}枚</b>（1枚＝1000コイン分・コインと組み合わせて使えます）</div>`;
+    if (tkN) html += `<div style="background:#fff8e1;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#7a5d00;">🎟 ごほうび券 <b>${tkN}枚</b>（1枚＝1000円分・お金と組み合わせて使えます）</div>`;
     // 値段でカテゴリが決まる。小→中→大→特別の順に並べる
     [1, 2, 3, 4].forEach(k => {
       const items = rewards.filter(r => rewardCategory(r.cost).k === k).sort((a, b) => (a.cost - b.cost) || (a.order - b.order));
@@ -11891,7 +11891,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const emoji = document.getElementById('rwAddEmoji').value.trim() || '🎁';
     const cost = parseInt(document.getElementById('rwAddCost').value, 10);
     if (!name) { alert('名前を入力してください'); return; }
-    if (!cost || cost <= 0) { alert('必要コインを正しく入力してください'); return; }
+    if (!cost || cost <= 0) { alert('必要な金額を正しく入力してください'); return; }
     rewardCreate(name, cost, emoji)
       .then(() => { rewardCloseAddForm(); renderRewardList(); })
       .catch(e => alert('追加に失敗しました: ' + e.message));
@@ -30941,7 +30941,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return best;
   }
   window.gameAgeMult=function(t){ if(!isGameTask(t)) return 1; var a=ageDays(t); return a>=30?3:a>=14?2:a>=7?1.5:1; };
-  window.gameAgeBadge=function(t){ var m=window.gameAgeMult(t); if(m<=1) return ''; return '<span class="g-age" title="'+ageDays(t)+'日ねかせたタスク。片づけるとコイン×'+m+'">💰×'+m+'</span>'; };
+  window.gameAgeBadge=function(t){ var m=window.gameAgeMult(t); if(m<=1) return ''; return '<span class="g-age" title="'+ageDays(t)+'日ねかせたタスク。片づけるとお小遣い×'+m+'">💰×'+m+'</span>'; };
 
   // ---- 今日のクエスト ----
   function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today()) q={ date:today(), ids:[] }; return q; }catch(e){ return { date:today(), ids:[] }; } }
