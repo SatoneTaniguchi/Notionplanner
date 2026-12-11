@@ -2755,7 +2755,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1090</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1091</div>
       </div>
     </div>
     <div class="header-right">
@@ -3031,7 +3031,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1090</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1091</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -9955,6 +9955,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         if (tm.state === 'running' && tm.runningSince) actualMin += (Date.now() - new Date(tm.runningSince).getTime()) / 60000;
       }
     } catch (e) {}
+    try { const mh = parseFloat(task['(C)手入力実績時間_out']); if (mh > 0) actualMin = Math.max(actualMin, mh * 60); } catch (e) {}   // 2026-12-11 手入力の実績も実績
     if (actualMin >= 1) {
       let c = 30 * (actualMin / 60); // 実働1時間あたり約30コイン（見積もりの26より上）
       if (isYuu) c += 4;             // 優先度ボーナス
@@ -9962,23 +9963,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return Math.max(8, Math.min(200, Math.round(c)));
     }
 
-    // 実績なし: 従来の見積もりベース（実績ありより控えめ＝傾斜をつける）
-    const est = parseFloat(task['(C)見込み/h']);
-    const hasEst = !isNaN(est) && est > 0;
-    const isShort = /短/.test(kikan) || /^\s*1\./.test(kikan) || /^\s*3\./.test(kikan) || /<\s*30m/.test(kikan);
-    const isLong  = /長/.test(kikan) || /^\s*2\./.test(kikan) || /^\s*4\./.test(kikan) || />\s*30m/.test(kikan);
-    let coins;
-    if (hasEst) {
-      coins = 26 * est;
-      if (isYuu) coins += 3;
-    } else if (isShort) {
-      coins = isYuu ? 14 : 10;
-    } else if (isLong) {
-      coins = isYuu ? 38 : 32;
-    } else {
-      coins = 12;
-    }
-    return Math.max(5, Math.min(150, Math.round(coins)));
+    // 2026-12-11 ごほうび経済の見直し：実績（タイマー・手入力）なし＝3コインに統一（記録なし＝最小。見込みや種類では変えない）
+    return 3;
   }
   // ゲーム（2026-12-05）：長く残っていたタスクほどコイン倍率（討伐ボーナス）。罰はなし
   { const _tc0 = taskCoins; taskCoins = function(task){ const c = _tc0(task); try { const m = (typeof window.gameAgeMult === 'function') ? window.gameAgeMult(task) : 1; return Math.round(c * m); } catch(e){ return c; } }; }
@@ -9988,13 +9974,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const s = getRewardStore();
     if (s.completions.some(c => c.key === key && c.dateStr === dateStr)) return;
     const base = Math.max(1, Math.round(coins != null ? coins : 10));
-    const roll = rollCoinBonus(base);                 // ★当たり抽選（ベースはそのまま、上に運を乗せる）
+    // 2026-12-11 当たりはベース15コイン以上のタスクだけ（5分タスクで3倍が出ないように）。クエスト・カードの固定ボーナスは当たりなし
+    const roll = (base >= 15 && !/^(quest_|questitem_|stampcard_)/.test(String(key))) ? rollCoinBonus(base) : { total: base, tier: 'normal' };   // ★当たり抽選（ベースはそのまま、上に運を乗せる）
     const amt = roll.total;
     s.completions.push({ key, name: name || '', dateStr, ts: new Date().toISOString(), coins: amt });
     s.coins = (s.coins || 0) + amt;
     saveRewardStore(s);
     let _stl = '';   // タスク3個ごとにシール（2026-12-10）。進み具合はコインの知らせの中に1行で出す
-    try { if (typeof stampTaskDone === 'function') { const r = stampTaskDone(key, dateStr); if (r) _stl = r.got ? '🎴 シールが出たよ！' : (r.left > 0 ? '🎴 シールまで あと' + r.left + '個' : ''); } } catch (e) {}
+    try { if (typeof stampTaskDone === 'function') { const r = stampTaskDone(key, dateStr); if (r) _stl = r.got ? '🎴 シールが出たよ！' : (r.left > 0 ? '🎴 シールまで あと' + r.left + 'pt' : ''); } } catch (e) {}
     showCoinToast(amt, roll.tier, base, _stl);        // ★当たり演出つき
     // Notion 獲得履歴へ自動バックアップ（pageIdを後で完了ログに紐付け）
     if (earnedConfigured()) {
@@ -10473,34 +10460,71 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return notionApiCall('/pages', 'POST', { parent: { database_id: notionSettings.rewardDbId }, properties: props });
   }
 
-  function rewardRedeemById(id) {
-    const r = _rewardCache.find(x => x.id === id);
+  // 2026-12-11 願いの値段でカテゴリが自動で決まる（小<1000／中1000〜1999／大2000〜4999／特別5000〜）。ごほうびは交換しても消えない
+  const TICKET_VALUE = 1000;   // 券1枚＝1000コイン分
+  function rewardCategory(cost) {
+    cost = cost || 0;
+    if (cost >= 5000) return { k: 4, label: '特別な願い', sub: '5000コイン〜', ico: '🌟' };
+    if (cost >= 2000) return { k: 3, label: '大きい願い', sub: '2000〜4999コイン', ico: '🎁' };
+    if (cost >= 1000) return { k: 2, label: '中くらいの願い', sub: '1000〜1999コイン', ico: '🍰' };
+    return { k: 1, label: '小さい願い', sub: '1000コイン未満', ico: '🍬' };
+  }
+  // 券とコインの組み合わせを決めて交換する。券はおつりが出ない（余った分は消える）ので、足りないときだけ確認つきで多めに使う
+  function rewardRedeemPlan(r) {
+    const tk = stampLoad().tickets.length, bal = getCoinBalance(), cost = r.cost || 0;
+    let n = Math.min(tk, Math.floor(cost / TICKET_VALUE)), coins = cost - n * TICKET_VALUE, waste = 0;
+    if (coins > bal) {
+      if (tk > n && (n + 1) * TICKET_VALUE >= cost) { n += 1; waste = n * TICKET_VALUE - cost; coins = 0; }
+      else return { ok: false, tk: tk, bal: bal };
+    }
+    return { ok: true, tickets: n, coins: coins, waste: waste };
+  }
+  function rewardRedeem(r) {
     if (!r) return;
-    if (getCoinBalance() < r.cost) { alert('コインが足りません'); return; }
-    if (!confirm(`「${r.name}」を ${r.cost} コインで交換しますか？`)) return;
+    const pl = rewardRedeemPlan(r);
+    if (!pl.ok) { alert('コインが足りません' + (pl.tk ? '（券 ' + pl.tk + '枚は1枚＝1000コイン分です）' : '')); return; }
+    const parts = [];
+    if (pl.tickets) parts.push('券' + pl.tickets + '枚');
+    if (pl.coins) parts.push(pl.coins + 'コイン');
+    let msg = '「' + r.name + '」を ' + parts.join('＋') + ' で交換しますか？';
+    if (pl.waste > 0) msg += '\n\n⚠️ 券はおつりが出ないので、' + pl.waste + 'コイン分がもったいないです。';
+    if (!confirm(msg)) return;
+    const done = () => {
+      if (pl.tickets) {
+        const st = stampLoad();
+        st.tickets.splice(0, pl.tickets);
+        st.redeemed.unshift({ name: r.name, at: Date.now() });
+        st.redeemed = st.redeemed.slice(0, 50);
+        stampSave(st);
+      }
+      if (pl.coins) { const s = getRewardStore(); s.spent = (s.spent || 0) + pl.coins; saveRewardStore(s); }
+      updateCoinDisplays();
+      showRewardToast('「' + r.name + '」を交換しました！');
+      try { renderRewardList(); } catch (e) {}
+      try { if (document.getElementById('rwStampView')) stampRender(); } catch (e) {}
+    };
+    if (!pl.coins) { done(); return; }   // 券だけのときは消費コインが0なので履歴DBには書かない（券の履歴はスタンプ画面に残る）
     const props = {};
     props[HISTORY_PROPS.name] = { title: [{ text: { content: r.name } }] };
-    props[HISTORY_PROPS.cost] = { number: r.cost };
+    props[HISTORY_PROPS.cost] = { number: pl.coins };
     notionApiCall('/pages', 'POST', { parent: { database_id: notionSettings.historyDbId }, properties: props })
-      .then(() => {
-        const s = getRewardStore(); s.spent = (s.spent || 0) + r.cost; saveRewardStore(s);
-        updateCoinDisplays();
-        showRewardToast(`「${r.name}」を交換しました！`);
-        renderRewardList();
-      })
+      .then(done)
       .catch(e => alert('交換に失敗しました: ' + e.message));
+  }
+  function rewardRedeemById(id) {
+    rewardRedeem(_rewardCache.find(x => x.id === id));
   }
 
   // ============================================================
   // 🎴 スタンプカード（ボンボンドロップ風シール）
   //   ・毎日1個：継続（集中する1つ）を記録 ／ ボーナス1個：今日の日課をぜんぶ達成
-  //   ・タスクを終えるごとにも（2026-12-10）：その日のタスク 3個目・6個目 で1枚ずつ（毎回だと多いので。1日 最大2枚）
+  //   ・タスクを終えるごとにも：ポイント制（2026-12-11。10ptで1枚・上限なし・翌日へ持ち越しなし）
   //   ・シールは完全ランダム（種類×色×表情×アクセ×レア度）。同じものが出にくく飽きない
-  //   ・10個でカード完成 → ごほうび券1枚＋ボーナスコイン。券は好きなごほうびと交換
+  //   ・20個でカード完成 → ごほうび券1枚（1000コイン分の金券。貯められる。コインと組み合わせて願いに使う）
   //   ・キャラは“オリジナル”。自分の好きな画像（ちいかわ等）は「画像を追加」で混ぜられる
   // ============================================================
   const STAMP_KEY = 'stampCard', STAMP_CUSTOM_KEY = 'stampCustom';
-  const STAMP_PER_CARD = 10, STAMP_CARD_COINS = 100;
+  const STAMP_PER_CARD = 20, STAMP_CARD_COINS = 0;   // 2026-12-11 20枚で券1枚（約1週間）。100コインのボーナスはなくした（カード＝券だけ）
   function stampLoad() {
     let o = null;
     try { o = JSON.parse(localStorage.getItem(STAMP_KEY) || 'null'); } catch (e) {}
@@ -10892,13 +10916,39 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
 
   // ---- タスクを終えたとき（2026-12-10）----
-  //  その日に終えたタスク（日課・クエスト・カード完成は数えない）が 3個・6個 になったら1枚ずつ。
+  //  2026-12-11 ポイント制：その日に終えたタスク（日課・クエスト・カード完成は数えない）ごとにポイントが貯まり、10ptで1枚（上限なし）。
+  //  ポイントは翌日へ持ち越さない（余りはその日で消える）。実績が15分以下=2pt／16〜59分=3pt／60分以上=5pt／実績なし=1pt。
   //  数えたタスクIDを覚えておくので、完了を外して付け直しても二重には数えない
-  const STAMP_TASK_STEP = 3, STAMP_TASK_MAX = 2;
+  const STAMP_PT_PER = 10;
+  function stampPtsFor(t) {
+    let m = 0;
+    try {
+      const tm = t && t._timer;
+      if (tm) { m = (tm.netMs || 0) / 60000; if (tm.state === 'running' && tm.runningSince) m += (Date.now() - new Date(tm.runningSince).getTime()) / 60000; }
+      const mh = parseFloat(t && t['(C)手入力実績時間_out']); if (mh > 0) m = Math.max(m, mh * 60);
+    } catch (e) {}
+    if (m >= 60) return 5;
+    if (m > 15) return 3;
+    if (m > 0) return 2;
+    return 1;
+  }
+  // 今日のポイントに足して、10ptごとに1枚出す。{got:出た枚数, left:次の1枚まであと何pt}
+  function stampAddPoints(pts, ds) {
+    ds = ds || ymd(new Date());
+    const st = stampLoad(), a = st.awarded[ds] || {};
+    a.pt = (a.pt || 0) + pts; a.pg = a.pg || 0;
+    let got = 0;
+    while (Math.floor(a.pt / STAMP_PT_PER) > a.pg) { a.pg++; st.pending.push(stampDraw()); got++; }
+    st.awarded[ds] = a; stampSave(st);
+    stampUpdateBanner();
+    if (document.getElementById('rewardOverlay') && document.getElementById('rewardOverlay').style.display !== 'none' && rewardTab === 'stamp') stampRender();
+    return { got: got, left: STAMP_PT_PER - (a.pt % STAMP_PT_PER) };
+  }
+  window.stampAddPoints = stampAddPoints;
   function stampTaskDone(key, dateStr) {
     try {
       key = String(key || '');
-      if (!key || /^(quest_|stampcard_)/.test(key)) return null;
+      if (!key || /^(quest_|questitem_|stampcard_)/.test(key)) return null;
       const t = (typeof tasks !== 'undefined' && Array.isArray(tasks)) ? tasks.find(x => x && (x.id === key || x._notionId === key)) : null;
       if (t && (t._type === 'repeat' || t._type === 'repeat_ended') && /習慣|掃除|美容/.test(String(t['(B)種類'] || ''))) return null;   // 日課は別の条件で出る
       const ds = dateStr || ymd(new Date());
@@ -10907,19 +10957,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       a.tk = Array.isArray(a.tk) ? a.tk : [];
       if (a.tk.indexOf(key) >= 0) return null;
       a.tk.push(key);
-      a.tg = a.tg || 0;
-      let got = false;
-      if (a.tg < STAMP_TASK_MAX && a.tk.length >= STAMP_TASK_STEP * (a.tg + 1)) { a.tg++; st.pending.push(stampDraw()); got = true; }
       st.awarded[ds] = a; stampSave(st);
-      stampUpdateBanner();
-      if (document.getElementById('rewardOverlay') && document.getElementById('rewardOverlay').style.display !== 'none' && rewardTab === 'stamp') stampRender();
-      return { got: got, left: stampTaskLeft(a) };
+      const r = stampAddPoints(stampPtsFor(t), ds);
+      return { got: r.got > 0, left: r.left };
     } catch (e) { return null; }
-  }
-  // 次の1枚まであと何個か（今日の分を出しきったら 0）
-  function stampTaskLeft(a) {
-    a = a || {}; const n = (a.tk || []).length, g = a.tg || 0;
-    return g >= STAMP_TASK_MAX ? 0 : Math.max(0, STAMP_TASK_STEP * (g + 1) - n);
   }
   window.stampTaskDone = stampTaskDone;
   // 2026-12-11 その日のタスク（🎠定期も）を全部クリアしたら1枚（1日1回）
@@ -10934,7 +10975,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     } catch (e) { return false; }
   };
 
-  // ---- 今日の条件チェック（1日：継続＋日課ぜんぶ＝最大2個）----
+  // ---- 今日の条件チェック（継続1枚＋今日の🎠定期ぜんぶで1枚。ポイント分は別。シール数の上限なし）----
   function stampCheckToday() {
     try {
       const st = stampLoad(), now = new Date(), ds = ymd(now);
@@ -10943,9 +10984,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const f = (typeof getChallengeFocusTask === 'function') ? getChallengeFocusTask() : null;
         if (f && habitOccursOn(f, now) && isHabitDoneOn(f.id, ds)) { a.main = true; st.pending.push(stampDraw()); changed = true; }
       }
-      if (!a.bonus) {
-        const list = (getHabitTasks(false, ['習慣', '掃除', '美容']) || []).filter(t => habitOccursOn(t, now));
-        if (list.length >= 2 && list.every(t => isHabitDoneOn(t.id, ds))) { a.bonus = true; st.pending.push(stampDraw()); changed = true; }
+      if (!a.bonus) {   // 2026-12-11 今日の🎠定期（日課も）をぜんぶ達成で1枚（1つ以上あるとき）
+        const list = (tasks || []).filter(t => t && t._type === 'repeat' && !t._habitTemplateId && !t._endedAt && !t._pseudo && (function () {
+          try {
+            if (typeof isRoutineKind === 'function' && isRoutineKind(t)) return typeof habitRowOn === 'function' ? habitRowOn(t, now) : habitOccursOn(t, now);
+            if (typeof isHabitSkipped === 'function' && isHabitSkipped(t.id, ds)) return false;
+            return typeof repeatTemplateOccursOn === 'function' ? repeatTemplateOccursOn(t, now) : false;
+          } catch (e) { return false; }
+        })());
+        if (list.length >= 1 && list.every(t => isHabitDoneOn(t.id, ds))) { a.bonus = true; st.pending.push(stampDraw()); changed = true; }
       }
       if (changed) {
         st.awarded[ds] = a;
@@ -11041,8 +11088,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     st.completed = st.completed.slice(0, 20);
     st.slots = [];
     stampSave(st);
-    try { awardCompletion('stampcard_' + st.cards, 'スタンプカード完成', ymd(new Date()), STAMP_CARD_COINS); updateCoinDisplays(); } catch (e) {}
-    showRewardToast('🎟 ごほうび券をゲット！＋コインボーナス');
+    showRewardToast('🎟 ごほうび券をゲット！（1000コイン分）');
     stampRender();
     if (st.pending.length) setTimeout(stampReveal, 500);
   }
@@ -11054,32 +11100,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (!st.tickets.length) return;
     let list = _rewardCache || [];
     if (!list.length) { try { list = await rewardFetchAll(); } catch (e) { list = []; } }
-    list = list.slice().sort((a, b) => b.cost - a.cost);
+    list = list.slice().sort((a, b) => a.cost - b.cost);
     let ov = document.getElementById('stampTicketOv'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'stampTicketOv';
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
     ov.innerHTML = `<div class="st-tk-box">
-      <div class="st-tk-title">🎟 ごほうび券をつかう</div>
-      <div class="st-tk-sub">どれか1つと交換できます（コインは減りません）</div>
-      <div class="st-tk-list">${list.map(r => `<button class="st-tk-item" data-id="${stampEsc(r.id)}"><span>${stampEsc(r.emoji)} ${stampEsc(r.name)}</span><small>${r.cost}コイン相当</small></button>`).join('') || '<div class="st-tk-sub">ごほうび一覧が空です。下に自由に書いてもOK</div>'}</div>
-      <input id="stampTicketFree" class="st-tk-input" placeholder="自由に書く（例: 好きなカフェに行く）">
-      <button class="st-tk-free">これと交換</button>
+      <div class="st-tk-title">🎟 ごほうび券をつかう（${st.tickets.length}枚）</div>
+      <div class="st-tk-sub">券1枚＝1000コイン分。足りない分はコインで。おつりは出ません</div>
+      <div class="st-tk-list">${list.map(r => `<button class="st-tk-item" data-id="${stampEsc(r.id)}"><span>${stampEsc(r.emoji)} ${stampEsc(r.name)}</span><small>${r.cost}コイン（${rewardCategory(r.cost).label}）</small></button>`).join('') || '<div class="st-tk-sub">ごほうび一覧が空です。先に願いを登録してください</div>'}</div>
       <button class="st-tk-close">やめる</button>
     </div>`;
     document.body.appendChild(ov);
-    const use = function (name) {
-      if (!confirm('「' + name + '」と交換しますか？\nごほうび券を1枚つかいます。')) return;
-      const s2 = stampLoad(); if (!s2.tickets.length) return;
-      const tk = s2.tickets.shift();
-      s2.redeemed.unshift({ name: name, at: Date.now() });
-      s2.redeemed = s2.redeemed.slice(0, 50);
-      stampSave(s2); ov.remove(); stampRender();
-      showRewardToast('🎟 「' + name + '」と交換しました！');
-    };
     ov.querySelectorAll('.st-tk-item').forEach(function (b) {
-      b.onclick = function () { const r = list.find(x => x.id === b.getAttribute('data-id')); if (r) use(r.name); };
+      b.onclick = function () { const r = list.find(x => x.id === b.getAttribute('data-id')); if (r) { ov.remove(); rewardRedeem(r); } };
     });
-    ov.querySelector('.st-tk-free').onclick = function () { const v = (document.getElementById('stampTicketFree').value || '').trim(); if (v) use(v); };
     ov.querySelector('.st-tk-close').onclick = function () { ov.remove(); };
   }
   window.stampUseTicket = stampUseTicket;
@@ -11720,19 +11754,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="st-card">
         <div class="st-card-h"><b>🎴 スタンプカード ${st.cards + 1}枚目</b><span>${st.slots.length} / ${STAMP_PER_CARD}</span></div>
         <div class="st-grid">${slots}</div>
-        ${full ? '<button class="st-btn gold" onclick="stampClaimCard()">🎉 カード完成！ごほうび券をうけとる（＋' + STAMP_CARD_COINS + 'コイン）</button>' : ''}
+        ${full ? '<button class="st-btn gold" onclick="stampClaimCard()">🎉 カード完成！ごほうび券をうけとる（1000コイン分）</button>' : ''}
       </div>
       <div class="st-card">
-        <div class="st-card-h"><b>今日のスタンプ</b><span>1日 最大4個</span></div>
+        <div class="st-card-h"><b>今日のスタンプ</b><span>上限なし</span></div>
         <div class="st-cond">
-          <div class="${a.main ? 'ok' : 'no'}">${a.main ? '✅' : '⬜'} 継続${f ? '「' + stampEsc(f.name) + '」' : ''}を記録</div>
-          <div class="${a.bonus ? 'ok' : 'no'}">${a.bonus ? '✅' : '⬜'} 今日の日課をぜんぶ達成（ボーナス）</div>
-          <div class="${(a.tg || 0) >= STAMP_TASK_MAX ? 'ok' : 'no'}">${(a.tg || 0) >= STAMP_TASK_MAX ? '✅' : '⬜'} タスクを ${STAMP_TASK_STEP}個 終えるごとに1枚（今日 ${(a.tk || []).length}個・${a.tg || 0} / ${STAMP_TASK_MAX}枚${(a.tg || 0) < STAMP_TASK_MAX ? '・<b>あと' + stampTaskLeft(a) + '個で1枚</b>' : ''}）</div>
+          <div class="${a.main ? 'ok' : 'no'}">${a.main ? '✅' : '⬜'} 継続${f ? '「' + stampEsc(f.name) + '」' : ''}を記録（1枚）</div>
+          <div class="${a.bonus ? 'ok' : 'no'}">${a.bonus ? '✅' : '⬜'} 今日の🎠定期をぜんぶ達成（1枚）</div>
+          <div class="${a.dc ? 'ok' : 'no'}">${a.dc ? '✅' : '⬜'} 今日のタスク＋定期をぜんぶクリア（1枚）</div>
+          <div class="ok">⭐ タスクのポイント ${a.pt || 0}pt（あと${STAMP_PT_PER - ((a.pt || 0) % STAMP_PT_PER)}ptで1枚・今日 ${a.pg || 0}枚）<br><small style="color:#9a94a0">実績15分以下2pt／16〜59分3pt／60分以上5pt／実績なし1pt。10ptで1枚。余りは明日に持ち越しません</small></div>
         </div>
       </div>
       <div class="st-card">
         <div class="st-card-h"><b>🎟 ごほうび券</b><span>${tk}枚</span></div>
-        <div class="st-red">10個そろえるともらえる券。好きなごほうびと交換できます。</div>
+        <div class="st-red">20枚そろえるともらえる券。<b>1枚＝1000コイン分</b>の金券で、ためておけます（上限・期限なし）。コインと組み合わせて願いと交換できます（おつりは出ません）。</div>
         ${tk ? '<button class="st-btn gold" onclick="stampUseTicket()">券をつかう</button>' : ''}
         ${st.redeemed.length ? '<div class="st-red" style="margin-top:10px;color:#9a94a0">' + st.redeemed.slice(0, 5).map(r => { const d = new Date(r.at); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + stampEsc(r.name); }).join('<br>') + '</div>' : ''}
       </div>
@@ -11795,22 +11830,33 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     let rewards = [];
     try { rewards = await rewardFetchAll(); }
     catch (e) { wrap.innerHTML = '<div style="text-align:center;color:#e8607a;padding:30px;">取得に失敗しました</div>'; return; }
-    const bal = getCoinBalance();
-    let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;">';
-    rewards.forEach(r => {
-      const affordable = bal >= r.cost && r.cost > 0;
-      const pct = r.cost > 0 ? Math.min(100, Math.round(bal / r.cost * 100)) : 0;
+    const bal = getCoinBalance(), tkN = stampLoad().tickets.length;
+    const card = r => {
+      const pl = rewardRedeemPlan(r);
+      const affordable = r.cost > 0 && pl.ok;
+      const pct = r.cost > 0 ? Math.min(100, Math.round((bal + tkN * TICKET_VALUE) / r.cost * 100)) : 0;
+      const label = !affordable ? '' : (pl.tickets ? ('券' + pl.tickets + '枚' + (pl.coins ? '＋' + pl.coins : '') + ' で交換') : (r.cost + ' で交換'));
       const footer = affordable
-        ? `<button onclick='rewardRedeemById(${JSON.stringify(r.id)})' style="margin-top:10px;width:100%;background:#f5c518;color:#5a4500;border:none;border-radius:12px;padding:9px 0;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;"><span class="coin-ico"></span> ${r.cost} で交換</button>`
-        : `<div style="margin-top:10px;width:100%;"><div style="height:7px;background:#ececf3;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#f5c518;border-radius:4px;"></div></div><div style="font-size:11px;color:#9a94a0;text-align:center;margin-top:5px;">${bal}/${r.cost}</div></div>`;
-      html += `<div style="background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);display:flex;flex-direction:column;align-items:center;text-align:center;">
+        ? `<button onclick='rewardRedeemById(${JSON.stringify(r.id)})' style="margin-top:10px;width:100%;background:#f5c518;color:#5a4500;border:none;border-radius:12px;padding:9px 0;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;"><span class="coin-ico"></span> ${label}</button>`
+        : `<div style="margin-top:10px;width:100%;"><div style="height:7px;background:#ececf3;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:#f5c518;border-radius:4px;"></div></div><div style="font-size:11px;color:#9a94a0;text-align:center;margin-top:5px;">${bal}${tkN ? '＋券' + tkN : ''}/${r.cost}</div></div>`;
+      return `<div style="background:#fff;border-radius:18px;padding:16px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);display:flex;flex-direction:column;align-items:center;text-align:center;">
         <div style="font-size:40px;line-height:1;margin-bottom:10px;">${r.emoji}</div>
         <div style="font-size:14px;font-weight:600;color:#2a2730;line-height:1.3;">${r.name}</div>
+        <div style="font-size:11px;color:#a77b00;margin-top:4px;">${r.cost}コイン</div>
         ${footer}
       </div>`;
+    };
+    const grid = inner => '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;">' + inner + '</div>';
+    let html = '';
+    if (tkN) html += `<div style="background:#fff8e1;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;color:#7a5d00;">🎟 ごほうび券 <b>${tkN}枚</b>（1枚＝1000コイン分・コインと組み合わせて使えます）</div>`;
+    // 値段でカテゴリが決まる。小→中→大→特別の順に並べる
+    [1, 2, 3, 4].forEach(k => {
+      const items = rewards.filter(r => rewardCategory(r.cost).k === k).sort((a, b) => (a.cost - b.cost) || (a.order - b.order));
+      if (!items.length) return;
+      const c = rewardCategory(items[0].cost);
+      html += `<div style="font-size:13px;font-weight:800;color:#2a2730;margin:16px 2px 8px;">${c.ico} ${c.label} <span style="font-size:11px;font-weight:600;color:#9a94a0;">${c.sub}</span></div>` + grid(items.map(card).join(''));
     });
-    html += `<div onclick="rewardOpenAddForm()" style="border:2px dashed #d6d3e6;border-radius:18px;min-height:150px;display:flex;align-items:center;justify-content:center;color:#c4c1d4;font-size:34px;cursor:pointer;">＋</div>`;
-    html += '</div>';
+    html += '<div style="margin-top:14px;">' + grid('<div onclick="rewardOpenAddForm()" style="border:2px dashed #d6d3e6;border-radius:18px;min-height:110px;display:flex;align-items:center;justify-content:center;color:#c4c1d4;font-size:34px;cursor:pointer;">＋</div>') + '</div>';
     wrap.innerHTML = html;
   }
 
@@ -13648,7 +13694,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     saveHabitHistory(h);
     { // <span class="coin-ico"></span> 日課達成でもコイン
       const _nm = (template && template.name) || (inst && inst.name) || '';
-      if (newState) awardCompletion(templateId, _nm, dateStr, 8); else revokeCompletion(templateId, dateStr);
+      if (newState) awardCompletion(templateId, _nm, dateStr, 3); else revokeCompletion(templateId, dateStr);
     }
 
     if (inst) {
@@ -30863,7 +30909,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 </script>
 <script>
 // ===== ゲーム（2026-12-05）：今日のクエスト ＋ 討伐ボーナス =====
-//  ・今日のクエスト：今日やるタスクを3つまで選ぶ（今日のTODOのポップアップの先頭）。全部終わったらお祝い＋ボーナス30コイン。
+//  ・2026-12-11 今日のクエスト＝「今日の絶対3つ」：毎朝（最初にアプリを開いたとき）自分で3つ選ぶ。決めずに閉じたら決めるまで開くたびに聞く（新しいタスクも作れる）。
+//    1つ完了ごとに＋20コイン、3つ全部で＋30コイン＋シール2ポイント（合計90コイン＋2pt）。1〜2個だけでも20・40はもらえる（罰なし）。当たり抽選はなし。
+//  ・（旧）今日やるタスクを3つまで選ぶ。全部終わったらお祝い＋ボーナス30コイン。
 //    localStorage gameQuest = { date, ids:[], cleared:true }。日が変わったら空に戻る。
 //  ・討伐ボーナス：長く残っていたタスクほど完了したときのコインが増える（7日〜×1.5、14日〜×2、30日〜×3）。
 //    年齢は「予定日を過ぎた日数」と「アプリで最初に見かけた日（gameSeen）からの日数」の大きい方。あとでやるの行に「💰×2」。
@@ -30921,9 +30969,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return ids;
   }
   function ensureAuto(q){
-    if(q.ids.length || q.manual || q.autoDone) return q;
-    var ids=autoPick(); if(!ids.length) return q;   // タスクを読み込む前は選ばない（読み込み後にもう一度）
-    q.ids=ids; q.autoDone=true; saveQ(q); return q;
+    return q;   // 2026-12-11 おまかせの自動選びはやめた（自分で選ぶ「絶対3つ」。朝のアプリ起動時に聞く）
   }
   // 1つだけ入れ替える（次の候補へ）
   window.gameQuestSwap=function(id){
@@ -30936,32 +30982,53 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function render(){
     var el=document.getElementById('gqQuest'); if(!el) return;
     var q=ensureAuto(Q()), list=qTasks(q), n=list.filter(isDone).length;
-    var h='<div class="gq-card'+(list.length&&n===list.length?' clear':'')+'"><div class="gq-head"><span class="gq-t">⚔️ 今日のクエスト</span>';
+    var h='<div class="gq-card'+(list.length&&n===list.length?' clear':'')+'"><div class="gq-head"><span class="gq-t">⚔️ 今日の絶対3つ</span>';
     if(list.length) h+='<span class="gq-n">'+n+' / '+list.length+'</span>';
-    h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">自分で選ぶ</button></div>';
-    if(!list.length) h+='<div class="gq-empty">今日のクエストにできるタスクがありません</div>';
-    if(list.length && n<list.length) h+='<div class="gq-sub">おまかせで選びました。全部終わるとボーナス🪙30（合わないものは ⇄ で入れ替え）</div>';
-    if(!list.length) {}
+    h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">'+(list.length?'選び直す':'3つ選ぶ')+'</button></div>';
+    if(!list.length) h+='<div class="gq-empty">今日これだけはやる、を3つ決めよう。1つ＋🪙20、3つ全部で＋🪙30＋シール2pt</div>';
     else {
+      if(n<list.length) h+='<div class="gq-sub">1つ終えるごとに🪙20、3つ全部で＋🪙30とシール2pt（全部できなくてもOK）</div>';
       h+='<div class="gq-bar"><i style="width:'+Math.round(n/list.length*100)+'%"></i></div>';
-      list.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isTodayT(t)?'<span class="gq-tag">今日</span>':'')+window.gameAgeBadge(t)+(isDone(t)?'':'<button type="button" class="gq-swap" title="入れ替える" onclick="event.stopPropagation();gameQuestSwap(\''+esc(t.id)+'\')">⇄</button>')+'</div>'; });
-      if(n===list.length) h+='<div class="gq-clear">クエストクリア！🎉'+(q.cleared?' ボーナス獲得済み':'')+'</div>';
+      list.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isTodayT(t)?'<span class="gq-tag">今日</span>':'')+window.gameAgeBadge(t)+'</div>'; });
+      if(n===list.length && list.length>=3) h+='<div class="gq-clear">絶対3つクリア！🎉'+(q.cleared?' ボーナス獲得済み':'')+'</div>';
     }
     el.innerHTML=h+'</div>';
+    try{ decorate(); }catch(e){}
   }
+  // 選んだ3つは、完了するまでスケジュール・あとでやるで目立たせる（今日の優先順位も兼ねる）
+  function decorate(){
+    var q=Q(), ids=q.ids.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); });
+    document.querySelectorAll('.quest-on').forEach(function(el){ var id=el.getAttribute('data-task-id')||el.getAttribute('data-id'); if(ids.indexOf(id)<0) el.classList.remove('quest-on'); });
+    ids.forEach(function(id){
+      var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
+      try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('quest-on'); }); }catch(e){}
+    });
+  }
+  function wrapR(name){ var f=window[name]; if(typeof f!=='function' || f._qWrapped) return; var w=function(){ var r=f.apply(this, arguments); try{ decorate(); }catch(e){} return r; }; w._qWrapped=true; window[name]=w; }
   function checkClear(){
-    var q=Q(), list=qTasks(q); if(!list.length || q.cleared) return;
-    if(list.every(isDone)){
-      q.cleared=true; saveQ(q);
-      try{ awardCompletion('quest_'+q.date, '今日のクエスト達成', q.date, 30); updateCoinDisplays(); }catch(e){}
-      celebrate();
-    }
+    var q=Q(), list=qTasks(q); if(!list.length) return;
+    // 1つ完了ごとに＋20コイン（当たりなし・1つにつき1回）
+    q.paid=q.paid||[]; var paidNow=0;
+    list.forEach(function(t){
+      if(isDone(t) && q.paid.indexOf(t.id)<0){
+        q.paid.push(t.id); paidNow++;
+        try{ awardCompletion('questitem_'+q.date+'_'+t.id, '絶対3つ：'+(t.name||''), q.date, 20); }catch(e){}
+      }
+    });
+    if(paidNow) saveQ(q);
+    if(q.cleared || list.length<3 || !list.every(isDone)) { try{ updateCoinDisplays(); }catch(e){} return; }
+    // 3つ全部で＋30コイン＋シール2ポイント
+    q.cleared=true; saveQ(q);
+    try{ awardCompletion('quest_'+q.date, '今日の絶対3つ達成', q.date, 30); }catch(e){}
+    try{ if(typeof stampAddPoints==='function') stampAddPoints(2, q.date); }catch(e){}
+    try{ updateCoinDisplays(); }catch(e){}
+    celebrate();
   }
   function celebrate(){
     var box=document.createElement('div'); box.className='gq-confetti';
     var em=['🎉','✨','⭐','🪙','💜','🌟'];
     for(var i=0;i<26;i++){ var s=document.createElement('span'); s.textContent=em[i%em.length]; s.style.left=(Math.random()*100)+'%'; s.style.animationDelay=(Math.random()*.4)+'s'; s.style.fontSize=(16+Math.random()*16)+'px'; box.appendChild(s); }
-    var msg=document.createElement('div'); msg.className='gq-msg'; msg.innerHTML='⚔️ クエストクリア！<small>ボーナス 🪙30</small>'; box.appendChild(msg);
+    var msg=document.createElement('div'); msg.className='gq-msg'; msg.innerHTML='⚔️ 絶対3つクリア！<small>ボーナス 🪙30＋シール2pt</small>'; box.appendChild(msg);
     box.setAttribute('data-keep-emoji','1');
     document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 2600);
   }
@@ -30978,19 +31045,22 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     cands=cands.slice(0,40);
     var ov=document.createElement('div'); ov.className='gq-ov'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
     var draw=function(){
-      var h='<div class="gq-sheet"><div class="gq-sh"><b>今日のクエストを選ぶ</b><span>'+sel.length+' / 3</span><button class="gq-x" type="button">×</button></div><div class="gq-list">';
+      var h='<div class="gq-sheet"><div class="gq-sh"><b>今日の絶対3つを選ぶ</b><span>'+sel.length+' / 3</span><button class="gq-x" type="button">×</button></div><div class="gq-list">';
       if(!cands.length) h+='<div class="gq-empty">選べるタスクがありません</div>';
       cands.forEach(function(t){ var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)?'<span class="gq-tag">今日</span>':'')+window.gameAgeBadge(t)+'</button>'; });
-      h+='</div><button type="button" class="gq-ok"'+(sel.length?'':' disabled')+'>このクエストで行く</button></div>';
+      h+='</div><button type="button" class="gq-new">＋ 新しいタスクを作る</button><button type="button" class="gq-ok"'+(sel.length?'':' disabled')+'>この'+(sel.length||3)+'つで行く</button></div>';
       ov.innerHTML=h;
       ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
+      ov.querySelector('.gq-new').onclick=function(){ ov.remove(); try{ openModal(); }catch(e){} };   // 作ったあとにもう一度「3つ選ぶ」から選べる
       [].forEach.call(ov.querySelectorAll('.gq-opt'), function(b){ b.onclick=function(){ var id=b.getAttribute('data-id'), i=sel.indexOf(id); if(i>=0) sel.splice(i,1); else if(sel.length<3) sel.push(id); draw(); }; });
       ov.querySelector('.gq-ok').onclick=function(){ q.ids=sel.slice(); q.cleared=false; q.manual=true; saveQ(q); ov.remove(); render(); checkClear(); };
     };
     draw(); document.body.appendChild(ov);
   };
   function init(){
-    markSeen(); render();
+    markSeen(); render(); wrapR('renderTimeline'); wrapR('renderLater');
+    // 2026-12-11 今日の3つが決まっていなければ、アプリを開いたときに聞く（決めずに閉じても、決めるまで開くたびに聞く）
+    setTimeout(function(){ try{ if(!Q().ids.length && T().some(function(t){ return isGameTask(t) && !isDone(t); }) && !document.querySelector('.gq-ov')) window.gameQuestPick(); }catch(e){} }, 3500);
     window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); checkClear(); }, 80); });
     var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
   }
@@ -31028,6 +31098,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gq-tag{font-size:10.5px;font-weight:800;color:#c46a2e;background:#fff0e5;border-radius:8px;padding:1px 6px}
 .gq-ok{margin-top:8px;border:none;background:#8b7cf6;color:#fff;font-size:15px;font-weight:800;border-radius:14px;padding:13px;font-family:inherit;cursor:pointer}
 .gq-ok:disabled{opacity:.4}
+.gq-new{margin-top:8px;border:1.5px dashed #c9bffb;background:#fff;color:#6a5ae0;font-size:13px;font-weight:700;border-radius:12px;padding:10px;font-family:inherit;cursor:pointer}
+#timeline .tl-task-card.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;}
+#timeline .tl-task-card.quest-on::after{content:"⚔️ 絶対";position:absolute;top:-9px;right:10px;font-size:10px;font-weight:900;color:#fff;background:#8b7cf6;border-radius:8px;padding:1px 7px;z-index:5;}
+.allday-item.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;}
+#laterList .later-item.quest-on{background:#f4f1ff;box-shadow:inset 4px 0 0 #8b7cf6;border-radius:10px;padding-left:8px;}
+#laterList .later-item.quest-on .later-item-name::before{content:"⚔️ ";}
 .gq-confetti{position:fixed;inset:0;z-index:100001;pointer-events:none;overflow:hidden}
 .gq-confetti span{position:absolute;top:-40px;animation:gqFall 2.2s ease-in forwards}
 @keyframes gqFall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
