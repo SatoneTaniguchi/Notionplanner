@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1109</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1110</div>
       </div>
     </div>
     <div class="header-right">
@@ -3114,7 +3114,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1109</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1110</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16979,11 +16979,25 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try { const lp = document.getElementById('laterPanel'); if (lp && window.ResizeObserver) new ResizeObserver(() => placeFab()).observe(lp); } catch (e) {}
     setTimeout(placeFab, 300);
   });
+  // 下のタブより後ろに出るもの：シールの図鑑・チケット・出たよ、定期購入のシート、通知の設定、場所の選択、容量の警告、
+  // Google／Notion の設定パネル、予定の編集、ごほうびの追加フォーム、まとめて削除。タブを押したら閉じる
+  function closeFloatingPanels() {
+    ['stampRevealOv', 'stampTicketOv', 'stampBookOv', 'stampSheetOv', 'stampZoomOv', 'subSheet', 'notifSettingsSheet', 'attLocSheet', 'storeWarnOv', 'gcalAlarmPicker'].forEach(function (id) {
+      try { const o = document.getElementById(id); if (o) o.remove(); } catch (e) {}
+    });
+    ['gcalOverlay', 'notionOverlay', 'gcalEditOverlay', 'rewardAddOverlay', 'bulkDelOverlay'].forEach(function (id) {
+      try { const o = document.getElementById(id); if (o && o.style.display !== 'none') { if (id === 'rewardAddOverlay' && window.rewardCloseAddForm) window.rewardCloseAddForm(); else o.style.display = 'none'; } } catch (e) {}
+    });
+    try { ['gcalPanel', 'notionPanel'].forEach(function (id) { const e = document.getElementById(id); if (e) e.style.transform = 'translateY(100%)'; }); } catch (e) {}
+    try { navMoreClose(); } catch (e) {}
+    try { if (window.stampUpdateBanner) window.stampUpdateBanner(); } catch (e) {}
+  }
+  window.closeFloatingPanels = closeFloatingPanels;
   function switchScreen(screen) {
     // ごほうび画面が開いたままだと、下のボタンで画面を切り替えても上に残って見えないので、先に閉じる
     try { const _ro = document.getElementById('rewardOverlay'); if (_ro && _ro.style.display !== 'none') closeRewards(); } catch (e) {}
-    // シールの図鑑（シート一覧・拡大）のポップアップも、下のタブを押したら閉じる（2026-12-12）
-    try { ['stampSheetOv', 'stampZoomOv'].forEach(function (id) { const o = document.getElementById(id); if (o) o.remove(); }); } catch (e) {}
+    // 下のタブ（z-index 9700）より後ろにあるパネル・ポップアップは、タブを押しても残って戻れなくなるので全部閉じる（2026-12-12）
+    try { closeFloatingPanels(); } catch (e) {}
     currentScreen = screen;
     const todoScreen = document.getElementById('todoScreen');
     const todoHeader = document.getElementById('todoHeader');
