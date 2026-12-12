@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1112</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1113</div>
       </div>
     </div>
     <div class="header-right">
@@ -3115,7 +3115,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1112</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1113</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -15209,6 +15209,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     h += row('❤️‍🔥', '継続チャレンジ', focus ? '「' + _escapeHtml(focus.name || '') + '」を時刻・1時間後・2時間後・翌朝に' : '日課画面の「継続」で続けたい日課を1つ選ぶと使えます',
       sw(ch.enabled, (ch.enabled ? 'challengeNotifyDisable()' : 'challengeNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
       ch.enabled ? '時刻 ' + tm(ch.time, "setChallengeNotifyField('time',this.value);renderNotifSettings()") : '', ch.enabled ? nextOf('-chal') : '');
+    {
+      const qn = window.questNotifGet ? window.questNotifGet() : { on:false, ct:'18:00', dt:'23:00' };
+      h += row('⚔️', '絶対やるの残り・最終警告', '残っている日だけ。夕方に「あと◯個」、寝る前に「このままだと −◯円・連続記録が途切れる・継続もまだ」と強調して。全部終えれば出ません',
+        sw(qn.on, 'questNotifToggle()'),
+        qn.on ? '夕方 ' + tm(qn.ct, "questNotifSet('ct',this.value);renderNotifSettings()") + ' 寝る前 ' + tm(qn.dt, "questNotifSet('dt',this.value);renderNotifSettings()") : '', qn.on ? nextOf('-qd') : '');
+    }
     h += '<div class="ns-sec">予定</div>';
     h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスクを1通にまとめて（定期などの繰り返しは除く）',
       sw(br.enabled, (br.enabled ? 'briefingNotifyDisable()' : 'briefingNotifyEnable()') + ';setTimeout(renderNotifSettings,400)'),
@@ -31253,6 +31259,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today() && !graceOf(q)) q={ date:today(), ids:[] }; if(!Array.isArray(q.ids)) q.ids=[]; return q; }catch(e){ return { date:today(), ids:[] }; } }
   function saveQ(q){
     try{ localStorage.setItem('gameQuest', JSON.stringify(q)); }catch(e){}
+    try{ setTimeout(function(){ if(window.questNotifSync) window.questNotifSync(); }, 300); }catch(e){}
     try{ var L=J('gameQuestLog'); L[q.date]={ ids:q.ids.slice(), none:!!q.none, ord:!!q.ordered }; JS('gameQuestLog', L); }catch(e){}
   }
   function qTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return q.ids.map(function(id){ return m[id]; }).filter(Boolean); }
@@ -31425,7 +31432,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   // ---- 体調不良 ----
   window.gameSickSet=function(on){
-    var S=J('gameSick'), ds=today(); if(on) S[ds]=1; else delete S[ds]; JS('gameSick', S);
+    var S=J('gameSick'), ds=today(); if(on) S[ds]=1; else delete S[ds]; JS('gameSick', S); setTimeout(function(){ syncQuestNotif(); }, 100);
     updateRecord(); render(); barRender();
     try{ if(typeof updateNoonNote==='function') updateNoonNote(); }catch(e){}
     toast(on?'おだいじに。今日はお休みです（コインは減らず、連続記録も続きます）':'お休みを解除しました');
@@ -31592,16 +31599,56 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     };
     draw(); document.body.appendChild(ov);
   };
+
+  // ---- 絶対やるの通知（2026-12-12）：C 夕方の残り／D 寝る前の最終警告（ペナルティ・連続記録・継続を強調）----
+  //  localStorage questNotifCfg = { on, ct:'18:00', dt:'23:00' }。残っている日だけ予約し、全部終えたら予約を消す（内容が同じなら送らない）
+  function qnCfg(){ var c={}; try{ c=JSON.parse(localStorage.getItem('questNotifCfg')||'{}')||{}; }catch(e){} return { on:!!c.on, ct:c.ct||'18:00', dt:c.dt||'23:00' }; }
+  function qnSave(c){ try{ localStorage.setItem('questNotifCfg', JSON.stringify(c)); }catch(e){} }
+  function chalLeftTxt(){
+    try{ var f=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null; if(!f) return '';
+      var d=new Date(); if(typeof habitOccursOn==='function' && !habitOccursOn(f,d)) return '';
+      if(typeof isHabitDoneOn==='function' && isHabitDoneOn(f.id, ymdL(d))) return '';
+      return '❤️‍🔥継続「'+(f.name||'')+'」もまだ'; }catch(e){ return ''; }
+  }
+  function syncQuestNotif(){
+    try{
+      if(typeof _postJobsIfChanged!=='function') return;
+      var c=qnCfg(), jobs=[], q=Q(), list=qTasks(q), m=metrics(list);
+      if(c.on && list.length && m.left && !isSick() && !q.none){
+        var at=function(hhmm){ var a=String(hhmm).split(':'), d=new Date(q.date+'T00:00:00'); d.setHours(+a[0]||0, +a[1]||0, 0, 0); return d.getTime(); };
+        var now=Date.now(), st=streak(), url=(typeof _notifUrl==='function')?_notifUrl(''):'';
+        var names=m.rest.slice(0,3).map(function(t){ return '【'+(t.name||'')+'】'; }).join(' ')+(m.left>3?' ほか'+(m.left-3)+'個':'');
+        var ch=chalLeftTxt(), pen=Math.min(20*m.left, (function(){ try{ return getCoinBalance(); }catch(e){ return 0; } })());
+        var tC=at(c.ct), tD=at(c.dt);
+        if(tC>now) jobs.push({ id:'qc', when:tC, tag:'qc_'+q.date+'_'+m.left, url:url,
+          title:'⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''),
+          body:names+(st?'\n🔥'+st+'日連続がかかってる':'')+(pen>0?'\n⚠️終わらないと −'+pen+'円':'')+(ch?'\n'+ch:'') });
+        if(tD>now) jobs.push({ id:'qd', when:tD, tag:'qd_'+q.date+'_'+m.left, url:url,
+          title:'⚠️絶対｜このままだと −'+pen+'円'+(st?' ・🔥'+st+'日が途切れる':''),
+          body:'あと'+m.left+'個：'+names+(st?'\n🔥連続'+st+'日が0に戻ります。終えれば続きます':'\n全部終えれば「今日は完璧！」')+(ch?'\n'+ch:'')+'\n（朝4時までは昨日分として続けられます）' });
+      }
+      _postJobsIfChanged('-qd', jobs);
+    }catch(e){}
+  }
+  window.questNotifSync=syncQuestNotif;
+  window.questNotifGet=qnCfg;
+  window.questNotifSet=function(k,v){ var c=qnCfg(); c[k]=v; qnSave(c); syncQuestNotif(); };
+  window.questNotifToggle=async function(){
+    var c=qnCfg();
+    if(!c.on){ try{ if(typeof _ensurePushSub==='function') await _ensurePushSub(); }catch(e){ alert('通知を有効にできませんでした: '+(e&&e.message||e)); return; } c.on=true; }
+    else c.on=false;
+    qnSave(c); syncQuestNotif(); try{ if(typeof renderNotifSettings==='function') renderNotifSettings(); }catch(e){}
+  };
   function init(){
-    markSeen(); render(); barRender(); wrapR('renderTimeline'); wrapR('renderLater'); wrapGuard(); updateRecord();
+    markSeen(); render(); barRender(); setTimeout(syncQuestNotif, 2500); wrapR('renderTimeline'); wrapR('renderLater'); wrapGuard(); updateRecord();
     try{ var wr=window.renderRoutineScreen; if(typeof wr==='function' && !wr._grW){ var w=function(){ var r=wr.apply(this, arguments); try{ addRecordToTracker(); }catch(e){} return r; }; w._grW=true; window.renderRoutineScreen=w; } }catch(e){}
     setTimeout(function(){ try{ judgePenalty(); }catch(e){} }, 2200);
     // 今日の絶対やるが決まっていなければ、アプリを開いたときに聞く（決めずに閉じても、決めるまで開くたびに聞く。「今日はなし」「体調不良」を選んだらもう聞かない）
     setTimeout(function(){ try{ var q=Q(); if(!q.ids.length && !q.none && !isSick() && T().some(function(t){ return isGameTask(t) && !isDone(t); }) && !document.querySelector('.gq-ov')) window.gameQuestPick(); }catch(e){} }, 3500);
-    window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); }, 80); });
+    window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); syncQuestNotif(); }, 80); });
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePenalty(); barRender(); }catch(e){} } });
     setInterval(function(){ try{ updateEstNote(); }catch(e){} }, 800);
-    setInterval(function(){ try{ updateRecord(); barRender(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
+    setInterval(function(){ try{ updateRecord(); barRender(); syncQuestNotif(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
     var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
