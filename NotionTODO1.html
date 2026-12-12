@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1114</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1115</div>
       </div>
     </div>
     <div class="header-right">
@@ -3115,7 +3115,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1114</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1115</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31624,10 +31624,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         // 読み切れるように、1通は1つのことだけ（1分ずつずらして最大3通）
         var add=function(id, when, title, body){ if(when>now) jobs.push({ id:id, when:when, tag:id+'_'+q.date+'_'+m.left, url:url, title:title, body:body||'' }); };
         var tC=at(c.ct), tD=at(c.dt), MIN=60000;
-        add('qc1', tC, '⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''), names);
-        if(pen>0) add('qc2', tC+MIN, '⚠️終わらないと −'+pen+'円');
-        if(st) add('qc3', tC+2*MIN, '🔥連続'+st+'日がかかってる');
-        if(chLeft) add('qc4', tC+3*MIN, '❤️‍🔥継続もまだ', chLeft);
+        add('qc1', tC, '⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''), [names, pen>0?'⚠️終わらないと −'+pen+'円':'', st?'🔥連続'+st+'日がかかってる':''].filter(Boolean).join('\n'));
+        if(chLeft) add('qc4', tC+MIN, '❤️‍🔥継続もまだ', chLeft);
         add('qd1', tD, pen>0?'⚠️このままだと −'+pen+'円':'⚠️絶対｜まだあと'+m.left+'個', 'あと'+m.left+'個：'+names);
         if(st) add('qd2', tD+MIN, '🔥連続'+st+'日が途切れる', '終えれば続きます');
         if(chLeft) add('qd3', tD+2*MIN, '❤️‍🔥継続もまだ', chLeft);
