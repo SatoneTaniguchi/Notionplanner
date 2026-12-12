@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1118</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1119</div>
       </div>
     </div>
     <div class="header-right">
@@ -2871,9 +2871,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     <button id="cvs-loc" class="cvs-btn cvs-loc" onclick="attQuickLocation()" title="いまの場所を出社場所として記録">📍場所</button>
   </div>
   <!-- 2026-12-11 今これ（いま優先する1つ）：いつでも選び直せる。完了するまで目立たせる -->
+  <div id="fqRow" class="fq-row">
   <div id="focusBar" class="focus-bar"></div>
-  <!-- 2026-12-11 「達成の数え方」の小さな注意書き：12時より前の移動・削除は数えない／12時から後の移動は不達成 -->
+  <!-- 2026-12-12 絶対やるの帯は今やるの隣（あと◯個・残り時間・連続記録だけの小さな帯） -->
   <div id="questBar" class="quest-bar" style="display:none"></div>
+  </div>
+  <!-- 2026-12-11 「達成の数え方」の小さな注意書き：12時より前の移動・削除は数えない／12時から後の移動は不達成 -->
   <div id="noonNote" class="noon-note"></div>
 </div>
 
@@ -3115,7 +3118,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1118</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1119</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31467,18 +31470,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var el=document.getElementById('questBar'); if(!el) return;
     var q=Q(), list=qTasks(q), sick=isSick(), h='', cls='quest-bar';
     var sickBtn='<button type="button" class="qb-sick" onclick="gameSickAsk()" aria-label="体調不良">🤒</button>';
-    if(sick){ cls+=' sick'; h='<div class="qb-main"><div class="qb-t">🤒 今日は体調不良：お休み</div><div class="qb-s">コインは減らず、連続記録も続きます</div></div><button type="button" class="qb-sick on" onclick="gameSickAsk()">解除</button>'; }
+    if(sick){ cls+=' sick'; h='<div class="qb-main"><div class="qb-t">🤒 体調不良：お休み</div><div class="qb-s">連続記録は続きます</div></div><button type="button" class="qb-sick on" onclick="gameSickAsk()">解除</button>'; }
     else if(!list.length){
       var allTasks=T().some(function(t){ return isGameTask(t) && !isDone(t); });
-      if(q.none){ h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 今日の絶対やる：なし</div><div class="qb-s">タップで追加できます'+(streak()?'　🔥'+streak()+'日':'')+'</div></div>'+sickBtn; }
-      else if(allTasks){ cls+=' ask'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 今日の絶対やるを決める</div><div class="qb-s">数は何個でもOK。「今日はなし」もあり</div></div>'+sickBtn; }
+      if(q.none){ h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やる：なし</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn; }
+      else if(allTasks){ cls+=' ask'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やるを決める</div></div>'+sickBtn; }
       else { el.style.display='none'; return; }
     } else {
       var rest=list.filter(function(t){ return !isDone(t); });
-      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！</div><div class="qb-s">'+(streak()?'🔥 '+streak()+'日連続　':'')+'絶対やる '+list.length+'個ぜんぶ達成</div></div>'+sickBtn; }
+      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn; }
       else {
         var first=rest[0], no=q.ordered?(q.ids.indexOf(first.id)+1)+'番目 ':'';
-        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+(q.ordered?'<b class="qb-no">'+(q.ids.indexOf(first.id)+1)+'</b>':'')+esc(first.name||'(無題)')+'</div><div class="qb-s">'+esc(metricTxt(list))+(streak()?'　🔥'+streak()+'日':'')+'</div></div>'+sickBtn;
+        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace(' ・残り約','・約'))+'</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn;
       }
     }
     el.className=cls; el.innerHTML=h; el.style.display='';
@@ -31713,6 +31716,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .qb-no{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;background:#8b7cf6;color:#fff;font-size:12px;margin-right:6px}
 .qb-sick{flex:none;border:1px solid #e3dde8;background:#fff;border-radius:10px;min-width:34px;height:34px;font-size:16px;font-family:inherit;cursor:pointer;padding:0 8px}
 .qb-sick.on{font-size:12px;font-weight:800;color:#716b78}
+/* 2026-12-12 今やる（小）＋絶対やる（あと◯個・連続記録）を1行に */
+.fq-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:6px 16px 0}
+.fq-row .focus-bar{margin:0;flex:0 0 auto}
+.fq-row .focus-bar.has{flex:1 1 100%}
+.fq-row .focus-bar .fb-empty{flex:none;width:auto;white-space:nowrap;padding:7px 10px;font-size:12.5px}
+.fq-row .focus-bar .fb-offtx{flex:none;white-space:nowrap;font-size:12px}
+.fq-row .focus-bar .fb-offtx small{display:none}
+.fq-row .quest-bar{margin:0;flex:1 1 0;min-width:0;padding:4px 8px;gap:6px;align-items:center}
+.fq-row .qb-t{font-size:12.5px}
+.fq-row .qb-s{font-size:11px;margin-top:0}
+.fq-row .qb-sick{min-width:30px;height:30px;font-size:15px;padding:0 6px}
 .gq-st{font-size:12px;font-weight:800;color:#c46a2e;background:#fff0e5;border-radius:8px;padding:1px 7px;margin-left:6px}
 .gq-no{flex:none;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;background:#8b7cf6;color:#fff;font-size:12px;font-weight:800}
 .gq-tools{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
@@ -31844,14 +31858,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function renderBar(){
     var bar=document.getElementById('focusBar'); if(!bar) return;
     var t=cur();
-    if(isOff()){ bar.className='focus-bar off'; bar.innerHTML='<span class="fb-offtx">🎯 今これ：オフ<small>（明日は自動でオン）</small></span>'+'<button type="button" class="fb-sw" role="switch" aria-checked="false" aria-label="今これ オン/オフ" onclick="focusSetOff(false)"><i></i></button>'; return; }
+    if(isOff()){ bar.className='focus-bar off'; bar.innerHTML='<span class="fb-offtx">🎯 今やる：オフ<small>（明日は自動でオン）</small></span>'+'<button type="button" class="fb-sw" role="switch" aria-checked="false" aria-label="今これ オン/オフ" onclick="focusSetOff(false)"><i></i></button>'; return; }
     if(t){
       bar.className='focus-bar has';
       bar.innerHTML='<button type="button" class="fb-main" onclick="focusPick()"><span class="fb-ico'+(function(){ var h=icHTML(30); window._focusIcH=h; return h?' st':''; })()+'">'+(window._focusIcH||'🎯')+'</span><span class="fb-lbl">今これ</span><span class="fb-name">'+esc(t.name)+'</span>'+(function(){ var c=taText(get()||{}); return c ? '<span class="fb-tm fb-cd lv'+c.lv+'">'+esc(c.txt)+'</span>' : (hm(t)?'<span class="fb-tm">'+esc(hm(t))+'</span>':''); })()+'</button>'
         +'<button type="button" class="fb-done" aria-label="完了" onclick="focusDone(this)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
     } else {
       bar.className='focus-bar';
-      bar.innerHTML='<button type="button" class="fb-empty" onclick="focusPick()">🎯 今やる1つを決める</button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
+      bar.innerHTML='<button type="button" class="fb-empty" onclick="focusPick()">🎯 今やる</button>'+'<button type="button" class="fb-sw on" role="switch" aria-checked="true" aria-label="今これ オン/オフ" onclick="focusSetOff(true)"><i></i></button>';
     }
   }
   function decorate(){
