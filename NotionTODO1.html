@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1119</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1121</div>
       </div>
     </div>
     <div class="header-right">
@@ -3118,7 +3118,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1119</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1121</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31466,6 +31466,22 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{ decorate(); }catch(e){}
   }
   // ---- 描画：スケジュールの上の帯（今やるべき1番目を大きく＋焦りの数値）----
+  // 帯の2行目：🔥絶対やるの連続／❤️‍🔥継続の連続／⚠️このままだと −◯円（残りが0なら出さない）＋達成の細い進みバー
+  function qbChips(list){
+    var out=[], m=metrics(list), left=m.left||0, st=streak();
+    if(st) out.push('<span class="qb-chip'+(left?' risk':'')+'" title="絶対やるの連続">🔥 '+st+'日</span>');
+    try{
+      var f=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null;
+      if(f && typeof habitStreaks==='function'){
+        var hs=habitStreaks().filter(function(x){ return x.id===f.id; })[0];
+        if(hs && hs.cur>0){ var notYet=!!chalLeftTxt(); out.push('<span class="qb-chip'+(notYet?' risk':'')+'" title="継続の連続">❤️‍🔥 '+hs.cur+'日</span>'); }
+      }
+    }catch(e){}
+    if(left){ var pen=0; try{ pen=Math.min(20*left, getCoinBalance()); }catch(e){} if(pen>0) out.push('<span class="qb-chip pen" title="このまま終わらないと引かれる円">⚠️ −'+pen+'円</span>'); }
+    var h=out.length?'<div class="qb-chips">'+out.join('')+'</div>':'';
+    if(list.length){ var done=list.length-left; h+='<div class="qb-prog"><i style="width:'+Math.round(done/list.length*100)+'%"></i></div>'; }
+    return h;
+  }
   function barRender(){
     var el=document.getElementById('questBar'); if(!el) return;
     var q=Q(), list=qTasks(q), sick=isSick(), h='', cls='quest-bar';
@@ -31473,15 +31489,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(sick){ cls+=' sick'; h='<div class="qb-main"><div class="qb-t">🤒 体調不良：お休み</div><div class="qb-s">連続記録は続きます</div></div><button type="button" class="qb-sick on" onclick="gameSickAsk()">解除</button>'; }
     else if(!list.length){
       var allTasks=T().some(function(t){ return isGameTask(t) && !isDone(t); });
-      if(q.none){ h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やる：なし</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn; }
+      if(q.none){ h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やる：なし</div>'+qbChips(list)+'</div>'+sickBtn; }
       else if(allTasks){ cls+=' ask'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やるを決める</div></div>'+sickBtn; }
       else { el.style.display='none'; return; }
     } else {
       var rest=list.filter(function(t){ return !isDone(t); });
-      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn; }
+      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！</div>'+qbChips(list)+'</div>'+sickBtn; }
       else {
         var first=rest[0], no=q.ordered?(q.ids.indexOf(first.id)+1)+'番目 ':'';
-        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace(' ・残り約','・約'))+'</div>'+(streak()?'<div class="qb-s">🔥 '+streak()+'日連続</div>':'')+'</div>'+sickBtn;
+        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace(' ・残り約','・約'))+'</div>'+qbChips(list)+'</div>'+sickBtn;
       }
     }
     el.className=cls; el.innerHTML=h; el.style.display='';
@@ -31716,11 +31732,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .qb-no{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;background:#8b7cf6;color:#fff;font-size:12px;margin-right:6px}
 .qb-sick{flex:none;border:1px solid #e3dde8;background:#fff;border-radius:10px;min-width:34px;height:34px;font-size:16px;font-family:inherit;cursor:pointer;padding:0 8px}
 .qb-sick.on{font-size:12px;font-weight:800;color:#716b78}
+.qb-chips{display:flex;gap:3px;margin-top:2px;flex-wrap:nowrap;overflow:hidden}
+.qb-chip{flex:none;font-size:10px;font-weight:800;line-height:1.5;padding:0 4px;border-radius:8px;background:#fff;border:1px solid #e3dde8;color:#716b78;white-space:nowrap}
+.qb-chip.risk{background:#fff0e5;border-color:#f6c9a3;color:#c46a2e}
+.qb-chip.pen{background:#ffecef;border-color:#f3b6c0;color:#d2445c}
+.qb-prog{height:3px;border-radius:2px;background:#e3dde8;margin-top:3px;overflow:hidden}
+.qb-prog i{display:block;height:100%;background:#8b7cf6;border-radius:2px}
 /* 2026-12-12 今やる（小）＋絶対やる（あと◯個・連続記録）を1行に */
 .fq-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:6px 16px 0}
 .fq-row .focus-bar{margin:0;flex:0 0 auto}
 .fq-row .focus-bar.has{flex:1 1 100%}
 .fq-row .focus-bar .fb-empty{flex:none;width:auto;white-space:nowrap;padding:7px 10px;font-size:12.5px}
+.fq-row .focus-bar:not(.has) .fb-sw{width:30px;height:18px}.fq-row .focus-bar:not(.has) .fb-sw i{width:14px;height:14px}.fq-row .focus-bar:not(.has) .fb-sw.on i{transform:translateX(12px)}
+.fq-row .focus-bar:not(.has){gap:4px}.fq-row .focus-bar .fb-empty{padding:7px 8px}
 .fq-row .focus-bar .fb-offtx{flex:none;white-space:nowrap;font-size:12px}
 .fq-row .focus-bar .fb-offtx small{display:none}
 .fq-row .quest-bar{margin:0;flex:1 1 0;min-width:0;padding:4px 8px;gap:6px;align-items:center}
