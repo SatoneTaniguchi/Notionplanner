@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1111</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1112</div>
       </div>
     </div>
     <div class="header-right">
@@ -3115,7 +3115,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1111</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1112</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31248,7 +31248,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //  日付ごとの記録（端末間同期）：gameQuestLog（その日の絶対やる）／gameSick（体調不良）／gamePerfect（完璧だった日）／gameRecord（達成の記録）／gamePenaltyLog（減ったコイン）
   function J(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'{}'); return (o&&typeof o==='object'&&!Array.isArray(o))?o:{}; }catch(e){ return {}; } }
   function JS(k,o){ try{ var ks=Object.keys(o).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(function(x){ delete o[x]; }); localStorage.setItem(k, JSON.stringify(o)); }catch(e){} }
-  function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today()) q={ date:today(), ids:[] }; if(!Array.isArray(q.ids)) q.ids=[]; return q; }catch(e){ return { date:today(), ids:[] }; } }
+  // 0時〜4時は昨日の絶対やるをそのまま続けられる猶予（カレンダーは次の日。2026-12-12）。報酬・連続記録は昨日の分になる
+  function graceOf(q){ try{ if(new Date().getHours()>=4) return false; var d=new Date(); d.setDate(d.getDate()-1); return !!q.date && q.date===ymdL(d); }catch(e){ return false; } }
+  function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today() && !graceOf(q)) q={ date:today(), ids:[] }; if(!Array.isArray(q.ids)) q.ids=[]; return q; }catch(e){ return { date:today(), ids:[] }; } }
   function saveQ(q){
     try{ localStorage.setItem('gameQuest', JSON.stringify(q)); }catch(e){}
     try{ var L=J('gameQuestLog'); L[q.date]={ ids:q.ids.slice(), none:!!q.none, ord:!!q.ordered }; JS('gameQuestLog', L); }catch(e){}
@@ -31530,6 +31532,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       var L=J('gameQuestLog'), PL=J('gamePenaltyLog'), S=J('gameSick'), now=new Date(), changed=false, msgs=[];
       for(var i=1;i<=7;i++){
         var d=new Date(now); d.setDate(d.getDate()-i); var k=ymdL(d), e=L[k];
+        if(i===1 && now.getHours()<4) continue;   // 昨日分は朝4時まで猶予
         if(!e || PL[k]!==undefined) continue;
         if(!e.ids || !e.ids.length || e.none || S[k] || dayOff(k)){ PL[k]=0; changed=true; continue; }
         var rest=e.ids.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); }).length;
@@ -31598,7 +31601,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); }, 80); });
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePenalty(); barRender(); }catch(e){} } });
     setInterval(function(){ try{ updateEstNote(); }catch(e){} }, 800);
-    setInterval(function(){ try{ updateRecord(); barRender(); }catch(e){} }, 60000);
+    setInterval(function(){ try{ updateRecord(); barRender(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
     var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
