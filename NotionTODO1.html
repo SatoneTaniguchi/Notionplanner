@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1113</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1114</div>
       </div>
     </div>
     <div class="header-right">
@@ -3115,7 +3115,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1113</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1114</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31617,15 +31617,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(c.on && list.length && m.left && !isSick() && !q.none){
         var at=function(hhmm){ var a=String(hhmm).split(':'), d=new Date(q.date+'T00:00:00'); d.setHours(+a[0]||0, +a[1]||0, 0, 0); return d.getTime(); };
         var now=Date.now(), st=streak(), url=(typeof _notifUrl==='function')?_notifUrl(''):'';
-        var names=m.rest.slice(0,3).map(function(t){ return '【'+(t.name||'')+'】'; }).join(' ')+(m.left>3?' ほか'+(m.left-3)+'個':'');
-        var ch=chalLeftTxt(), pen=Math.min(20*m.left, (function(){ try{ return getCoinBalance(); }catch(e){ return 0; } })());
-        var tC=at(c.ct), tD=at(c.dt);
-        if(tC>now) jobs.push({ id:'qc', when:tC, tag:'qc_'+q.date+'_'+m.left, url:url,
-          title:'⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''),
-          body:names+(st?'\n🔥'+st+'日連続がかかってる':'')+(pen>0?'\n⚠️終わらないと −'+pen+'円':'')+(ch?'\n'+ch:'') });
-        if(tD>now) jobs.push({ id:'qd', when:tD, tag:'qd_'+q.date+'_'+m.left, url:url,
-          title:'⚠️絶対｜このままだと −'+pen+'円'+(st?' ・🔥'+st+'日が途切れる':''),
-          body:'あと'+m.left+'個：'+names+(st?'\n🔥連続'+st+'日が0に戻ります。終えれば続きます':'\n全部終えれば「今日は完璧！」')+(ch?'\n'+ch:'')+'\n（朝4時までは昨日分として続けられます）' });
+        var names=m.rest.slice(0,2).map(function(t){ return '【'+(t.name||'')+'】'; }).join(' ')+(m.left>2?' ほか'+(m.left-2)+'個':'');
+        var chf=null; try{ chf=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null; }catch(e){}
+        var chLeft=chalLeftTxt()?('【'+(chf&&chf.name||'')+'】'):'';
+        var pen=Math.min(20*m.left, (function(){ try{ return getCoinBalance(); }catch(e){ return 0; } })());
+        // 読み切れるように、1通は1つのことだけ（1分ずつずらして最大3通）
+        var add=function(id, when, title, body){ if(when>now) jobs.push({ id:id, when:when, tag:id+'_'+q.date+'_'+m.left, url:url, title:title, body:body||'' }); };
+        var tC=at(c.ct), tD=at(c.dt), MIN=60000;
+        add('qc1', tC, '⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''), names);
+        if(pen>0) add('qc2', tC+MIN, '⚠️終わらないと −'+pen+'円');
+        if(st) add('qc3', tC+2*MIN, '🔥連続'+st+'日がかかってる');
+        if(chLeft) add('qc4', tC+3*MIN, '❤️‍🔥継続もまだ', chLeft);
+        add('qd1', tD, pen>0?'⚠️このままだと −'+pen+'円':'⚠️絶対｜まだあと'+m.left+'個', 'あと'+m.left+'個：'+names);
+        if(st) add('qd2', tD+MIN, '🔥連続'+st+'日が途切れる', '終えれば続きます');
+        if(chLeft) add('qd3', tD+2*MIN, '❤️‍🔥継続もまだ', chLeft);
       }
       _postJobsIfChanged('-qd', jobs);
     }catch(e){}
