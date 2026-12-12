@@ -2642,7 +2642,9 @@
   .tdy-chip.all-done { color:#3e8c76; border-color:#c4e6d8; background:#e7f5ef; }
   .tdy-chip.all-done svg { stroke:#3e8c76; }
   .tdy-chip:active { transform:scale(.94); }
-  .noon-note{font-size:10px;color:#a39dab;text-align:center;padding:0 12px 3px;line-height:1.3;font-weight:500}
+  .noon-note{font-size:10px;color:#a39dab;padding:0 14px 3px;line-height:1.3;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .noon-note #noonTx{flex:1;text-align:left}
+  .noon-note #stPtTx{flex:none;color:#8b7cf6;font-weight:700;white-space:nowrap}
   .noon-note.late{color:#d2445c}
   .rep-chip{padding:0 7px;gap:3px}
   .cal-view-switch{gap:4px !important;padding-left:8px !important;padding-right:8px !important}
@@ -2832,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1107</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1108</div>
       </div>
     </div>
     <div class="header-right">
@@ -3112,7 +3114,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1107</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1108</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11034,10 +11036,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     while (Math.floor(a.pt / STAMP_PT_PER) > a.pg) { a.pg++; st.pending.push(stampDraw()); got++; }
     st.awarded[ds] = a; stampSave(st);
     stampUpdateBanner();
+    try { if (window.updateNoonNote) window.updateNoonNote(); } catch (e) {}
     if (document.getElementById('rewardOverlay') && document.getElementById('rewardOverlay').style.display !== 'none' && rewardTab === 'stamp') stampRender();
     return { got: got, left: STAMP_PT_PER - (a.pt % STAMP_PT_PER) };
   }
   window.stampAddPoints = stampAddPoints;
+  window.stampPtToday = function(){ try { const a = (stampLoad().awarded || {})[ymd(new Date())] || {}; return { pt: (a.pt || 0) % STAMP_PT_PER, per: STAMP_PT_PER }; } catch (e) { return { pt: 0, per: 10 }; } };
   function stampTaskDone(key, dateStr) {
     try {
       key = String(key || '');
@@ -16842,7 +16846,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const el = document.getElementById('noonNote'); if (!el) return;
     const n = new Date(), before = n.getHours() < 12;
     el.classList.toggle('late', !before);
-    el.textContent = before ? '12時まで：動かす・消すのは数えない（12時から後に動かすと不達成）' : '12時を過ぎた：今日のタスクを動かすと不達成になります';
+    if (!el.querySelector('#noonTx')) el.innerHTML = '<span id="noonTx"></span><span id="stPtTx"></span>';
+    el.querySelector('#noonTx').textContent = before ? '12時まで：動かす・消すのは数えない（12時から後に動かすと不達成）' : '12時を過ぎた：今日のタスクを動かすと不達成になります';
+    try { const q = window.stampPtToday ? window.stampPtToday() : null;
+      el.querySelector('#stPtTx').innerHTML = q ? '<span data-keep-emoji="1">🎴</span>' + q.pt + '/' + q.per + 'pt' : ''; } catch (e) {}
   }
   window.updateNoonNote = updateNoonNote;
   setInterval(function(){ try { updateNoonNote(); } catch(e){} }, 60000);
@@ -31377,8 +31384,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gq-ok{margin-top:8px;border:none;background:#8b7cf6;color:#fff;font-size:15px;font-weight:800;border-radius:14px;padding:13px;font-family:inherit;cursor:pointer}
 .gq-ok:disabled{opacity:.4}
 .gq-new{margin-top:8px;border:1.5px dashed #c9bffb;background:#fff;color:#6a5ae0;font-size:13px;font-weight:700;border-radius:12px;padding:10px;font-family:inherit;cursor:pointer}
-#timeline .tl-task-card.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;}
-#timeline .tl-task-card.quest-on::after{content:"⚔️ 絶対";position:absolute;top:-9px;right:10px;font-size:10px;font-weight:900;color:#fff;background:#8b7cf6;border-radius:8px;padding:1px 7px;z-index:5;}
+#timeline .tl-task-card.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;overflow:visible !important;z-index:7 !important;}
+#timeline .tl-task-card.quest-on::after{content:"⚔️ 絶対";position:absolute;top:4px;right:46px;font-size:10px;font-weight:900;color:#fff;background:#8b7cf6;border-radius:8px;padding:1px 7px;z-index:5;pointer-events:none;}
 .allday-item.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;}
 #laterList .later-item.quest-on{background:#f4f1ff;box-shadow:inset 4px 0 0 #8b7cf6;border-radius:10px;padding-left:8px;}
 #laterList .later-item.quest-on .later-item-name::before{content:"⚔️ ";}
