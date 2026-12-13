@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1121</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1122</div>
       </div>
     </div>
     <div class="header-right">
@@ -3118,7 +3118,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1121</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1122</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10996,16 +10996,29 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
 
   // ---- 抽選 ----
-  function stampDraw() {
-    const customs = stampCustomLoad();
+  // 2026-12-13 シールは「被りなし」＋シートごとの解放：最初は図鑑の上から5シートだけが候補。
+  //  1シートの種類を全部集めるたびに、次のシート（上から順）が候補に加わる。候補の中から持っていない種類だけをランダムに引く
+  const ST_OPEN_FIRST = 5;
+  function stampOpenInfo(st) {
+    const L = stSheetList(), col = (st && st.collection) || {};
+    const kinds = L.map(sh => Array.from(new Set(sh.p.filter(q => !q.deco).map(q => q.id))));
+    let done = 0; kinds.forEach(k => { if (k.length && k.every(i => col[i])) done++; });
+    return { L: L, kinds: kinds, open: Math.min(L.length, ST_OPEN_FIRST + done), done: done };
+  }
+  window.stampOpenInfo = stampOpenInfo;
+  function stampDraw(st) {
+    st = st || stampLoad();
+    const have = {}; Object.keys(st.collection || {}).forEach(k => { if (st.collection[k]) have[k] = 1; });
+    (st.pending || []).forEach(k => { have[k] = (have[k] || 0) + 1; });
+    const customs = stampCustomLoad().filter(c => !have['c:' + c.id]);
     if (customs.length && Math.random() < 0.18) return 'c:' + customs[Math.floor(Math.random() * customs.length)].id;
     let roll = Math.random() * ST_RAR.reduce((s, r) => s + r.w, 0), rar = 0;
     for (let i = 0; i < ST_RAR.length; i++) { if ((roll -= ST_RAR[i].w) < 0) { rar = i; break; } }
-    // 2026-12-10：新しく出るのは絵のシール（ST_IMG）だけ（ユーザーの希望。組み立てて描くシールは出さない。すでに持っている分は表示だけ残す）
-    //  引いたレア度に一番近いレア度の絵から選ぶ
-    //  2026-12-10 読み込んだシート（ST_PACK）のシールも同じように混ぜる
-    const pool = ST_IMG.map(x => ({ id: 'j:' + x.k, rar: x.rar }));
-    ST_PACK.forEach(sh => sh.p.forEach(p => { if (!p.deco) pool.push({ id: 'p:' + sh.id + ':' + p.k, rar: p.rar }); }));   // 台紙の飾りは出さない
+    const oi = stampOpenInfo(st);
+    const open = [];
+    for (let i = 0; i < oi.open; i++) oi.kinds[i].forEach(id => { if (open.indexOf(id) < 0) open.push(id); });
+    let pool = open.filter(id => !have[id]).map(id => ({ id: id, rar: (stickerInfo(id) || {}).rar | 0 }));
+    if (!pool.length) pool = open.map(id => ({ id: id, rar: (stickerInfo(id) || {}).rar | 0 }));   // 候補を全部持っているときだけ被りあり（カードを埋めるため）
     if (pool.length) {
       const best = Math.min(...pool.map(x => Math.abs(x.rar - rar)));
       const js = pool.filter(x => Math.abs(x.rar - rar) === best);
@@ -11038,7 +11051,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const st = stampLoad(), a = st.awarded[ds] || {};
     a.pt = (a.pt || 0) + pts; a.pg = a.pg || 0;
     let got = 0;
-    while (Math.floor(a.pt / STAMP_PT_PER) > a.pg) { a.pg++; st.pending.push(stampDraw()); got++; }
+    while (Math.floor(a.pt / STAMP_PT_PER) > a.pg) { a.pg++; st.pending.push(stampDraw(st)); got++; }
     st.awarded[ds] = a; stampSave(st);
     stampUpdateBanner();
     try { if (window.updateNoonNote) window.updateNoonNote(); } catch (e) {}
@@ -11071,7 +11084,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       ds = ds || ymd(new Date());
       const st = stampLoad(), a = st.awarded[ds] || {};
       if (a.dc) return false;
-      a.dc = 1; st.pending.push(stampDraw()); st.awarded[ds] = a; stampSave(st);
+      a.dc = 1; st.pending.push(stampDraw(st)); st.awarded[ds] = a; stampSave(st);
       stampUpdateBanner();
       return true;
     } catch (e) { return false; }
@@ -11084,7 +11097,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const a = st.awarded[ds] || {}; let changed = false;
       if (!a.main) {
         const f = (typeof getChallengeFocusTask === 'function') ? getChallengeFocusTask() : null;
-        if (f && habitOccursOn(f, now) && isHabitDoneOn(f.id, ds)) { a.main = true; st.pending.push(stampDraw()); changed = true; }
+        if (f && habitOccursOn(f, now) && isHabitDoneOn(f.id, ds)) { a.main = true; st.pending.push(stampDraw(st)); changed = true; }
       }
       if (!a.bonus) {   // 2026-12-11 今日の🎠定期（日課も）をぜんぶ達成で1枚（1つ以上あるとき）
         const list = (tasks || []).filter(t => t && t._type === 'repeat' && !t._habitTemplateId && !t._endedAt && !t._pseudo && (function () {
@@ -11094,7 +11107,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             return typeof repeatTemplateOccursOn === 'function' ? repeatTemplateOccursOn(t, now) : false;
           } catch (e) { return false; }
         })());
-        if (list.length >= 1 && list.every(t => isHabitDoneOn(t.id, ds))) { a.bonus = true; st.pending.push(stampDraw()); changed = true; }
+        if (list.length >= 1 && list.every(t => isHabitDoneOn(t.id, ds))) { a.bonus = true; st.pending.push(stampDraw(st)); changed = true; }
       }
       if (changed) {
         st.awarded[ds] = a;
@@ -11233,6 +11246,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 2026-12-10 図鑑の「シートで見る」は1行3枚の小さな一覧。押すとそのシートを大きく出す（stampOpenSheet）
   function stSheetThumb(sh, col) {
     const kinds = Array.from(new Set(sh.p.filter(q => !q.deco).map(q => q.id))), got = kinds.filter(i => col[i]).length;
+    const _oi = stampOpenInfo({ collection: col }), locked = _oi.L.findIndex(x => x.id === sh.id) >= _oi.open && !got;
     const cells = sh.p.map(q => {
       const src = q.id.indexOf('j:') === 0 ? (stImgOf(q.id) || {}).src : ((stPackPiece(q.id) || {}).p || {}).src;
       if (!src) return '';
@@ -11240,8 +11254,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                        : `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%`;
       return `<img class="${q.deco ? 'st-sh-deco' : 'st-sh-pc' + (col[q.id] ? '' : ' off')}" style="${st}" src="${src}" alt="" loading="lazy">`;
     }).join('');
-    return `<div class="st-th" data-sheet="${stampEsc(sh.id)}"><div class="st-th-box"><div class="st-sh st-sh-mini" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)};${sh.ar < 0.62 ? 'height:100%;width:auto' : 'width:100%;height:auto'}">${cells}</div></div>
-      <b>${stampEsc(sh.name)}</b><span>${got} / ${kinds.length}${got === kinds.length ? ' 🎉' : ''}</span></div>`;
+    return `<div class="st-th${locked ? ' st-th-lock' : ''}" data-sheet="${stampEsc(sh.id)}"><div class="st-th-box"><div class="st-sh st-sh-mini" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)};${sh.ar < 0.62 ? 'height:100%;width:auto' : 'width:100%;height:auto'}">${cells}</div></div>
+      <b>${stampEsc(sh.name)}</b><span>${locked ? '🔒 まだ' : got + ' / ' + kinds.length}${got === kinds.length ? ' 🎉' : ''}</span></div>`;
   }
   // 2026-12-10 シールを押すと大きく出す（ユーザーの希望）。図鑑のシート・「ぜんぶ」・スタンプカードのどこからでも
   function stampZoom(id) {
@@ -11808,7 +11822,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     .st-sh-pc.off{filter:grayscale(1);opacity:.22}
     .st-sh-deco{position:absolute;display:block;object-fit:contain;pointer-events:none}
     .st-th-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;margin-top:4px}
-    .st-th{cursor:pointer;min-width:0;text-align:center}.st-th:active{transform:scale(.97)}
+    .st-th{cursor:pointer;min-width:0;text-align:center}.st-th:active{transform:scale(.97)}.st-th-lock{opacity:.55}.st-th-lock .st-th-box{background:#efedf3}
     .st-th-box{aspect-ratio:.62;display:flex;align-items:center;justify-content:center;background:#f6f3fb;border-radius:12px;padding:5px}
     .st-sh-mini{margin:0;border-radius:8px;flex:0 0 auto}
     .st-sh-mini .st-sh-pc,.st-sh-mini .st-sh-deco{pointer-events:none;filter:none}.st-sh-mini .st-sh-pc.off{filter:grayscale(1);opacity:.22}
