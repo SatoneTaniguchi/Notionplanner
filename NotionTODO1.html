@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1126</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1127</div>
       </div>
     </div>
     <div class="header-right">
@@ -3118,7 +3118,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1126</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1127</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -28142,6 +28142,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // その日の有給（'full'=全休 / 'am'=午前休 / 'pm'=午後休 / なし=null）。スケジュール側の表示用
   // 2026-12-11 その日がまるごと休み（全休の有給・会社の休み・年末年始）か。仕事の定期を出さないため
   window.attDayOff=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; if(rec && rec.leave==='full') return true; var p=String(k).split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); if(rec && rec.leave && rec.leave!=='none') return false; return isCoOff(d, rec); }catch(e){ return false; } };
+  // 2026-12-13 朝の確認の「今日は有給」：その日を全休の有給にする／取り消す（勤怠の「期間でまとめて入力」の全休と同じ中身）
+  window.attSetLeaveFull=function(k, on){ try{ var R=loadRec(), rec=R[k]||{};
+      if(on){ rec.leave='full'; rec.holiday=false; delete rec.in; delete rec.out; delete rec.brk; delete rec.manualWork; delete rec.sessions; delete rec.loc; delete rec.locType; R[k]=rec; }
+      else { if(!rec.leave||rec.leave==='none') return true; rec.leave='none'; if(!getSessions(rec).length&&(rec.manualWork==null||rec.manualWork==='')&&!rec.holiday) delete R[k]; else R[k]=rec; }
+      saveRec(R); return true; }catch(e){ return false; } };
   window.attLeaveOn=function(k){ try{ var rec=JSON.parse(localStorage.getItem(AT_KEY)||'{}')[k]; return (rec && rec.leave && rec.leave!=='none') ? rec.leave : (rec && rec.holiday) ? 'co' : null; }catch(e){ return null; } };   // 'co'＝会社の休み（2026-12-11）
 
   var S=loadSet(), R=loadRec();
@@ -31275,13 +31280,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function JS(k,o){ try{ var ks=Object.keys(o).sort(); if(ks.length>120) ks.slice(0,ks.length-120).forEach(function(x){ delete o[x]; }); localStorage.setItem(k, JSON.stringify(o)); }catch(e){} }
   // 0時〜4時は昨日の絶対やるをそのまま続けられる猶予（カレンダーは次の日。2026-12-12）。報酬・連続記録は昨日の分になる
   function graceOf(q){ try{ if(new Date().getHours()>=4) return false; var d=new Date(); d.setDate(d.getDate()-1); return !!q.date && q.date===ymdL(d); }catch(e){ return false; } }
-  function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today() && !graceOf(q)) q={ date:today(), ids:[] }; if(!Array.isArray(q.ids)) q.ids=[]; return q; }catch(e){ return { date:today(), ids:[] }; } }
+  function Q(){ try{ var q=JSON.parse(localStorage.getItem('gameQuest')||'{}')||{}; if(q.date!==today() && !graceOf(q)) q={ date:today(), ids:[] }; if(!Array.isArray(q.ids)) q.ids=[]; if(!Array.isArray(q.xids)) q.xids=[]; return q; }catch(e){ return { date:today(), ids:[], xids:[] }; } }
   function saveQ(q){
     try{ localStorage.setItem('gameQuest', JSON.stringify(q)); }catch(e){}
     try{ setTimeout(function(){ if(window.questNotifSync) window.questNotifSync(); }, 300); }catch(e){}
-    try{ var L=J('gameQuestLog'); L[q.date]={ ids:q.ids.slice(), none:!!q.none, ord:!!q.ordered }; JS('gameQuestLog', L); }catch(e){}
+    try{ var L=J('gameQuestLog'); L[q.date]={ ids:q.ids.concat(q.xids||[]), none:!!q.none, ord:!!q.ordered }; JS('gameQuestLog', L); }catch(e){}   // ids は追加分も含める（ペナルティが追加分も数えるため）
   }
   function qTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return q.ids.map(function(id){ return m[id]; }).filter(Boolean); }
+  function xTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return (q.xids||[]).map(function(id){ return m[id]; }).filter(Boolean); }   // 追加クエスト（ボーナスをもらったあとに足した分）
   function isDone(t){ return !!t['(A)done']; }
   function isSick(ds){ return !!J('gameSick')[ds||today()]; }
   window.gameIsSick=function(){ return isSick(); };
@@ -31339,12 +31345,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   function guardLines(t){
     var lines=[]; if(!t || !isGameTask(t) || isSick()) return lines;
-    var q=Q(), list=qTasks(q), rest=list.filter(function(x){ return !isDone(x); }), inQ=q.ids.indexOf(t.id)>=0;
-    if(inQ){
+    var q=Q(), list=qTasks(q), rest=list.filter(function(x){ return !isDone(x); }), inX=(q.xids||[]).indexOf(t.id)>=0, restAll=rest.concat(xTasks(q).filter(function(x){ return !isDone(x); })), inQ=q.ids.indexOf(t.id)>=0;
+    if(inX){ /* 追加クエストは順番なし・確認なし */ }
+    else if(inQ){
       if(q.ordered && rest.length && rest[0].id!==t.id){
         lines.push(rest[0].name+'（'+(q.ids.indexOf(rest[0].id)+1)+'番目）がまだ残ってるけど、本当に'+(q.ids.indexOf(t.id)+1)+'番目をやる？');
       }
-    } else if(!q.none && rest.length){
+    } else if(!q.none && restAll.length){
       lines.push('絶対やるがまだ残ってるよ。これを先にやる？');
     }
     if(weekdayWorkNow() && !isWorkT(t)) lines.push('平日の仕事時間なのに、仕事以外のことをやってるよ。このままだとやばいよ。');
@@ -31354,7 +31361,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var t=T().find(function(x){ return x.id===id; }); if(!t){ proceed(); return; }
     var q=Q(); if(q.ack && q.ack[id]){ proceed(); return; }
     var lines=guardLines(t); if(!lines.length){ proceed(); return; }
-    var inQ=q.ids.indexOf(id)>=0;
+    var inQ=q.ids.indexOf(id)>=0 || (q.xids||[]).indexOf(id)>=0;
     ask(lines, inQ?'やめて戻る':'戻って絶対やるを先にやる', inQ?'OK、これをやる':'それでもこれをやる', function(){ var q2=Q(); q2.ack=q2.ack||{}; q2.ack[id]=1; saveQ(q2); proceed(); });
   }
   function wrapGuard(){
@@ -31430,18 +31437,33 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       JS('gameRecord', R);
     }catch(e){}
   }
+  // 2026-12-13 12週の点グラフ：1日1点（列＝週・行＝月〜日）。金＝その日のタスクぜんぶ／青＝習慣ぜんぶ／特別＝両方／灰＝お休み（体調不良・有給）。対象が0件の日は金・青にしない
+  function recRun(R, key, today0){   // 金（t）または青（h）が続いた日数。お休みの日は途切れさせない
+    var n=0, d=new Date(today0), S=J('gameSick');
+    if((R[ymdL(d)]||{})[key]) n++;
+    for(var i=0;i<400;i++){ d.setDate(d.getDate()-1); var k=ymdL(d), r=R[k]||{};
+      if(r[key]) n++; else if(S[k]||r.s||leaveFullOn(k)) continue; else break; }
+    return n;
+  }
+  function leaveFullOn(k){ try{ return typeof window.attLeaveOn==='function' && window.attLeaveOn(k)==='full'; }catch(e){ return false; } }
   window.gameRecordHTML=function(){
-    var R=J('gameRecord'), S=J('gameSick'), P=J('gamePerfect'), L=J('gameQuestLog'), today0=new Date(); today0.setHours(0,0,0,0);
-    var start=new Date(today0); start.setDate(start.getDate()-34); var dow=(start.getDay()+6)%7; start.setDate(start.getDate()-dow);   // 月曜始まり
-    var h='<div class="gr-box"><div class="gr-h">達成の記録 <span class="gr-st">'+(streak()?'🔥 完璧 '+streak()+'日連続':'')+'</span></div>';
-    h+='<div class="gr-wk"><i>月</i><i>火</i><i>水</i><i>木</i><i>金</i><i>土</i><i>日</i></div><div class="gr-grid">';
-    var cnt={t:0,h:0,b:0,s:0};
-    for(var d=new Date(start); d<=today0; d.setDate(d.getDate()+1)){
-      var k=ymdL(d), r=R[k]||{}, cls='', mk=String(d.getDate());
-      if(r.t&&r.h){ cls='both'; cnt.b++; } else if(r.t){ cls='gold'; cnt.t++; } else if(r.h){ cls='blue'; cnt.h++; } else if(S[k]||r.s){ cls='sick'; cnt.s++; }
-      h+='<div class="gr-c '+cls+(P[k]?' perf':'')+'" title="'+k+'">'+mk+'</div>';
-    }
-    h+='</div><div class="gr-lg"><span><b class="gr-c gold"></b>タスクぜんぶ '+(cnt.t+cnt.b)+'日</span><span><b class="gr-c blue"></b>習慣ぜんぶ '+(cnt.h+cnt.b)+'日</span><span><b class="gr-c both"></b>両方 '+cnt.b+'日</span><span><b class="gr-c sick"></b>お休み '+cnt.s+'日</span></div></div>';
+    var R=J('gameRecord'), S=J('gameSick'), P=J('gamePerfect'), today0=new Date(); today0.setHours(0,0,0,0);
+    var WEEKS=12, start=new Date(today0); start.setDate(start.getDate()-(WEEKS-1)*7); start.setDate(start.getDate()-((start.getDay()+6)%7));   // 月曜始まり
+    var cols=[], cnt={t:0,h:0,b:0,s:0}, d=new Date(start);
+    for(var w=0;w<WEEKS;w++){ var col=[]; for(var i=0;i<7;i++){
+      var k=ymdL(d), r=R[k]||{}, cls='', fut=d>today0;
+      if(!fut){
+        if(r.t&&r.h){ cls='both'; cnt.b++; } else if(r.t){ cls='gold'; cnt.t++; } else if(r.h){ cls='blue'; cnt.h++; }
+        else if(S[k]||r.s||leaveFullOn(k)){ cls='sick'; cnt.s++; }
+      }
+      col.push('<i class="gr-d '+cls+(P[k]?' perf':'')+(fut?' fut':'')+(k===ymdL(today0)?' now':'')+'" title="'+k+'"></i>');
+      d.setDate(d.getDate()+1); }
+      cols.push(col.join('')); }
+    var h='<div class="gr-box"><div class="gr-h">達成の記録 <span class="gr-st">直近12週</span></div>';
+    h+='<div class="gr-12"><div class="gr-wl"><i>月</i><i></i><i>水</i><i></i><i>金</i><i></i><i>日</i></div>'+cols.map(function(c){ return '<div class="gr-col">'+c+'</div>'; }).join('')+'</div>';
+    var gs=recRun(R,'t',today0), bs=recRun(R,'h',today0), ps=streak();
+    h+='<div class="gr-sk"><span class="g"><b>'+gs+'</b>日<small>タスクぜんぶ連続</small></span><span class="b"><b>'+bs+'</b>日<small>習慣ぜんぶ連続</small></span><span class="p"><b>'+ps+'</b>日<small>絶対やる完璧連続</small></span></div>';
+    h+='<div class="gr-lg"><span><b class="gr-d gold"></b>タスクぜんぶ '+(cnt.t+cnt.b)+'日</span><span><b class="gr-d blue"></b>習慣ぜんぶ '+(cnt.h+cnt.b)+'日</span><span><b class="gr-d both"></b>特別（両方） '+cnt.b+'日</span><span><b class="gr-d sick"></b>お休み '+cnt.s+'日</span></div></div>';
     return h;
   };
   function addRecordToTracker(){
@@ -31460,6 +31482,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(isSick()){ window.gameSickSet(false); return; }
     ask(['今日は体調不良にする？','ペナルティなし・絶対やるの催促なし・仕事の注意なし。連続記録は途切れず、お休みとして記録されます。'], 'やめる', '今日は体調不良にする', function(){ window.gameSickSet(true); document.querySelectorAll('.gq-ov').forEach(function(o){ if(!o.classList.contains('gq-dlg-ov')) o.remove(); }); });
   };
+  // ---- 今日は有給（2026-12-13）：朝の確認から勤怠に全休の有給を入れる／取り消す。ペナルティ・催促・仕事の注意なし、連続記録は途切れない ----
+  function leaveFullToday(){ try{ return typeof window.attLeaveOn==='function' && window.attLeaveOn(today())==='full'; }catch(e){ return false; } }
+  window.gameLeaveSet=function(on){
+    var ok=false; try{ ok=typeof window.attSetLeaveFull==='function' && window.attSetLeaveFull(today(), on); }catch(e){}
+    if(!ok){ toast('勤怠の記録に入れられませんでした（勤怠画面から入れてください）'); return; }
+    setTimeout(function(){ syncQuestNotif(); }, 100);
+    updateRecord(); render(); barRender();
+    try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof renderLater==='function') renderLater(); }catch(e){}
+    toast(on?'今日は有給にしました（勤怠にも入ります。ペナルティなし・連続記録は続きます）':'有給を取り消しました');
+  };
+  window.gameLeaveAsk=function(){
+    if(leaveFullToday()){ ask(['今日の有給を取り消す？','勤怠の記録からも外れます。'], 'そのまま', '取り消す', function(){ window.gameLeaveSet(false); document.querySelectorAll('.gq-ov').forEach(function(o){ if(!o.classList.contains('gq-dlg-ov')) o.remove(); }); }); return; }
+    ask(['今日は有給（全休）にする？','勤怠に有給として入ります（Googleの「仕事」カレンダーにも）。ペナルティなし・絶対やるの催促なし・仕事の🎠定期も出ません。連続記録は途切れません。'], 'やめる', '今日は有給にする', function(){ window.gameLeaveSet(true); document.querySelectorAll('.gq-ov').forEach(function(o){ if(!o.classList.contains('gq-dlg-ov')) o.remove(); }); });
+  };
   // ---- 描画：今日のTODOのポップアップの枠 ----
   function render(){
     var el=document.getElementById('gqQuest'); if(!el) return;
@@ -31468,15 +31504,24 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(list.length) h+='<span class="gq-n">'+n+' / '+list.length+'</span>';
     if(streak()) h+='<span class="gq-st">🔥'+streak()+'日</span>';
     h+='<button class="gq-pick" type="button" onclick="gameQuestPick()">'+(list.length?'追加・並べ替え':'決める')+'</button></div>';
+    if(leaveFullToday()) h+='<div class="gq-empty">🏖 今日は有給。ゆっくり休もう（ペナルティなし・連続記録は続きます）</div>';
     if(sick) h+='<div class="gq-empty">🤒 今日は体調不良。ゆっくり休もう（コインは減らない）</div>';
     else if(q.none && !list.length) h+='<div class="gq-empty">今日は「絶対やる」なし。あとから追加もできます</div>';
-    else if(!list.length) h+='<div class="gq-empty">今日これだけはやる、を決めよう。数は何個でもOK。1つ＋🪙20、全部で＋🪙10×個数＋シール1pt×個数</div>';
+    else if(!list.length && !leaveFullToday()) h+='<div class="gq-empty">今日これだけはやる、を決めよう。数は何個でもOK。1つ＋🪙20、全部で＋🪙10×個数＋シール1pt×個数</div>';
     else {
       var mt=metricTxt(list);
       if(n<list.length) h+='<div class="gq-sub">'+esc(mt)+'　1つ終えるごとに🪙20、全部で＋🪙10×'+list.length+'とシール'+list.length+'pt</div>';
       h+='<div class="gq-bar"><i style="width:'+Math.round(n/list.length*100)+'%"></i></div>';
       list.forEach(function(t,i){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span>'+(q.ordered?'<span class="gq-no">'+(i+1)+'</span>':'')+'<span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isTodayT(t)?'<span class="gq-tag">今日</span>':'')+'</div>'; });
       if(n===list.length) h+='<div class="gq-clear">今日は完璧！🎉 '+(streak()?'🔥'+streak()+'日連続':'')+'</div>';
+    }
+    var xl=xTasks(q);
+    if(xl.length){
+      var xn=xl.filter(isDone).length;
+      h+='<div class="gq-sec gq-xsec">➕ 追加クエスト <b>'+xn+' / '+xl.length+'</b></div>';
+      if(xn<xl.length) h+='<div class="gq-sub">ボーナスをもらったあとに足した分。1つ＋🪙20、全部で＋🪙10×'+xl.length+'とシール'+xl.length+'pt（もらった分は取り消しません）</div>';
+      h+='<div class="gq-bar x"><i style="width:'+Math.round(xn/xl.length*100)+'%"></i></div>';
+      xl.forEach(function(t){ h+='<div class="gq-row'+(isDone(t)?' done':'')+'" onclick="gameQuestToggle(\''+esc(t.id)+'\')"><span class="gq-ck">'+(isDone(t)?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isTodayT(t)?'<span class="gq-tag">今日</span>':'')+'</div>'; });
     }
     el.innerHTML=h+'</div>';
     try{ decorate(); }catch(e){}
@@ -31485,10 +31530,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 帯の2行目：🔥絶対やるの連続／❤️‍🔥継続の連続／⚠️このままだと −◯円（残りが0なら出さない）＋達成の細い進みバー
   // 2026-12-13 絶対やるの帯：1行目＝「4個・約5時間」＋ペナルティ、2行目＝連続記録4つ、いちばん下＝進みバー（体調不良ボタンはやめた）
   function qbPen(list){
-    var left=metrics(list).left||0; if(!left) return '';
+    var left=(metrics(list).left||0)+(metrics(xTasks(Q())).left||0); if(!left) return '';
     var pen=0; try{ pen=Math.min(20*left, getCoinBalance()); }catch(e){}
     return pen>0 ? ' <span class="qb-chip pen" title="このまま終わらないと引かれる円">⚠️−'+pen+'円</span>' : '';
   }
+  function qbX(){ var xl=xTasks(Q()); if(!xl.length) return ''; var n=xl.filter(isDone).length; return ' <span class="qb-chip'+(n<xl.length?' xo':'')+'" title="追加クエスト">➕追加 '+n+'/'+xl.length+'</span>'; }
   function qbProg(list){
     if(!list.length) return '';
     var done=list.length-(metrics(list).left||0); return '<div class="qb-prog"><i style="width:'+Math.round(done/list.length*100)+'%"></i></div>';
@@ -31525,6 +31571,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var el=document.getElementById('questBar'); if(!el) return;
     var q=Q(), list=qTasks(q), sick=isSick(), h='', cls='quest-bar';
     if(sick){ cls+=' sick'; h='<div class="qb-main"><div class="qb-t">🤒 体調不良：お休み</div>'+streakHTML()+'</div><button type="button" class="qb-sick on" onclick="gameSickAsk()">解除</button>'; }
+    else if(leaveFullToday()){ cls+=' sick'; h='<div class="qb-main"><div class="qb-t">🏖 今日は有給：お休み</div>'+streakHTML()+'</div><button type="button" class="qb-sick on" onclick="gameLeaveAsk()">解除</button>'; }
     else if(!list.length){
       var allTasks=T().some(function(t){ return isGameTask(t) && !isDone(t); });
       if(q.none){ h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ 絶対やる：なし</div>'+streakHTML()+'</div>'; }
@@ -31532,20 +31579,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       else { h='<div class="qb-main">'+streakHTML()+'</div>'; }
     } else {
       var rest=list.filter(function(t){ return !isDone(t); });
-      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！</div>'+streakHTML()+qbProg(list)+'</div>'; }
+      if(!rest.length){ cls+=' perfect'; h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">✨ 今日は完璧！'+qbX()+qbPen(list)+'</div>'+streakHTML()+qbProg(list)+'</div>'; }
       else {
-        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace('あと','').replace(' ・残り約','・約'))+qbPen(list)+'</div>'+streakHTML()+qbProg(list)+'</div>';
+        h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace('あと','').replace(' ・残り約','・約'))+qbPen(list)+qbX()+'</div>'+streakHTML()+qbProg(list)+'</div>';
       }
     }
     el.className=cls; el.innerHTML=h; el.style.display='';
   }
   // 選んだものは、完了するまでスケジュール・あとでやるで目立たせる（番号つき）
   function decorate(){
-    var q=Q(), ids=q.ids.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); });
+    var q=Q(), ids=q.ids.concat(q.xids||[]).filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); });
     document.querySelectorAll('.quest-on').forEach(function(el){ var id=el.getAttribute('data-task-id')||el.getAttribute('data-id'); if(ids.indexOf(id)<0){ el.classList.remove('quest-on'); el.removeAttribute('data-qn'); var nm=el.querySelector('.later-item-name'); if(nm) nm.removeAttribute('data-qn'); } });
     ids.forEach(function(id){
       var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
-      var qn=q.ordered?String(q.ids.indexOf(id)+1):'';
+      var qn=(q.ordered&&q.ids.indexOf(id)>=0)?String(q.ids.indexOf(id)+1):'';
       try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('quest-on'); el.setAttribute('data-qn', qn); var nm=el.querySelector('.later-item-name'); if(nm) nm.setAttribute('data-qn', qn?(' '+qn+'番 '):' '); }); }catch(e){}
     });
   }
@@ -31553,16 +31600,27 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ---- 完了したときの報酬 ----
   //  1つごとに＋20円（当たりなし）。全部終わったら＋10円×絶対やるの数＋シール1pt×数（あとから足した分は足した分だけ）
   function checkClear(){
-    var q=Q(), list=qTasks(q), P=J('gamePerfect');
-    if(!list.length){ if(P[q.date]){ delete P[q.date]; JS('gamePerfect', P); } return; }
+    var q=Q(), list=qTasks(q), xl=xTasks(q), P=J('gamePerfect');
     q.paid=q.paid||[]; var paidNow=0;
-    list.forEach(function(t){
+    list.concat(xl).forEach(function(t){
       if(isDone(t) && q.paid.indexOf(t.id)<0){
         q.paid.push(t.id); paidNow++;
-        try{ awardCompletion('questitem_'+q.date+'_'+t.id, '絶対やる：'+(t.name||''), q.date, 20); }catch(e){}
+        try{ awardCompletion('questitem_'+q.date+'_'+t.id, ((q.xids||[]).indexOf(t.id)>=0?'追加の絶対やる：':'絶対やる：')+(t.name||''), q.date, 20); }catch(e){}
       }
     });
     if(paidNow) saveQ(q);
+    // 追加クエスト：全部終えたら ＋10円×個数＋シール1pt×個数（もらった分は取り消さない。足した分だけ差分で）
+    if(xl.length && xl.every(isDone)){
+      var xneed=xl.length-(q.xBonusN||0);
+      if(xneed>0){
+        q.xBonusN=xl.length; saveQ(q);
+        try{ awardCompletion('questx_'+q.date+'_'+xl.length, '追加の絶対やる達成（'+xneed+'個）', q.date, 10*xneed); }catch(e){}
+        try{ if(typeof stampAddPoints==='function') stampAddPoints(xneed, q.date); }catch(e){}
+        try{ updateCoinDisplays(); }catch(e){}
+        toast('➕ 追加クエスト達成！ ボーナス 🪙'+(10*xneed)+'＋シール'+xneed+'pt');
+      }
+    }
+    if(!list.length){ if(P[q.date]){ delete P[q.date]; JS('gamePerfect', P); } return; }
     var all=list.every(isDone);
     if(!all){ if(P[q.date]){ delete P[q.date]; JS('gamePerfect', P); } try{ updateCoinDisplays(); }catch(e){} return; }
     if(!P[q.date]){ P[q.date]=1; JS('gamePerfect', P); }
@@ -31611,8 +31669,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ---- 選ぶシート ----
   window.gameQuestPick=function(){
     var q=Q(), d=today();
-    var doneIds=q.ids.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && isDone(t); });
-    var sel=q.ids.filter(function(id){ return doneIds.indexOf(id)<0; }), ordered=!!q.ordered;
+    var allIds=q.ids.concat(q.xids||[]), isXid=function(id){ return (q.xids||[]).indexOf(id)>=0; }, newX=(q.bonusN||0)>0;   // ボーナスをもらったあとに足した分は「追加クエスト」
+    var doneIds=allIds.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && isDone(t); });
+    var sel=allIds.filter(function(id){ return doneIds.indexOf(id)<0; }), ordered=!!q.ordered;
+    var placeX=function(id){ return isXid(id) || (q.ids.indexOf(id)<0 && newX); };
     var isToday=function(t){ var j=t['(A)実行日']; return j && j.start && String(j.start).slice(0,10)===d; };
     var laterIds={}; try{ (typeof collectLaterTasks==='function'?collectLaterTasks():[]).forEach(function(t){ laterIds[t.id]=1; }); }catch(e){}
     var cands=T().filter(function(t){ return isGameTask(t) && !isDone(t) && (isToday(t) || laterIds[t.id] || sel.indexOf(t.id)>=0); });
@@ -31622,17 +31682,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var ov=document.createElement('div'); ov.className='gq-ov'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
     var commit=function(none){
       var q2=Q();
-      q2.ids = none ? doneIds.slice() : doneIds.concat(sel);
-      q2.ordered = ordered && q2.ids.length>1; q2.none = !!none && !q2.ids.length;
-      if(q2.ids.length) q2.none=false;
+      var keep = none ? doneIds.slice() : doneIds.concat(sel);
+      q2.ids = keep.filter(function(id){ return !placeX(id); }); q2.xids = keep.filter(placeX);
+      q2.ordered = ordered && q2.ids.length>1; q2.none = !!none && !q2.ids.length && !q2.xids.length;
+      if(q2.ids.length||q2.xids.length) q2.none=false;
       q2.manual=true; saveQ(q2); ov.remove(); render(); barRender(); checkClear(); decorate();
       try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof renderLater==='function') renderLater(); }catch(e){}
     };
     var draw=function(){
       var h='<div class="gq-sheet"><div class="gq-sh"><b>今日の絶対やるを選ぶ</b><span>'+(sel.length+doneIds.length)+'個</span><button class="gq-x" type="button">×</button></div>';
-      h+='<div class="gq-tools"><button type="button" class="gq-tg'+(ordered?' on':'')+'" data-a="ord">🔢 順番をつける（任意）</button><button type="button" class="gq-tg" data-a="none">今日はなし</button><button type="button" class="gq-tg" data-a="sick">🤒 体調不良</button></div>';
+      h+='<div class="gq-tools"><button type="button" class="gq-tg'+(ordered?' on':'')+'" data-a="ord">🔢 順番をつける（任意）</button><button type="button" class="gq-tg" data-a="none">今日はなし</button><button type="button" class="gq-tg" data-a="sick">🤒 体調不良</button><button type="button" class="gq-tg'+(dayOff(today())&&leaveFullToday()?' on':'')+'" data-a="leave">🏖 今日は有給</button></div>';
+      if(newX) h+='<div class="gq-sec" style="margin-top:0">➕ 今から足す分は「追加クエスト」（1つ＋20円・全部で＋10円×個数＋シール）になります</div>';
       h+='<div class="gq-list">';
-      if(doneIds.length) h+='<div class="gq-sec">✓ 終わった絶対やる</div>'+doneIds.map(function(id){ return '<div class="gq-opt on" style="opacity:.6"><span class="gq-ck">✓</span><span class="gq-nm">'+esc(nameOf(id))+'</span></div>'; }).join('');
+      if(doneIds.length) h+='<div class="gq-sec">✓ 終わった絶対やる</div>'+doneIds.map(function(id){ return '<div class="gq-opt on" style="opacity:.6"><span class="gq-ck">✓</span><span class="gq-nm">'+esc(nameOf(id))+'</span>'+(isXid(id)?'<span class="gq-tag">➕追加</span>':'')+'</div>'; }).join('');
       if(ordered && sel.length) h+='<div class="gq-sec">順番（上から1番）</div>'+sel.map(function(id,i){ return '<div class="gq-ord"><span class="gq-no">'+(doneIds.length+i+1)+'</span><span class="gq-nm">'+esc(nameOf(id))+'</span><button type="button" data-up="'+i+'" '+(i?'':'disabled')+'>↑</button><button type="button" data-dn="'+i+'" '+(i<sel.length-1?'':'disabled')+'>↓</button></div>'; }).join('');
       if(!cands.length) h+='<div class="gq-empty">選べるタスクがありません</div>';
       var _sec='';
@@ -31647,8 +31709,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       ov.querySelector('[data-a="ord"]').onclick=function(){ ordered=!ordered; draw(); };
       ov.querySelector('[data-a="none"]').onclick=function(){ sel=[]; commit(true); };
       ov.querySelector('[data-a="sick"]').onclick=function(){ window.gameSickAsk(); };
+      ov.querySelector('[data-a="leave"]').onclick=function(){ window.gameLeaveAsk(); };
       ov.querySelector('.gq-ok').onclick=function(){
-        var total=sel.length+doneIds.length;
+        var total=sel.concat(doneIds).filter(function(id){ return !placeX(id); }).length;
         if(total>=4 && total>q.ids.length) ask(['絶対やるが'+total+'個あるよ。','ほんとに全部絶対？'], '選び直す', 'ぜんぶ絶対！', function(){ commit(false); });
         else commit(false);
       };
@@ -31670,7 +31733,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{
       if(typeof _postJobsIfChanged!=='function') return;
       var c=qnCfg(), jobs=[], q=Q(), list=qTasks(q), m=metrics(list);
-      if(c.on && list.length && m.left && !isSick() && !q.none){
+      if(c.on && list.length && m.left && !isSick() && !q.none && !dayOff(q.date)){
         var at=function(hhmm){ var a=String(hhmm).split(':'), d=new Date(q.date+'T00:00:00'); d.setHours(+a[0]||0, +a[1]||0, 0, 0); return d.getTime(); };
         var now=Date.now(), st=streak(), url=(typeof _notifUrl==='function')?_notifUrl(''):'';
         var names=m.rest.slice(0,2).map(function(t){ return '【'+(t.name||'')+'】'; }).join(' ')+(m.left>2?' ほか'+(m.left-2)+'個':'');
@@ -31703,7 +31766,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{ var wr=window.renderRoutineScreen; if(typeof wr==='function' && !wr._grW){ var w=function(){ var r=wr.apply(this, arguments); try{ addRecordToTracker(); }catch(e){} return r; }; w._grW=true; window.renderRoutineScreen=w; } }catch(e){}
     setTimeout(function(){ try{ judgePenalty(); }catch(e){} }, 2200);
     // 今日の絶対やるが決まっていなければ、アプリを開いたときに聞く（決めずに閉じても、決めるまで開くたびに聞く。「今日はなし」「体調不良」を選んだらもう聞かない）
-    setTimeout(function(){ try{ var q=Q(); if(!q.ids.length && !q.none && !isSick() && T().some(function(t){ return isGameTask(t) && !isDone(t); }) && !document.querySelector('.gq-ov')) window.gameQuestPick(); }catch(e){} }, 3500);
+    setTimeout(function(){ try{ var q=Q(); if(!q.ids.length && !(q.xids||[]).length && !q.none && !isSick() && !dayOff(today()) && T().some(function(t){ return isGameTask(t) && !isDone(t); }) && !document.querySelector('.gq-ov')) window.gameQuestPick(); }catch(e){} }, 3500);
     window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); syncQuestNotif(); }, 80); });
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePenalty(); barRender(); }catch(e){} } });
     setInterval(function(){ try{ updateEstNote(); }catch(e){} }, 800);
@@ -31767,6 +31830,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .quest-bar.ask .qb-t{color:#c46a2e}.quest-bar.perfect .qb-t{color:#3e8c76}.quest-bar.sick .qb-t{color:#716b78}
 .qb-s{font-size:11px;font-weight:700;color:#716b78;margin-top:1px}
 .qb-no{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;background:#8b7cf6;color:#fff;font-size:12px;margin-right:6px}
+.qb-chip.xo{background:#fff0e5;color:#c46a2e}
+.gq-xsec{background:#fff0e5;color:#c46a2e}
+.gq-bar.x i{background:#f29a5b}
 .qb-sick{flex:none;border:1px solid #e3dde8;background:#fff;border-radius:10px;min-width:34px;height:34px;font-size:16px;font-family:inherit;cursor:pointer;padding:0 8px}
 .qb-sick.on{font-size:12px;font-weight:800;color:#716b78}
 .qb-chips{display:flex;gap:3px;margin-top:2px;flex-wrap:nowrap;overflow:hidden}
@@ -31823,6 +31889,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gr-c.gold{background:#f6c445;color:#fff}.gr-c.blue{background:#5aa7e0;color:#fff}
 .gr-c.both{background:linear-gradient(135deg,#f6c445 50%,#5aa7e0 50%);color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #c9a6f0}
 .gr-c.sick{background:#d8d4d6;color:#fff}.gr-c.perf{outline:2px solid #8b7cf6;outline-offset:-2px}
+.gr-12{display:flex;gap:4px;align-items:flex-start;margin-top:2px}
+.gr-wl{display:flex;flex-direction:column;gap:3px;margin-right:2px}.gr-wl i{font-style:normal;font-size:9px;line-height:16px;height:16px;color:#a39dab}
+.gr-col{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.gr-d{display:block;height:16px;border-radius:50%;background:#efecee;max-width:16px;width:100%;margin:0 auto}
+.gr-d.fut{background:transparent;border:1px dashed #e6e2e8}
+.gr-d.gold{background:#f6c445}.gr-d.blue{background:#5aa7e0}.gr-d.sick{background:#d8d4d6}
+.gr-d.both{background:linear-gradient(135deg,#f6c445 50%,#5aa7e0 50%);box-shadow:0 0 0 1.5px #fff,0 0 0 3px #c9a6f0}
+.gr-d.now{outline:2px solid #8b7cf6;outline-offset:1px}
+.gr-lg b.gr-d{display:inline-block;width:11px;height:11px;margin:0 4px 0 0;vertical-align:-1px}
+.gr-sk{display:flex;gap:6px;margin-top:10px}.gr-sk span{flex:1;border-radius:10px;padding:5px 4px;text-align:center;font-size:11px;font-weight:800;line-height:1.2}
+.gr-sk b{font-size:18px}.gr-sk small{display:block;font-size:9.5px;font-weight:700;opacity:.85;margin-top:1px}
+.gr-sk .g{background:#fff3cf;color:#a77b00}.gr-sk .b{background:#e6f4fc;color:#2f84b8}.gr-sk .p{background:#f4f1ff;color:#6a5ae0}
 .gr-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11px;font-weight:700;color:#716b78}
 .gr-lg b.gr-c{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 
