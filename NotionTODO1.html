@@ -2841,7 +2841,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1135</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1136</div>
       </div>
     </div>
     <div class="header-right">
@@ -3125,7 +3125,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1135</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1136</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31696,7 +31696,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       var m=minStreak(), a=wgActive(), cls='mn-line'+(m.done?' on':(m.n>0&&!m.off?' risk':'')), bal=0; try{ bal=getCoinBalance(); }catch(e){}
       var sub=m.off?'お休み':(m.done?'✓ 今日OK':'1個でOK');
       var wg=a?'<button type="button" class="mn-wg act" onclick="event.stopPropagation();gameWagerAsk()">賭け中 '+wgDone(a)+'/7</button>':(bal>=50?'<button type="button" class="mn-wg" onclick="event.stopPropagation();gameWagerAsk()">賭ける</button>':'');
-      return '<div class="'+cls+'"><span class="mn-lb">最低ライン</span><span class="mn-n"><b>'+m.n+'</b>日連続</span><span class="mn-sub">'+sub+'</span>'+wg+'</div>';
+      return '<div class="'+cls+'"><span class="mn-lb">最低ライン</span><span class="mn-lb2">最低</span><span class="mn-n"><b>'+m.n+'</b>日<span class="mn-u2">連続</span></span><span class="mn-sub">'+sub+'</span>'+wg+'</div>';
     }catch(e){ return ''; }
   }
   function streakHTML(){
@@ -31726,8 +31726,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         h='<div class="qb-main" onclick="gameQuestPick()"><div class="qb-t">⚔️ '+esc(metricTxt(list).replace('あと','').replace(' ・残り約','・約'))+qbPen(list)+qbX()+'</div>'+streakHTML()+qbProg(list)+'</div>';
       }
     }
+    // 狭い画面でスケジュール欄を広く使うため、ふだんは1行に畳む（▾で開くと連続記録のチップ・賭け・進みバーが出る。端末ごと localStorage qbOpen）
+    if(!sick && !leaveFullToday()){ var open=false; try{ open=localStorage.getItem('qbOpen')==='1'; }catch(e){} if(!open) cls+=' cmp'; h+='<button type="button" class="qb-cv" aria-label="開閉" onclick="event.stopPropagation();gameQbToggle()">'+(open?'▴':'▾')+'</button>'; }
     el.className=cls; el.innerHTML=h; el.style.display='';
   }
+  window.gameQbToggle=function(){ var o=false; try{ o=localStorage.getItem('qbOpen')==='1'; localStorage.setItem('qbOpen', o?'0':'1'); }catch(e){} barRender(); };
   // 選んだものは、完了するまでスケジュール・あとでやるで目立たせる（番号つき）
   function decorate(){
     var q=Q(), ids=q.ids.concat(q.xids||[]).filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); });
@@ -32065,6 +32068,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 @keyframes mnPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,154,91,.0)}50%{box-shadow:0 0 0 3px rgba(242,154,91,.28)}}
 .mn-wg{flex:none;border:1px solid #cfc6fb;background:#f4f1ff;color:#6a5ae0;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;font-family:inherit;cursor:pointer}
 .mn-wg.act{background:#8b7cf6;border-color:#8b7cf6;color:#fff}
+.quest-bar{position:relative}
+.qb-cv{position:absolute;top:1px;right:3px;border:none;background:transparent;color:#a49eab;font-size:13px;line-height:1;padding:4px 6px;font-family:inherit;cursor:pointer}
+.mn-lb2{display:none}
+.quest-bar.cmp .qb-main{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;padding-right:22px}
+.quest-bar.cmp .qb-t{flex:1 1 auto;min-width:0}
+.quest-bar.cmp .mn-line{flex:none;margin:0;padding:2px 7px;gap:3px}
+.quest-bar.cmp .mn-lb,.quest-bar.cmp .mn-sub,.quest-bar.cmp .mn-wg,.quest-bar.cmp .mn-u2{display:none}
+.quest-bar.cmp .mn-lb2{display:inline;font-size:9.5px;font-weight:900}
+.quest-bar.cmp .mn-n b{font-size:16px}
+.quest-bar.cmp .sk-row,.quest-bar.cmp .qb-prog{display:none}
 .mn-wtx{font-size:13px;line-height:1.6;color:#2a2730;margin:4px 0 8px}
 .mn-wbtns{display:flex;flex-direction:column;gap:6px}
 .mn-mile{position:fixed;inset:0;z-index:100002;background:rgba(40,30,80,.5);display:flex;align-items:center;justify-content:center}
