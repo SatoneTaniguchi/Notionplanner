@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1123</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1124</div>
       </div>
     </div>
     <div class="header-right">
@@ -2877,6 +2877,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   <div id="questBar" class="quest-bar" style="display:none"></div>
   </div>
   <!-- 2026-12-11 「達成の数え方」の小さな注意書き：12時より前の移動・削除は数えない／12時から後の移動は不達成 -->
+  <!-- 2026-12-13 連続記録（絶対やる・ぜんぶクリア・定期・継続）の小さな行 -->
+  <div id="streakStrip" class="streak-strip"></div>
   <div id="noonNote" class="noon-note"></div>
 </div>
 
@@ -3118,7 +3120,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1123</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1124</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11059,6 +11061,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return { got: got, left: STAMP_PT_PER - (a.pt % STAMP_PT_PER) };
   }
   window.stampAddPoints = stampAddPoints;
+  window.stampAwardedOf = function(ds){ try { return (stampLoad().awarded || {})[ds] || {}; } catch (e) { return {}; } };
   window.stampPtToday = function(){ try { const a = (stampLoad().awarded || {})[ymd(new Date())] || {}; return { pt: (a.pt || 0) % STAMP_PT_PER, per: STAMP_PT_PER }; } catch (e) { return { pt: 0, per: 10 }; } };
   function stampTaskDone(key, dateStr) {
     try {
@@ -31483,21 +31486,43 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ---- 描画：スケジュールの上の帯（今やるべき1番目を大きく＋焦りの数値）----
   // 帯の2行目：🔥絶対やるの連続／❤️‍🔥継続の連続／⚠️このままだと −◯円（残りが0なら出さない）＋達成の細い進みバー
   function qbChips(list){
-    var out=[], m=metrics(list), left=m.left||0, st=streak();
-    if(st) out.push('<span class="qb-chip'+(left?' risk':'')+'" title="絶対やるの連続">🔥 '+st+'日</span>');
-    try{
-      var f=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null;
-      if(f && typeof habitStreaks==='function'){
-        var hs=habitStreaks().filter(function(x){ return x.id===f.id; })[0];
-        if(hs && hs.cur>0){ var notYet=!!chalLeftTxt(); out.push('<span class="qb-chip'+(notYet?' risk':'')+'" title="継続の連続">❤️‍🔥 '+hs.cur+'日</span>'); }
-      }
-    }catch(e){}
+    var out=[], m=metrics(list), left=m.left||0;
     if(left){ var pen=0; try{ pen=Math.min(20*left, getCoinBalance()); }catch(e){} if(pen>0) out.push('<span class="qb-chip pen" title="このまま終わらないと引かれる円">⚠️ −'+pen+'円</span>'); }
     var h=out.length?'<div class="qb-chips">'+out.join('')+'</div>':'';
     if(list.length){ var done=list.length-left; h+='<div class="qb-prog"><i style="width:'+Math.round(done/list.length*100)+'%"></i></div>'; }
     return h;
   }
+  // 2026-12-13 連続記録の行：絶対やる／ぜんぶクリア／定期／継続（0日でも出す。今日まだなら橙＝途切れそう）
+  function skipDay(k){ return !!(J('gameSick')[k]) || dayOff(k); }
+  function clearStreak(){
+    var L=J('dayLedger'), d=new Date(), n=0, t=L[ymdL(d)], done=!!(t&&t.clear);
+    if(done) n++;
+    for(var i=0;i<400;i++){ d.setDate(d.getDate()-1); var k=ymdL(d), day=L[k];
+      if(day && day.result==='clear') n++;
+      else if(skipDay(k) || (day && day.result==='none')) continue;
+      else break; }
+    return { n:n, done:done };
+  }
+  function repStreak(){
+    var aw=(typeof window.stampAwardedOf==='function')?window.stampAwardedOf:function(){ return {}; }, d=new Date(), n=0, done=!!aw(ymdL(d)).bonus;
+    if(done) n++;
+    for(var i=0;i<400;i++){ d.setDate(d.getDate()-1); var k=ymdL(d);
+      if(aw(k).bonus) n++; else if(skipDay(k)) continue; else break; }
+    return { n:n, done:done };
+  }
+  function stripRender(){
+    var el=document.getElementById('streakStrip'); if(!el) return;
+    try{
+      var q=Q(), list=qTasks(q), left=metrics(list).left||0, qs=streak(), cs=clearStreak(), rs=repStreak(), ch=0, chRisk=false;
+      try{ var f=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null;
+        if(f && typeof habitStreaks==='function'){ var hs=habitStreaks().filter(function(x){ return x.id===f.id; })[0]; if(hs) ch=hs.cur||0; chRisk=!!chalLeftTxt(); } }catch(e){}
+      function chip(lb, n, risk, tt){ return '<span class="sk-chip'+(n>0?(risk?' risk':' on'):'')+'" title="'+tt+'">'+lb+' <b>'+n+'</b>日</span>'; }
+      el.innerHTML=chip('絶対やる', qs, left>0, '絶対やるを全部終えた日の連続')+chip('全クリ', cs.n, !cs.done, '今日のタスクと定期を全部終えた日の連続')
+        +chip('定期', rs.n, !rs.done, '今日の定期をぜんぶ終えた日の連続')+chip('継続', ch, chRisk, '継続（集中中の日課）を続けた日の連続');
+    }catch(e){}
+  }
   function barRender(){
+    stripRender();
     var el=document.getElementById('questBar'); if(!el) return;
     var q=Q(), list=qTasks(q), sick=isSick(), h='', cls='quest-bar';
     var sickBtn='<button type="button" class="qb-sick" onclick="gameSickAsk()" aria-label="体調不良">🤒</button>';
@@ -31750,6 +31775,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .qb-chips{display:flex;gap:3px;margin-top:2px;flex-wrap:nowrap;overflow:hidden}
 .qb-chip{flex:none;font-size:10px;font-weight:800;line-height:1.5;padding:0 4px;border-radius:8px;background:#fff;border:1px solid #e3dde8;color:#716b78;white-space:nowrap}
 .qb-chip.risk{background:#fff0e5;border-color:#f6c9a3;color:#c46a2e}
+.streak-strip{display:flex;gap:4px;margin:5px 16px 0}
+.sk-chip{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.7;padding:0 2px;border-radius:9px;background:#fff;border:1px solid #e3dde8;color:#a49eab}
+.sk-chip b{font-size:12.5px}
+.sk-chip.on{color:#6a5ae0;background:#f4f1ff;border-color:#dcd5fb}
+.sk-chip.risk{color:#c46a2e;background:#fff0e5;border-color:#f6c9a3}
 .qb-chip.pen{background:#ffecef;border-color:#f3b6c0;color:#d2445c}
 .qb-prog{height:3px;border-radius:2px;background:#e3dde8;margin-top:3px;overflow:hidden}
 .qb-prog i{display:block;height:100%;background:#8b7cf6;border-radius:2px}
