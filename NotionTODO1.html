@@ -2841,7 +2841,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1134</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1135</div>
       </div>
     </div>
     <div class="header-right">
@@ -3125,7 +3125,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1134</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1135</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10075,17 +10075,43 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ゲーム（2026-12-05）：長く残っていたタスクほどコイン倍率（討伐ボーナス）。罰はなし
   { const _tc0 = taskCoins; taskCoins = function(task){ const c = _tc0(task); try { const m = (typeof window.gameAgeMult === 'function') ? window.gameAgeMult(task) : 1; return Math.round(c * m); } catch(e){ return c; } }; }
   // 完了の記録。key+dateStr で一意（同じタスク・同じ日は二重加算しない）。
+  // 2026-12-13 最低ライン（タスク1個でも）：その日に何か1つ完了した日の記録（localStorage gameMin・端末間同期）。ボーナス類の報酬は数えない
+  function gameMinMark(key, dateStr, on) {
+    try {
+      key = String(key || '');
+      const BONUS = /^(quest_|questitem_|questx_|stampcard_|mile_|wager_)/;
+      if (BONUS.test(key)) return;
+      const M = JSON.parse(localStorage.getItem('gameMin') || '{}') || {};
+      let ds = dateStr || ymd(new Date());
+      if (on) {
+        const now = new Date();
+        if (ds === ymd(now) && now.getHours() < 4) {   // 0〜4時は昨日の分として数える（昨日が休みの日・すでに付いている日は除く）
+          const y = new Date(now); y.setDate(y.getDate() - 1); const yk = ymd(y);
+          let off = false; try { off = !!(JSON.parse(localStorage.getItem('gameSick') || '{}') || {})[yk] || (typeof window.attDayOff === 'function' && !!window.attDayOff(yk)); } catch (e) {}
+          if (!M[yk] && !off) ds = yk;
+        }
+        M[ds] = 1;
+      } else {
+        const st = getRewardStore();
+        if (!st.completions.some(c => c.dateStr === dateStr && !BONUS.test(String(c.key)))) delete M[dateStr];
+      }
+      const ks = Object.keys(M).sort(); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => { delete M[k]; });
+      localStorage.setItem('gameMin', JSON.stringify(M));
+      if (typeof window.gameMinChanged === 'function') window.gameMinChanged();
+    } catch (e) {}
+  }
   function awardCompletion(key, name, dateStr, coins) {
     if (!key) return;
     const s = getRewardStore();
     if (s.completions.some(c => c.key === key && c.dateStr === dateStr)) return;
     const base = Math.max(1, Math.round(coins != null ? coins : 10));
     // 2026-12-11 当たりはベース15コイン以上のタスクだけ（5分タスクで3倍が出ないように）。クエスト・カードの固定ボーナスは当たりなし
-    const roll = (base >= 15 && !/^(quest_|questitem_|stampcard_)/.test(String(key))) ? rollCoinBonus(base) : { total: base, tier: 'normal' };   // ★当たり抽選（ベースはそのまま、上に運を乗せる）
+    const roll = (base >= 15 && !/^(quest_|questitem_|stampcard_|mile_|wager_)/.test(String(key))) ? rollCoinBonus(base) : { total: base, tier: 'normal' };   // ★当たり抽選（ベースはそのまま、上に運を乗せる）
     const amt = roll.total;
     s.completions.push({ key, name: name || '', dateStr, ts: new Date().toISOString(), coins: amt });
     s.coins = (s.coins || 0) + amt;
     saveRewardStore(s);
+    try { gameMinMark(key, dateStr, true); } catch (e) {}   // 2026-12-13 最低ライン（1個でも）
     let _stl = '';   // タスク3個ごとにシール（2026-12-10）。進み具合はコインの知らせの中に1行で出す
     try { if (typeof stampTaskDone === 'function') { const r = stampTaskDone(key, dateStr); if (r) _stl = r.got ? '🎴 シールが出たよ！' : (r.left > 0 ? '🎴 シールまで あと' + r.left + 'pt' : ''); } } catch (e) {}
     showCoinToast(amt, roll.tier, base, _stl);        // ★当たり演出つき
@@ -10110,6 +10136,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     s.completions.splice(idx, 1);
     s.coins = Math.max(0, (s.coins || 0) - amt);
     saveRewardStore(s);
+    try { gameMinMark(key, dateStr, false); } catch (e) {}
     updateCoinDisplays();
     // Notion 獲得履歴からも削除（アーカイブ）
     if (earnedConfigured()) {
@@ -11071,7 +11098,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function stampTaskDone(key, dateStr) {
     try {
       key = String(key || '');
-      if (!key || /^(quest_|questitem_|stampcard_)/.test(key)) return null;
+      if (!key || /^(quest_|questitem_|stampcard_|mile_|wager_)/.test(key)) return null;
       const t = (typeof tasks !== 'undefined' && Array.isArray(tasks)) ? tasks.find(x => x && (x.id === key || x._notionId === key)) : null;
       if (t && (t._type === 'repeat' || t._type === 'repeat_ended') && /習慣|掃除|美容/.test(String(t['(B)種類'] || ''))) return null;   // 日課は別の条件で出る
       const ds = dateStr || ymd(new Date());
@@ -11094,6 +11121,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (a.dc) return false;
       a.dc = 1; st.pending.push(stampDraw(st)); st.awarded[ds] = a; stampSave(st);
       stampUpdateBanner();
+      return true;
+    } catch (e) { return false; }
+  };
+
+  // 2026-12-13 節目のお祝い用：何回か引いて一番レア度の高いものを1枚（同じ tag は1日1回）
+  window.stampGrantSpecial = function(ds, tag, tries){
+    try {
+      ds = ds || ymd(new Date());
+      const st = stampLoad(), a = st.awarded[ds] || {};
+      a.sp = Array.isArray(a.sp) ? a.sp : [];
+      if (a.sp.indexOf(tag) >= 0) return false;
+      let best = null, br = -1;
+      for (let i = 0; i < Math.max(1, tries | 0); i++) { const id = stampDraw(st); const r = (stickerInfo(id) || {}).rar | 0; if (r > br) { br = r; best = id; } }
+      if (!best) return false;
+      a.sp.push(tag); st.pending.push(best); st.awarded[ds] = a; stampSave(st); stampUpdateBanner();
       return true;
     } catch (e) { return false; }
   };
@@ -30162,7 +30204,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // {項目: 値} の形で、項目ごとに同期するもの
   var MAP_KEYS = ['routinesDone','routineEnded','habitHistory','habitFreqOverrides','swTriaged','missedTasks','habitSkips','rewardPhotos',
     // 2026-12-12 絶対やる：体調不良の日・完璧だった日・達成の記録・その日の絶対やる・ペナルティ
-    'gameSick','gamePerfect','gameRecord','gameQuestLog','gamePenaltyLog'];
+    'gameSick','gamePerfect','gameRecord','gameQuestLog','gamePenaltyLog',
+    // 2026-12-13 最低ライン（1個でも）の日・連続の賭け・節目のお祝いの記録
+    'gameMin','gameWager','gameMile'];
   // タスク（localStorage 'tasks' の配列）は、独自の同期サーバー（D1）のときだけ1件ずつ同期する（グループ 't'、名前＝タスクID）。2026-12-09
   //  自動のサーバー（KV）は大きさ・書き込み回数の上限が小さいので載せない。
   var TASK_DROP = ['_notionPushing','_notionDirty'];   // その端末だけの一時的な印は送らない
@@ -31568,13 +31612,100 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(aw(k).bonus) n++; else if(skipDay(k)) continue; else break; }
     return { n:n, done:done };
   }
+  // ---- 最低ライン連続（2026-12-13・Duolingo を参考）：タスクを1個でも終えた日が続いた数 ----
+  //  localStorage gameMin = {日付:1}（完了の報酬が入るたびに本体の gameMinMark が付ける。端末間同期）。体調不良・有給・会社の休みの日は途切れさせない（数えもしない）。0〜4時は昨日の続き
+  //  gameWager = {開始日:{end,stake,st:'active'|'won'|'lost'}}：最低ラインを7日続けるのに円を賭ける。賭け金は gamePenaltyLog の 'w:開始日' で残高から引く（外れたら没収・成功で2倍＝賭け金ぶん増える）
+  //  gameMile = {'min:30:日付':1}：節目のお祝いを出した記録
+  var MIN_MS=[7,14,30,50,100,200,365,500,1000];
+  var MILE_COINS={7:70,14:100,30:300,50:400,100:1000,200:1500,365:3000,500:3000,1000:5000};
+  var MILE_TRY={7:3,14:4,30:6,50:8,100:12,200:16,365:20,500:20,1000:30};
+  function minBase(){ var d=new Date(); if(d.getHours()<4) d.setDate(d.getDate()-1); return d; }
+  function minOn(k){ return !!J('gameMin')[k]; }
+  function minOff(k){ return !!J('gameSick')[k] || dayOff(k); }
+  function minStreak(){
+    var d=minBase(), k0=ymdL(d), done=minOn(k0), n=done?1:0;
+    for(var i=0;i<400;i++){ d.setDate(d.getDate()-1); var k=ymdL(d); if(minOn(k)) n++; else if(minOff(k)) continue; else break; }
+    return { n:n, done:done, off:minOff(k0), key:k0 };
+  }
+  window.gameMinStreak=minStreak;
+  function addDays(ds,n){ var d=new Date(ds+'T00:00:00'); d.setDate(d.getDate()+n); return ymdL(d); }
+  function wgActive(){ var W=J('gameWager'), r=null; Object.keys(W).sort().forEach(function(k){ if(W[k]&&W[k].st==='active') r={ k:k, w:W[k] }; }); return r; }
+  function wgDone(a){ var n=0, base=ymdL(minBase()); for(var k=a.k; k<=a.w.end && k<=base; k=addDays(k,1)){ if(minOn(k)||minOff(k)) n++; } return n; }
+  // 賭けの判定：開始日〜昨日までに1日でも途切れたら負け（没収）、最終日まで満たしたら勝ち（賭け金の2倍が戻る）
+  function wgCheck(){
+    var a=wgActive(); if(!a) return;
+    var w=a.w, base=ymdL(minBase()), W=J('gameWager'), k;
+    for(k=a.k; k<=w.end && k<base; k=addDays(k,1)){
+      if(!(minOn(k)||minOff(k))){
+        w.st='lost'; w.lost=k; W[a.k]=w; JS('gameWager', W); try{ updateCoinDisplays(); }catch(e){}
+        toast('賭けは負け… 最低ラインが'+k.slice(5).replace('-','/')+'に途切れて '+w.stake+'円 没収'); barRender(); return;
+      }
+    }
+    if(base>=w.end && wgDone(a)>=7){
+      w.st='won'; W[a.k]=w; JS('gameWager', W);
+      try{ awardCompletion('wager_'+a.k, '連続の賭け成功（'+w.stake+'円）', base, w.stake*2); }catch(e){}
+      try{ updateCoinDisplays(); }catch(e){}
+      toast('🎰 賭けに勝ち！ 7日続けて '+w.stake+'円が '+(w.stake*2)+'円に'); barRender();
+    }
+  }
+  function wgPlace(stake){
+    var d=ymdL(minBase()), W=J('gameWager'), PL=J('gamePenaltyLog'), bal=0; try{ bal=getCoinBalance(); }catch(e){}
+    if(wgActive() || stake>bal) return false;
+    W[d]={ end:addDays(d,6), stake:stake, st:'active' }; JS('gameWager', W);
+    PL['w:'+d]=stake; JS('gamePenaltyLog', PL);
+    try{ updateCoinDisplays(); }catch(e){}
+    barRender(); return true;
+  }
+  window.gameWagerAsk=function(){
+    var a=wgActive(), bal=0; try{ bal=getCoinBalance(); }catch(e){}
+    var ov=document.createElement('div'); ov.className='gq-ov'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+    var h='<div class="gq-sheet"><div class="gq-sh"><b>連続の賭け</b><button class="gq-x" type="button">×</button></div>';
+    if(a){
+      h+='<div class="mn-wtx"><b>賭け中：'+a.w.stake+'円</b><br>'+a.k.slice(5).replace('-','/')+'〜'+a.w.end.slice(5).replace('-','/')+'の7日間、毎日タスクを1個でも終えれば成功。今は '+wgDone(a)+'/7日。<br>成功で '+(a.w.stake*2)+'円が戻り、1日でも途切れたら没収です（有給・体調不良・休みの日は数えずに通過）。</div>';
+    } else {
+      h+='<div class="mn-wtx">最低ライン（タスク1個）を<b>今日から7日</b>続けられたら、賭け金が<b>2倍</b>で戻ります。1日でも途切れたら没収。持っている '+bal+'円から選べます。</div><div class="mn-wbtns">';
+      [50,100,200].forEach(function(v){ h+='<button type="button" class="gq-ok mn-wb" data-v="'+v+'"'+(v>bal?' disabled':'')+'>'+v+'円を賭ける</button>'; });
+      h+='</div>';
+    }
+    h+='</div>'; ov.innerHTML=h; document.body.appendChild(ov);
+    ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
+    [].forEach.call(ov.querySelectorAll('.mn-wb'), function(b){ b.onclick=function(){ var v=+b.getAttribute('data-v'); if(wgPlace(v)){ ov.remove(); toast('🎰 '+v+'円を賭けた！ 今日から7日、毎日1個でOK'); } }; });
+  };
+  function mileShow(kind,n,coins){
+    var ov=document.createElement('div'); ov.className='mn-mile'; ov.setAttribute('data-keep-emoji','1');
+    var em=['🎉','✨','⭐','🪙','💜','🌟','🔥'], cf='';
+    for(var i=0;i<30;i++) cf+='<span style="left:'+(Math.random()*100)+'%;animation-delay:'+(Math.random()*.6)+'s;font-size:'+(16+Math.random()*18)+'px">'+em[i%em.length]+'</span>';
+    ov.innerHTML='<div class="gq-confetti" style="z-index:0">'+cf+'</div><div class="mn-card"><button class="gq-x mn-x" type="button">×</button><div class="mn-ml">'+(kind==='min'?'最低ライン':'完璧な日')+'</div><div class="mn-big">'+n+'<small>日連続</small></div><div class="mn-mt">節目の達成！</div><div class="mn-mb">ボーナス '+coins+'円 ＋ とくべつシール</div></div>';
+    document.body.appendChild(ov);
+    var close=function(){ ov.remove(); }; ov.onclick=function(e){ if(e.target===ov) close(); }; ov.querySelector('.mn-x').onclick=close;
+  }
+  function mileCheck(kind,n,dk){
+    if(MIN_MS.indexOf(n)<0) return;
+    var G=J('gameMile'), key=kind+':'+n+':'+dk; if(G[key]) return;
+    G[key]=1; JS('gameMile', G);
+    var coins=MILE_COINS[n]||0;
+    try{ awardCompletion('mile_'+kind+'_'+n+'_'+dk, (kind==='min'?'最低ライン':'完璧な日')+n+'日連続', dk, coins); }catch(e){}
+    try{ if(typeof stampGrantSpecial==='function') stampGrantSpecial(dk, 'mile_'+kind+n, MILE_TRY[n]||3); }catch(e){}
+    try{ updateCoinDisplays(); }catch(e){}
+    mileShow(kind,n,coins);
+  }
+  function minCheck(){ try{ wgCheck(); var m=minStreak(); if(m.done) mileCheck('min', m.n, m.key); }catch(e){} }
+  window.gameMinChanged=function(){ setTimeout(function(){ try{ minCheck(); barRender(); if(window.questNotifSync) window.questNotifSync(); }catch(e){} }, 80); };
+  function minHTML(){
+    try{
+      var m=minStreak(), a=wgActive(), cls='mn-line'+(m.done?' on':(m.n>0&&!m.off?' risk':'')), bal=0; try{ bal=getCoinBalance(); }catch(e){}
+      var sub=m.off?'お休み':(m.done?'✓ 今日OK':'1個でOK');
+      var wg=a?'<button type="button" class="mn-wg act" onclick="event.stopPropagation();gameWagerAsk()">賭け中 '+wgDone(a)+'/7</button>':(bal>=50?'<button type="button" class="mn-wg" onclick="event.stopPropagation();gameWagerAsk()">賭ける</button>':'');
+      return '<div class="'+cls+'"><span class="mn-lb">最低ライン</span><span class="mn-n"><b>'+m.n+'</b>日連続</span><span class="mn-sub">'+sub+'</span>'+wg+'</div>';
+    }catch(e){ return ''; }
+  }
   function streakHTML(){
     try{
       var q=Q(), list=qTasks(q), left=metrics(list).left||0, qs=streak(), cs=clearStreak(), rs=repStreak(), ch=0, chRisk=false;
       try{ var f=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null;
         if(f && typeof habitStreaks==='function'){ var hs=habitStreaks().filter(function(x){ return x.id===f.id; })[0]; if(hs) ch=hs.cur||0; chRisk=!!chalLeftTxt(); } }catch(e){}
       function chip(lb, n, risk, tt){ return '<span class="sk-chip'+(n>0?(risk?' risk':' on'):'')+'" title="'+tt+'">'+lb+'<b>'+n+'</b></span>'; }
-      return '<div class="sk-row">'+chip('絶対', qs, left>0, '絶対やるを全部終えた日の連続')+chip('全クリ', cs.n, !cs.done, '今日のタスクと定期を全部終えた日の連続')
+      return minHTML()+'<div class="sk-row">'+chip('絶対', qs, left>0, '絶対やるを全部終えた日の連続')+chip('全クリ', cs.n, !cs.done, '今日のタスクと定期を全部終えた日の連続')
         +chip('定期', rs.n, !rs.done, '今日の定期をぜんぶ終えた日の連続')+chip('継続', ch, chRisk, '継続（集中中の日課）を続けた日の連続')+'</div>';
     }catch(e){ return ''; }
   }
@@ -31635,6 +31766,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var all=list.every(isDone);
     if(!all){ if(P[q.date]){ delete P[q.date]; JS('gamePerfect', P); } try{ updateCoinDisplays(); }catch(e){} return; }
     if(!P[q.date]){ P[q.date]=1; JS('gamePerfect', P); }
+    try{ mileCheck('perfect', streak(), q.date); }catch(e){}
     var need=list.length-(q.bonusN||0);
     if(need>0){
       var key = (q.bonusN||0)===0 ? 'quest_'+q.date : 'quest_'+q.date+'_'+list.length;
@@ -31816,14 +31948,25 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         var poolD=[];
         if(pen>0){ poolD.push({ id:'d1', t:'⚠️このままだと −'+pen+'円' }, { id:'d2', t:'⚠️最後の1通：あと'+n+'個で −'+pen+'円を防げる' }); }
         else poolD.push({ id:'d3', t:'⚠️絶対｜まだあと'+n+'個' }, { id:'d4', t:'⚠️絶対｜最後の1通：あと'+n+'個' });
+        var mn=minStreak(), minRisk=mn.n>0 && !mn.done && !mn.off;
         if(st>0) poolD=[{ id:'d5', t:'⚠️🔥'+st+'日連続が途切れるまで あと'+cd }, { id:'d6', t:'⚠️日付が変わるまで あと'+cd+(pen>0?'（−'+pen+'円）':'') }];
+        if(minRisk) poolD=[{ id:'m1', t:'⚠️最低ライン'+mn.n+'日連続が途切れるまで あと'+cd }, { id:'m2', t:'⚠️1個でOK。最低ライン'+mn.n+'日が途切れる（あと'+cd+'）' }];
         var vD=qnPickVar('qd1', q.date, poolD);
-        add('qd1', tD, vD.t, ['あと'+n+'個：'+names, st?'🔥連続'+st+'日が途切れる':''].filter(Boolean).join('\n'));
+        add('qd1', tD, vD.t, [minRisk?'タスクを1個終えれば連続は続く':'', 'あと'+n+'個：'+names, st?'🔥連続'+st+'日が途切れる':''].filter(Boolean).join('\n'));
         if(chLeft){
           var poolH=chCur>0?[{ id:'h1', t:'❤️‍🔥継続'+chCur+'日が途切れる' }, { id:'h2', t:'❤️‍🔥継続'+chCur+'日目、今日の分がまだ' }]:[{ id:'h3', t:'❤️‍🔥継続もまだ' }, { id:'h4', t:'❤️‍🔥継続、1回だけやろう' }];
           add('qd3', tD+MIN, qnPickVar('qd3', q.date, poolH).t, chLeft);
         }
       }
+      // 絶対やるが無い日でも、最低ライン（1個でも）が途切れそうなら寝る前に1通だけ
+      try{
+        var mn2=minStreak();
+        if(c.on && mn2.n>0 && !mn2.done && !mn2.off && !isSick() && !dayOff(mn2.key) && !jobs.some(function(j){ return j.id==='qd1'; })){
+          var aa=String(c.dt).split(':'), dd=new Date(mn2.key+'T00:00:00'); dd.setHours(+aa[0]||0, +aa[1]||0, 0, 0);
+          var mm2=Math.max(0, Math.round((new Date(mn2.key+'T00:00:00').getTime()+86400000-dd.getTime())/60000)), cd2=(mm2>=60?Math.floor(mm2/60)+'時間'+(mm2%60?(mm2%60)+'分':''):mm2+'分');
+          if(dd.getTime()>Date.now()) jobs.push({ id:'qm1', when:dd.getTime(), tag:'qm1_'+mn2.key+'_'+mn2.n, url:(typeof _notifUrl==='function')?_notifUrl(''):'', title:'⚠️最低ライン'+mn2.n+'日連続が途切れるまで あと'+cd2, body:'タスクを1個終えれば連続は続く' });
+        }
+      }catch(e){}
       _postJobsIfChanged('-qd', jobs);
     }catch(e){}
   }
@@ -31837,7 +31980,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     qnSave(c); syncQuestNotif(); try{ if(typeof renderNotifSettings==='function') renderNotifSettings(); }catch(e){}
   };
   function init(){
-    markSeen(); render(); barRender(); setTimeout(syncQuestNotif, 2500); wrapR('renderTimeline'); wrapR('renderLater'); wrapGuard(); updateRecord();
+    markSeen(); render(); barRender(); setTimeout(minCheck, 2400); setTimeout(syncQuestNotif, 2500); wrapR('renderTimeline'); wrapR('renderLater'); wrapGuard(); updateRecord();
     try{ var wr=window.renderRoutineScreen; if(typeof wr==='function' && !wr._grW){ var w=function(){ var r=wr.apply(this, arguments); try{ addRecordToTracker(); }catch(e){} return r; }; w._grW=true; window.renderRoutineScreen=w; } }catch(e){}
     setTimeout(function(){ try{ judgePenalty(); }catch(e){} }, 2200);
     // 今日の絶対やるが決まっていなければ、アプリを開いたときに聞く（決めずに閉じても、決めるまで開くたびに聞く。「今日はなし」「体調不良」を選んだらもう聞かない）
@@ -31845,7 +31988,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); syncQuestNotif(); }, 80); });
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePenalty(); barRender(); }catch(e){} } });
     setInterval(function(){ try{ updateEstNote(); }catch(e){} }, 800);
-    setInterval(function(){ try{ updateRecord(); barRender(); syncQuestNotif(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
+    setInterval(function(){ try{ minCheck(); updateRecord(); barRender(); syncQuestNotif(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
     var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -31913,6 +32056,23 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .qb-chips{display:flex;gap:3px;margin-top:2px;flex-wrap:nowrap;overflow:hidden}
 .qb-chip{flex:none;font-size:10px;font-weight:800;line-height:1.5;padding:0 4px;border-radius:8px;background:#fff;border:1px solid #e3dde8;color:#716b78;white-space:nowrap}
 .qb-chip.risk{background:#fff0e5;border-color:#f6c9a3;color:#c46a2e}
+.mn-line{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;margin-top:3px;padding:4px 8px;border-radius:10px;background:#fff;border:1.5px solid #dcd5fb;color:#8b7cf6}
+.mn-line .mn-lb{font-size:10px;font-weight:900}
+.mn-line .mn-n{font-size:10px;font-weight:800}.mn-line .mn-n b{font-size:20px;line-height:1;margin-right:2px;font-weight:900;vertical-align:-2px}
+.mn-line .mn-sub{font-size:10px;font-weight:800;margin-left:auto}
+.mn-line.on{background:linear-gradient(135deg,#e7f5ef,#f4f1ff);border-color:#5fb39a;color:#3e8c76}
+.mn-line.risk{background:#fff0e5;border-color:#f29a5b;color:#c46a2e;animation:mnPulse 2.2s ease-in-out infinite}
+@keyframes mnPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,154,91,.0)}50%{box-shadow:0 0 0 3px rgba(242,154,91,.28)}}
+.mn-wg{flex:none;border:1px solid #cfc6fb;background:#f4f1ff;color:#6a5ae0;font-size:10px;font-weight:800;border-radius:8px;padding:1px 5px;font-family:inherit;cursor:pointer}
+.mn-wg.act{background:#8b7cf6;border-color:#8b7cf6;color:#fff}
+.mn-wtx{font-size:13px;line-height:1.6;color:#2a2730;margin:4px 0 8px}
+.mn-wbtns{display:flex;flex-direction:column;gap:6px}
+.mn-mile{position:fixed;inset:0;z-index:100002;background:rgba(40,30,80,.5);display:flex;align-items:center;justify-content:center}
+.mn-card{position:relative;z-index:1;background:#fff;border-radius:22px;padding:22px 28px 20px;text-align:center;box-shadow:0 14px 40px rgba(40,30,90,.3);min-width:250px;animation:wxPopIn .5s}
+.mn-x{position:absolute;top:8px;right:8px}
+.mn-ml{font-size:13px;font-weight:900;color:#c46a2e}
+.mn-big{font-size:64px;font-weight:900;color:#6a5ae0;line-height:1.1}.mn-big small{font-size:18px;margin-left:4px}
+.mn-mt{font-size:17px;font-weight:900;color:#2a2730;margin-top:2px}.mn-mb{font-size:13px;font-weight:800;color:#a77b00;margin-top:8px}
 .sk-row{display:flex;gap:3px;margin-top:3px}
 .sk-chip{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:9.5px;font-weight:800;line-height:1.55;padding:0 1px;border-radius:8px;background:#fff;border:1px solid #e3dde8;color:#a49eab}
 .sk-chip b{font-size:11.5px;margin-left:1px}
