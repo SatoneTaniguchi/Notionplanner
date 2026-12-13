@@ -2841,7 +2841,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1133</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1134</div>
       </div>
     </div>
     <div class="header-right">
@@ -3125,7 +3125,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1133</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1134</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31740,10 +31740,48 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(typeof isHabitDoneOn==='function' && isHabitDoneOn(f.id, ymdL(d))) return '';
       return '❤️‍🔥継続「'+(f.name||'')+'」もまだ'; }catch(e){ return ''; }
   }
+  // ---- 通知の工夫（2026-12-13・Duolingo を参考）----
+  //  ①文面ローテーション（その日の1通ごとに1つ選び、最近使ったものは避ける。連続日数も入れる）
+  //  ②夕方の1通は「最後にタスクを終えた時刻＋4時間」（16:00〜20:30の範囲）。終えていない日は設定の時刻
+  //  ③夕方の通知のあと2時間以内に動けなかった日が3日続いたら、動くまで夕方の通知は止める（寝る前の最後の1通は残す）
+  //  ④寝る前の最後の1通は「日付が変わるまで あと◯分」の秒読み（連続記録が危ないとき）
+  //  localStorage qnState（行動の記録）・qnPick（その日の文面）・qnRecent（最近使った文面）。端末の中だけ
+  function _qnJ(k, d){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return (v&&typeof v==='object')?v:d; }catch(e){ return d; } }
+  function _qnW(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function qnPickVar(key, date, pool){
+    var P=_qnJ('qnPick', {}); if(P.d!==date) P={ d:date, p:{} };
+    var cur=P.p[key]; for(var i=0;i<pool.length;i++){ if(pool[i].id===cur) return pool[i]; }
+    var R=_qnJ('qnRecent', {}); var rec=R[key]||[];
+    var avoid=rec.slice(-Math.min(2, Math.max(0, pool.length-1)));
+    var cand=pool.filter(function(v){ return avoid.indexOf(v.id)<0; }); if(!cand.length) cand=pool;
+    var pick=cand[Math.floor(Math.random()*cand.length)];
+    P.p[key]=pick.id; rec.push(pick.id); R[key]=rec.slice(-4); _qnW('qnPick', P); _qnW('qnRecent', R);
+    return pick;
+  }
+  // 行動の記録：残りの個数が減ったら「動いた」。夕方の通知から2時間以内に動いたかを日ごとに判定
+  function qnTrack(q, left){
+    var S=_qnJ('qnState', { d:'', left:0, last:0, lastD:'', acts:{}, log:{} }), now=Date.now();
+    if(!S.acts) S.acts={}; if(!S.log) S.log={};
+    if(S.d===q.date && left<S.left){
+      S.last=now; S.lastD=q.date; (S.acts[q.date]=S.acts[q.date]||[]).push(now);
+      var e=S.log[q.date]||(S.log[q.date]={}); if(!e.tc){ e.ev=1; e.hit=1; }
+    }
+    Object.keys(S.log).forEach(function(d){ var e=S.log[d]; if(e.tc && !e.ev && now>e.tc+7200000){ e.ev=1; e.hit=(S.acts[d]||[]).some(function(t){ return t>=e.tc && t<=e.tc+7200000; })?1:0; } });
+    S.d=q.date; S.left=left;
+    var ks=Object.keys(S.log).sort(); while(ks.length>14){ var o=ks.shift(); delete S.log[o]; delete S.acts[o]; }
+    Object.keys(S.acts).forEach(function(d){ if(!S.log[d] && d<q.date) delete S.acts[d]; });
+    _qnW('qnState', S); return S;
+  }
+  function qnMisses(S){
+    var ks=Object.keys(S.log).filter(function(d){ return S.log[d].ev; }).sort().reverse(), n=0;
+    for(var i=0;i<ks.length;i++){ if(S.log[ks[i]].hit) break; n++; }
+    return n;
+  }
   function syncQuestNotif(){
     try{
       if(typeof _postJobsIfChanged!=='function') return;
       var c=qnCfg(), jobs=[], q=Q(), list=qTasks(q), m=metrics(list);
+      var S=qnTrack(q, m.left);
       if(c.on && list.length && m.left && !isSick() && !q.none && !dayOff(q.date)){
         var at=function(hhmm){ var a=String(hhmm).split(':'), d=new Date(q.date+'T00:00:00'); d.setHours(+a[0]||0, +a[1]||0, 0, 0); return d.getTime(); };
         var now=Date.now(), st=streak(), url=(typeof _notifUrl==='function')?_notifUrl(''):'';
@@ -31751,14 +31789,40 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         var chf=null; try{ chf=(typeof getChallengeFocusTask==='function')?getChallengeFocusTask():null; }catch(e){}
         var chLeft=chalLeftTxt()?('【'+(chf&&chf.name||'')+'】'):'';
         var chCur=0; try{ if(chLeft&&chf&&typeof habitStreaks==='function'){ var hs=habitStreaks().filter(function(x){ return x.id===chf.id; })[0]; chCur=hs?hs.cur:0; } }catch(e){}
-        var chTitle=chCur>0?'❤️‍🔥継続'+chCur+'日が途切れる':'❤️‍🔥継続もまだ';
         var pen=Math.min(20*m.left, (function(){ try{ return getCoinBalance(); }catch(e){ return 0; } })());
+        var n=m.left, hz=m.hours>0?'・約'+hTxt(m.hours):'';
         // 読み切れるように、1通は1つのことだけ（1分ずつずらして最大3通）
         var add=function(id, when, title, body){ if(when>now) jobs.push({ id:id, when:when, tag:id+'_'+q.date+'_'+m.left, url:url, title:title, body:body||'' }); };
-        var tC=at(c.ct), tD=at(c.dt), MIN=60000;
-        add('qc1', tC, '⚔️絶対｜あと'+m.left+'個'+(m.hours>0?'・約'+hTxt(m.hours):''), [names, pen>0?'⚠️終わらないと −'+pen+'円':'', st?'🔥連続'+st+'日がかかってる':''].filter(Boolean).join('\n'));
-        add('qd1', tD, pen>0?'⚠️このままだと −'+pen+'円':'⚠️絶対｜まだあと'+m.left+'個', ['あと'+m.left+'個：'+names, st?'🔥連続'+st+'日が途切れる':''].filter(Boolean).join('\n'));
-        if(chLeft) add('qd3', tD+MIN, chTitle, chLeft);
+        var tC=at(c.ct), tD=at(c.dt), MIN=60000, HOUR=3600000;
+        // ②夕方の時刻：今日最後に動いた時刻＋4時間（16:00〜20:30の範囲）。まだ動いていない日は設定どおり
+        if(S.lastD===q.date && S.last){ tC=Math.min(Math.max(S.last+4*HOUR, at('16:00')), at('20:30')); }
+        // ③動けない日が3日続いたら夕方は止める（動いた日・今日動いたら戻る）
+        var quiet=qnMisses(S)>=3;
+        // 夕方（①文面ローテーション）
+        if(!quiet){
+          var poolC=[
+            { id:'c1', t:'⚔️絶対｜あと'+n+'個'+hz },
+            { id:'c2', t:'⚔️絶対｜今日の残り'+n+'個'+hz },
+            { id:'c3', t:'⚔️絶対｜'+n+'個だけ。いけるよ' },
+            { id:'c4', t:'⚔️絶対｜1つ終えると流れが変わる' }
+          ];
+          if(st>0) poolC.push({ id:'c5', t:'⚔️絶対｜🔥'+st+'日目をつなごう（あと'+n+'個）' });
+          var vC=qnPickVar('qc1', q.date, poolC);
+          add('qc1', tC, vC.t, [names, pen>0?'⚠️終わらないと −'+pen+'円':'', st?'🔥連続'+st+'日がかかってる':''].filter(Boolean).join('\n'));
+          var e=S.log[q.date]||(S.log[q.date]={}); if(e.tc!==tC && !e.ev){ e.tc=tC; _qnW('qnState', S); }
+        }
+        // 寝る前の最後の1通（④日付が変わるまでの秒読み。連続記録が危ないときは秒読みを優先）
+        var mm=Math.max(0, Math.round((at('24:00')-tD)/MIN)), cd=(mm>=60?Math.floor(mm/60)+'時間'+(mm%60?(mm%60)+'分':''):mm+'分');
+        var poolD=[];
+        if(pen>0){ poolD.push({ id:'d1', t:'⚠️このままだと −'+pen+'円' }, { id:'d2', t:'⚠️最後の1通：あと'+n+'個で −'+pen+'円を防げる' }); }
+        else poolD.push({ id:'d3', t:'⚠️絶対｜まだあと'+n+'個' }, { id:'d4', t:'⚠️絶対｜最後の1通：あと'+n+'個' });
+        if(st>0) poolD=[{ id:'d5', t:'⚠️🔥'+st+'日連続が途切れるまで あと'+cd }, { id:'d6', t:'⚠️日付が変わるまで あと'+cd+(pen>0?'（−'+pen+'円）':'') }];
+        var vD=qnPickVar('qd1', q.date, poolD);
+        add('qd1', tD, vD.t, ['あと'+n+'個：'+names, st?'🔥連続'+st+'日が途切れる':''].filter(Boolean).join('\n'));
+        if(chLeft){
+          var poolH=chCur>0?[{ id:'h1', t:'❤️‍🔥継続'+chCur+'日が途切れる' }, { id:'h2', t:'❤️‍🔥継続'+chCur+'日目、今日の分がまだ' }]:[{ id:'h3', t:'❤️‍🔥継続もまだ' }, { id:'h4', t:'❤️‍🔥継続、1回だけやろう' }];
+          add('qd3', tD+MIN, qnPickVar('qd3', q.date, poolH).t, chLeft);
+        }
       }
       _postJobsIfChanged('-qd', jobs);
     }catch(e){}
