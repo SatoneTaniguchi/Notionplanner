@@ -43,6 +43,9 @@
   @media (max-width: 479px) { html { background: #fff; } }
   /* 2026-12-13 ホーム画面アプリだけ、ヘッダーを少し下げる（上端のぼかしに日付が重なって見えるため。Safariは今まで通り） */
   @media (display-mode: standalone) and (max-width: 479px) { .header { padding-top: 16px; } }
+  /* 2026-12-13 ホーム画面アプリの上端のぼかしの本当の原因（iOS 26）：iOSは「ページの上端に固定(fixed)の不透明な全幅の帯」があればその色で状態バーを塗り、無いと自分で白いぼかしを重ねる。このアプリのヘッダーは固定ではないのでぼかしが出ていた。上端に高さ12pxの白い帯を固定で置く（ヘッダーの上の余白16pxの中に収まるので何も隠さない。pointer-events は触らない＝判定から外れるため） */
+  #iosEdge { display: none; }
+  @media (display-mode: standalone) and (max-width: 479px) { #iosEdge { display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; background-color: #fff; z-index: 5; } }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif;
     background: #fff;
@@ -2829,6 +2832,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 </style>
 </head>
 <body>
+<div id="iosEdge" aria-hidden="true"></div>
 
 <!-- ヘッダー -->
 <div class="header" id="todoHeader">
@@ -2838,7 +2842,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1129</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1130</div>
       </div>
     </div>
     <div class="header-right">
@@ -3122,7 +3126,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1129</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1130</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
