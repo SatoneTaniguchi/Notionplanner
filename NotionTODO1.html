@@ -2834,7 +2834,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1125</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1126</div>
       </div>
     </div>
     <div class="header-right">
@@ -3118,7 +3118,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1125</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1126</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31787,6 +31787,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .fq-row .focus-bar .fb-empty{flex:none;width:auto;white-space:nowrap;padding:7px 10px;font-size:12.5px}
 .fq-row .focus-bar:not(.has) .fb-sw{width:30px;height:18px}.fq-row .focus-bar:not(.has) .fb-sw i{width:14px;height:14px}.fq-row .focus-bar:not(.has) .fb-sw.on i{transform:translateX(12px)}
 .fq-row .focus-bar:not(.has){gap:4px;flex-direction:column;align-items:center;justify-content:center}.fq-row .focus-bar .fb-empty{padding:6px 8px}
+/* 2026-12-13 スイッチは「今やる」の点線の枠の中に入れる（枠は focus-bar そのもの） */
+.fq-row .focus-bar:not(.has){border:1.5px dashed #f2b98a;background:#fffaf5;border-radius:12px;padding:4px 10px 6px;gap:3px}
+.fq-row .focus-bar:not(.has) .fb-empty{border:none;background:transparent;padding:2px 0 0;border-radius:0}
+.fq-row .focus-bar.off{border-color:#ddd8e0;background:#f6f4f7}
 .fq-row .focus-bar .fb-offtx{flex:none;white-space:nowrap;font-size:12px}
 .fq-row .focus-bar .fb-offtx small{display:none}
 .fq-row .quest-bar{margin:0;flex:1 1 0;min-width:0;padding:4px 8px;gap:6px;align-items:center}
