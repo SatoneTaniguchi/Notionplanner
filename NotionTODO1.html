@@ -2842,7 +2842,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1130</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1131</div>
       </div>
     </div>
     <div class="header-right">
@@ -3126,7 +3126,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1130</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1131</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11263,7 +11263,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                        : `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%`;
       return `<img class="${q.deco ? 'st-sh-deco' : 'st-sh-pc' + (col[q.id] ? '' : ' off')}" style="${st}" src="${src}" alt="" loading="lazy">`;
     }).join('');
-    return `<div class="st-th${locked ? ' st-th-lock' : ''}" data-sheet="${stampEsc(sh.id)}"><div class="st-th-box"><div class="st-sh st-sh-mini" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)};${sh.ar < 0.62 ? 'height:100%;width:auto' : 'width:100%;height:auto'}">${cells}</div></div>
+    return `<div class="st-th${locked ? ' st-th-lock' : ''}" data-sheet="${stampEsc(sh.id)}"><div class="st-th-box"><div class="st-sh st-sh-mini" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)};${sh.ar < 0.62 ? 'height:100%;width:auto' : 'width:100%;height:auto'}">${cells}</div>${locked ? '<div class="st-th-lk"></div>' : ''}</div>
       <b>${stampEsc(sh.name)}</b><span>${locked ? '🔒 まだ' : got + ' / ' + kinds.length}${got === kinds.length ? ' 🎉' : ''}</span></div>`;
   }
   // 2026-12-10 シールを押すと大きく出す（ユーザーの希望）。図鑑のシート・「ぜんぶ」・スタンプカードのどこからでも
@@ -11693,7 +11693,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const st = sh.sq ? `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;aspect-ratio:1`
                        : `left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%`;
       if (q.deco) return `<img class="st-sh-deco" style="${st}" src="${src}" alt="">`;   // 台紙の飾り：いつも表示・押せない
-      return `<img class="st-sh-pc${n ? '' : ' off'}" style="${st}" src="${src}" alt="" data-id="${stampEsc(q.id)}">`;
+      return `<img class="st-sh-pc${n ? '' : ' off'}" style="${st}" src="${src}" alt="" data-id="${stampEsc(q.id)}">` + (n ? '' : `<span class="st-lk" style="${st}"></span>`);   // 2026-12-13 まだ持っていないシールは🔒
     }).join('');
     return `<div class="st-sh-h"><b>${stampEsc(sh.name)}</b><span>${got} / ${kinds.length}${got === kinds.length ? ' 🎉コンプリート' : ''}</span></div>
       <div class="st-sh" style="aspect-ratio:${sh.ar};background:${stampEsc(sh.bg)}${kinds.length < 3 ? ';width:55%;margin-left:auto;margin-right:auto' : ''}">${cells}</div>`;
@@ -11856,6 +11856,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     .st-dome-hint{font-size:11px;color:#a59fae;margin-top:-6px;font-weight:700}
     .st-bk-cell,.st-slot.fill{cursor:pointer}.st-shv-box .st-sh-h span{white-space:nowrap}
     .st-bk-cell.off > *{filter:grayscale(1);opacity:.25}
+    /* 2026-12-13 まだ持っていない（アンロックされていない）シールは🔒の絵文字で示す（疑似要素なので線アイコン置き換えの対象外） */
+    .st-bk-cell.off::after{content:'🔒';position:absolute;right:3px;top:2px;font-size:13px;line-height:1}
+    .st-lk{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}
+    .st-lk::after{content:'🔒';font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+    .st-th-box{position:relative}
+    .st-th-lk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    .st-th-lk::after{content:'🔒';font-size:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
     `;
