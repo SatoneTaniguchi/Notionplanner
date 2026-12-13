@@ -2842,7 +2842,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1131</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1132</div>
       </div>
     </div>
     <div class="header-right">
@@ -3126,7 +3126,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1131</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1132</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11856,13 +11856,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     .st-dome-hint{font-size:11px;color:#a59fae;margin-top:-6px;font-weight:700}
     .st-bk-cell,.st-slot.fill{cursor:pointer}.st-shv-box .st-sh-h span{white-space:nowrap}
     .st-bk-cell.off > *{filter:grayscale(1);opacity:.25}
-    /* 2026-12-13 まだ持っていない（アンロックされていない）シールは🔒の絵文字で示す（疑似要素なので線アイコン置き換えの対象外） */
-    .st-bk-cell.off::after{content:'🔒';position:absolute;right:3px;top:2px;font-size:13px;line-height:1}
+    /* 2026-12-13 まだ持っていない（アンロックされていない）シールは線の鍵アイコンで示す（絵文字の🔒は「ダサい」ので、アプリ共通の線アイコンと同じ見た目のSVGに） */
+    .st-bk-cell.off::after{content:'';position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6475' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/11px no-repeat,rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(40,30,80,.18)}
     .st-lk{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:3}
-    .st-lk::after{content:'🔒';font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+    .st-lk::after{content:'';width:18px;height:18px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6475' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/11px no-repeat,rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(40,30,80,.18)}
     .st-th-box{position:relative}
     .st-th-lk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-    .st-th-lk::after{content:'🔒';font-size:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+    .st-th-lk::after{content:'';width:38px;height:38px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6475' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/22px no-repeat,rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(40,30,80,.2)}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
     `;
