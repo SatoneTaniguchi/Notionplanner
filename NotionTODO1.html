@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1150</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1151</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1150</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1151</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -20358,7 +20358,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, (window.DRAG_HOLD_MS || 2000)); // 2026-12-11 5秒だと待つ間に指がずれてスクロールに取られ動かなかった → 2秒＋進み具合の線（window.DRAG_HOLD_MS で変えられる）
+      }, (window.DRAG_HOLD_MS || 3000)); // 2026-12-11 5秒だと待つ間に指がずれてスクロールに取られ動かなかった → 2秒＋進み具合の線（window.DRAG_HOLD_MS で変えられる）
     }
 
     function updateDragTime(clientY) {
@@ -20450,7 +20450,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // タッチイベント
     card.addEventListener('touchstart', function(e) {
       startLongPress(e.touches[0].clientY);
-      _holdFxStart(card, window.DRAG_HOLD_MS || 2000);
+      _holdFxStart(card, window.DRAG_HOLD_MS || 3000);
     }, { passive: true });
 
     card.addEventListener('touchmove', function(e) {
@@ -20574,7 +20574,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           };
           autoScrollRAF = requestAnimationFrame(step);
         }
-      }, (window.DRAG_HOLD_MS || 2000));   // 2026-12-11 2秒
+      }, (window.DRAG_HOLD_MS || 3000));   // 2026-12-11 2秒
     }
 
     function updateDragTime(clientY) {
@@ -20649,7 +20649,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     card.addEventListener('touchstart', function(e) {
       startLongPress(e.touches[0].clientY);
-      _holdFxStart(card, window.DRAG_HOLD_MS || 2000);
+      _holdFxStart(card, window.DRAG_HOLD_MS || 3000);
     }, { passive: true });
     card.addEventListener('touchmove', function(e) {
       const dy = Math.abs(e.touches[0].clientY - touchStartY);
