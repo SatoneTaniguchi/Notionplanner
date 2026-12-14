@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1149</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1150</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1149</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1150</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31789,11 +31789,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 選んだものは、完了するまでスケジュール・あとでやるで目立たせる（番号つき）
   function decorate(){
     var q=Q(), ids=q.ids.concat(q.xids||[]).filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); });
-    document.querySelectorAll('.quest-on').forEach(function(el){ var id=el.getAttribute('data-task-id')||el.getAttribute('data-id'); if(ids.indexOf(id)<0){ el.classList.remove('quest-on'); el.removeAttribute('data-qn'); var nm=el.querySelector('.later-item-name'); if(nm) nm.removeAttribute('data-qn'); } });
+    document.querySelectorAll('.quest-on').forEach(function(el){ var id=el.getAttribute('data-task-id')||el.getAttribute('data-id'); if(ids.indexOf(id)<0){ el.classList.remove('quest-on'); el.removeAttribute('data-qn'); var qo=el.querySelector(':scope > .q-no'); if(qo) qo.remove(); var nm=el.querySelector('.later-item-name'); if(nm) nm.removeAttribute('data-qn'); } });
     ids.forEach(function(id){
       var sel='#timeline .tl-task-card[data-task-id="'+id+'"], .allday-item[data-task-id="'+id+'"], #laterList .later-item[data-id="'+id+'"]';
       var qn=(q.ordered&&q.ids.indexOf(id)>=0)?String(q.ids.indexOf(id)+1):'';
-      try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('quest-on'); el.setAttribute('data-qn', qn); var nm=el.querySelector('.later-item-name'); if(nm) nm.setAttribute('data-qn', qn?(' '+qn+'番 '):' '); }); }catch(e){}
+      try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('quest-on'); el.setAttribute('data-qn', qn); if(el.classList.contains('tl-task-card')){ var qo=el.querySelector(':scope > .q-no'); if(!qo){ qo=document.createElement('span'); qo.className='q-no'; el.appendChild(qo); } qo.textContent=qn||'⚔️'; qo.classList.toggle('nn',!qn); } var nm=el.querySelector('.later-item-name'); if(nm) nm.setAttribute('data-qn', qn?(' '+qn+'番 '):' '); }); }catch(e){}
     });
   }
   function wrapR(name){ var f=window[name]; if(typeof f!=='function' || f._qWrapped) return; var w=function(){ var r=f.apply(this, arguments); try{ decorate(); barRender(); updateRecord(); }catch(e){} return r; }; w._qWrapped=true; window[name]=w; }
@@ -32103,7 +32103,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gq-ok:disabled{opacity:.4}
 .gq-new{margin-top:8px;border:1.5px dashed #c9bffb;background:#fff;color:#6a5ae0;font-size:13px;font-weight:700;border-radius:12px;padding:10px;font-family:inherit;cursor:pointer}
 #timeline .tl-task-card.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;overflow:visible !important;z-index:7 !important;}
-#timeline .tl-task-card.quest-on::after{content:"⚔️" attr(data-qn);position:absolute;top:4px;right:46px;font-size:10px;font-weight:900;color:#fff;background:#8b7cf6;border-radius:8px;padding:1px 7px;z-index:5;pointer-events:none;}
+#timeline .tl-task-card > .q-no{position:absolute;top:-9px;left:-9px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;padding:0 5px;background:#8b7cf6;color:#fff;font-size:12px;font-weight:900;line-height:20px;text-align:center;box-shadow:0 0 0 2px #fff;z-index:9;pointer-events:none;}
+#timeline .tl-task-card > .q-no.nn{font-size:10px;}
 .allday-item.quest-on{box-shadow:0 0 0 2px #8b7cf6 !important;background:#f4f1ff !important;}
 #laterList .later-item.quest-on{background:#f4f1ff;box-shadow:inset 4px 0 0 #8b7cf6;border-radius:10px;padding-left:8px;}
 #laterList .later-item.quest-on .later-item-name::before{content:"⚔️" attr(data-qn);font-weight:900;color:#6a5ae0;margin-right:3px;}
