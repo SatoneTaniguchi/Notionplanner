@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1151</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1152</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1151</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1152</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11383,7 +11383,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   return o;}
   var _STD_VS='attribute vec2 p;varying vec2 sp;void main(){sp=p;gl_Position=vec4(p,0.,1.);}';
   var _STD_FS=['precision highp float;varying vec2 sp;',
-'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;uniform vec2 T;',
+'uniform sampler2D im,nm,ln,ec;uniform mat3 R;uniform float D,HALF,TH,AX,AY,on;uniform vec2 T,HS;uniform sampler2D hl;',
 'float hAt(vec2 q){vec2 uv=vec2(q.x/AX+.5,.5-q.y/AY);if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return -1.;vec4 t=texture2D(nm,uv);return t.a>.5?t.b*TH:-1.;}',
 'vec3 env(vec3 r){',
 '  r=normalize(vec3(r.xy+T*1.2,r.z));',
@@ -11398,13 +11398,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 '  float g=mix(.06,.42,smoothstep(-.35,.55,r.y));',
 '  float b1=box(r,vec3(-.42,.72,.55),vec2(.2,.13),.05),b2=box(r,vec3(.45,.66,.6),vec2(.16,.1),.05),b3=box(r,vec3(0.,.97,.25),vec2(.36,.025),.02);',
 '  return vec3(g*.95,g*.95,g)+vec3(1.,.99,.97)*(b1*7.+b2*5.+b3*9.);}',
-'vec3 room(vec3 r){',   // 現実の部屋（上から照明）：明るい天井（HDR）・天井の照明・見ている人の頭（暗い）・暗めの床。光は部屋に固定、シールが傾くと映り込みが流れる
-'  float ce=mix(.03,.32,smoothstep(-.1,.5,r.y));',
-'  float wn=box(r,vec3(-.22,.62,.75),vec2(.3,.2),.17)*9.+box(r,vec3(.36,.5,.79),vec2(.08,.06),.07)*7.;',   // 窓（やわらかい四角）：部分ごとの白い光のかたまりになる
-'  vec3 Ld=normalize(vec3(0.,.55,.84));float lc=dot(r,Ld);',
-'  float lamp=smoothstep(.9965,.9985,lc)*20.+smoothstep(.985,.997,lc)*.6;',
-'  float head=1.-.6*smoothstep(.975,.99,dot(r,normalize(vec3(0.,-.12,1.))))*(1.-smoothstep(.9965,.9985,lc));',
-'  return vec3(.97,.97,1.)*ce*head+vec3(1.,.99,.97)*(lamp*.6+wn);}',
+'vec3 room(vec3 r){',
+'  float w1=box(r,vec3(-.22,.62,.75),vec2(.22,.035),.012)*.5;float w2=box(r,vec3(.38,.5,.79),vec2(.04,.03),.008)*.7;float bar=box(r,vec3(0.,.9,.43),vec2(.30,.012),.007)*.4;',
+'  float pt=smoothstep(.9975,.9985,dot(r,normalize(vec3(0.,.55,.84))))*1.5;float amb=mix(.02,.10,smoothstep(-.1,.5,r.y));',
+'  return vec3(.98,.98,1.)*amb+vec3(1.,.99,.97)*(w1+w2+bar+pt);}',
 'void main(){',
 '  vec3 ro=vec3(0.,0.,D),pw=vec3(sp*HALF,0.),rd=normalize(pw-ro);',
 '  vec3 o=ro*R,d=rd*R;',                                                       // 物の座標へ（R の転置）
@@ -11420,7 +11417,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 // 屈折：中の絵は下の面にあるので、厚い所・縁ほど大きくゆがんで見える
 '  vec3 rr=refract(d,n,.9);float tt=-p.z/min(rr.z,-.15);vec2 apR=p.xy+rr.xy*tt;',
 // 顔（平らに近い真ん中）は絵をそのまま見せる（ゆがませない）。ゆがみ（屈折）は縁の坂だけ
-'  vec2 ap=p.xy+d.xy*(-p.z/min(d.z,-.12))*.42;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
+'  vec2 ap=p.xy+d.xy*(-p.z/min(d.z,-.12))*.3;vec2 auv=vec2(ap.x/AX+.5,.5-ap.y/AY);',
 '  vec4 c=texture2D(im,clamp(auv,0.,1.));',
 // 急な側面は絵を引き伸ばさず、少し内側の色をならしたもの（ゼリーの側面の色）にする
 '  vec2 inw=vec2(-n.x/AX,n.y/AY);float ws=smoothstep(.35,.75,1.-n.z);',
@@ -11432,15 +11429,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 '  float colw=smoothstep(.04,.14,icS);vec3 rimC=mix(vec3(.93,.94,.97),vivid,colw);aur=vec3(1.);',
 '  float foot=smoothstep(.1,.17,q.b)*smoothstep(.55,.3,q.b);float ledge=smoothstep(.17,.12,q.b)*smoothstep(.3,.55,q.a);float wall=smoothstep(.25,.7,1.-n.z)*(1.-foot);',
 '  vec3 art=c.rgb/max(c.a,.001);float ab=clamp(c.a,0.,1.);'+
-'  float hN=q.b;art=clamp(art*(1.04+.10*hN)+vec3(.03)*hN,0.,1.);',
-'  float sl0=1.-n.z;float aL=dot(art,vec3(.3,.59,.11));art=clamp(mix(vec3(aL),art,1.18),0.,1.);vec3 deep=pow(art,vec3(1.9));art=mix(art,deep,smoothstep(.15,.75,sl0)*.7);'+
+'  float hN=q.b;art=clamp(art,0.,1.);',
+'  float sl0=1.-n.z;float aL=dot(art,vec3(.3,.59,.11));art=clamp(mix(vec3(aL),art,1.12)*1.03+vec3(.015),0.,1.);'+
 '  vec4 lc=texture2D(ln,uv);art=mix(art,lc.rgb/max(lc.a,.001),lc.a);ab=max(ab,lc.a);'+
-'  vec3 glass=vec3(.95,.95,.985)*mix(1.,.88,smoothstep(.12,.55,sl0));vec3 body=mix(glass,art,ab);'+
-'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);body=mix(body,tint,cz*.15);ab=max(ab,cz*.1);float fz=foot*cz;body=mix(body,rimC,fz*.85);ab=max(ab,fz*mix(.25,.45,colw));ab=mix(ab,min(ab,.1),ledge);body=mix(body,body*aur*.97,wall*.08);'+
+'  vec3 glass=vec3(.95,.95,.985)*1.;vec3 body=mix(glass,art,ab);'+
+'  float cz=1.-smoothstep(.55,.97,c.a);vec3 tint=mix(ic,vivid,.45);ab=max(ab,cz*.1);float fz=foot*cz;ab=mix(ab,min(ab,.1),ledge);body=mix(body,body*aur*.97,wall*.08);'+
 '  float rim=smoothstep(.62,.5,q.a+.0)*0.;float cl=smoothstep(.12,.02,q.b)*smoothstep(.5,.6,q.a);body*=1.-cl*.12;',
 '  vec3 N=normalize(R*n),V=-rd,rf=reflect(rd,N);float cs=clamp(dot(N,V),0.,1.);',
 '  float F=mix(.05,1.,pow(clamp(1.-cs,0.,1.),5.));F=min(1.,F+pow(clamp(1.-cs,0.,1.),2.)*.25);',
-'  vec3 E=room(rf);float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
+'  vec3 E=room(normalize(vec3(rf.xy+T*1.6,rf.z)));float Fc=.045+.955*pow(clamp(1.-cs,0.,1.),5.);',
 '  float sl=1.-n.z;',                    // 縁の内側は少し濃く（厚み）
 '  vec3 H=normalize(normalize(vec3(0.,.4,.92))+V);float spc=pow(clamp(dot(N,H),0.,1.),900.)*2.4+pow(clamp(dot(N,normalize(normalize(vec3(.5,.3,.8))+V)),0.,1.),900.)*1.6;',
 '  float kf=mix(.05,1.,smoothstep(.08,.4,sl));float Fk=F*kf*(1.-.7*ws);E*=mix(1.,.5,ws);',
@@ -11450,29 +11447,30 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 '  float dm=smoothstep(.24,.06,length(fc-jo*.45))*step(.38,h3);',
 '  float sp1=smoothstep(.93,.985,dot(reflect(rd,MN),normalize(vec3(0.,.42,.91))))+smoothstep(.95,.99,dot(reflect(rd,MN),normalize(vec3(-.18,.3,.94))))*.8;',
 '  float rl=smoothstep(.3,.5,q.a)*smoothstep(.85,.6,q.a)+pow(clamp(1.-n.z,0.,1.),2.5)*.18;',
-'  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);body*=1.-gz*.1;',
+'  float gz=pow(clamp(1.-cs,0.,1.),2.5)*smoothstep(.15,.5,q.b);',
 '  vec3 Lo=normalize(vec3(0.,.55,.84)*R);vec2 ld=normalize(vec2(0.,.35)+(Lo.xy-vec2(0.,.4))*3.+vec2(.0001,0.));',
 '  float rimS=smoothstep(.08,.6,sl)*smoothstep(.12,.4,q.b);float fa=dot(n.xy/max(length(n.xy),.001),ld);',
 // ボンドロ自体の光と影（ちゅるん）：照明の反対側の縁の内側は、樹脂を通って集まった光で明るく光る。照明側の縁の内側は厚みでかげる。真ん中は澄んだまま
-'  float glow=rimS*smoothstep(.0,.8,-fa);body=mix(body,min(vec3(1.),body*1.25+body*body*.6+vec3(.08)),glow*.75);ab=max(ab,glow*.55);',
-'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));body=mix(body,pow(body,vec3(1.35)),shd*.3*on);',
-'  float core=smoothstep(.3,.95,q.b)*(1.-sl);body*=mix(1.,.9,core*.5);',
+'  float glow=rimS*smoothstep(.0,.8,-fa);',
+'  float shd=rimS*smoothstep(.0,.8,fa)*smoothstep(.5,.15,sl*0.+.0+abs(fa-.6));',
+'  float core=smoothstep(.3,.95,q.b)*(1.-sl);',
 // ドーム全体の中の光と影：照明側はうす暗く、反対側へいくほど明るく澄む（傾けると向きが動く）
 '  vec2 pc=vec2(p.x/AX,p.y/AY)*2.;float gv=clamp(dot(pc,ld),-1.,1.);float ins=smoothstep(.05,.3,q.b);',
-'  body=mix(body,pow(body,vec3(1.3))*.96,ins*smoothstep(.0,.9,gv)*.45*on);body=mix(body,min(vec3(1.),body*1.15+vec3(.05)),ins*smoothstep(.0,.9,-gv)*.5*on);',
+'  ',
 '  float crest=smoothstep(.5,.75,sl)*smoothstep(.95,.8,sl)*pow(clamp(dot(N,normalize(vec3(0.,.8,.6))),0.,1.),6.)*smoothstep(.15,.45,q.b);',
 '  float sheen=.4*pow(smoothstep(.55,1.,dot(N,normalize(vec3(0.,.38,.93)))),2.)*smoothstep(.1,.4,q.b)*.32;',
-'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);body=mix(body,pow(body,vec3(1.5)),dl2*.35);',
+'  float dl2=smoothstep(.45,.62,sl)*smoothstep(.9,.7,sl)*smoothstep(.12,.3,q.b);',
 '  float rimW=smoothstep(.3,.5,q.a)*smoothstep(.16,.07,q.b)*(.55+.45*clamp(dot(N.xy,normalize(vec2(0.,1.))),0.,1.));',
 '  vec2 dT=T-vec2(0.,.139);vec2 hc=clamp(vec2(.5,.36)+vec2(dT.x,-dT.y)*.9,vec2(.2),vec2(.8));vec2 pu=vec2(p.x/AX+.5,.5-p.y/AY);vec2 hd=(pu-hc)*vec2(1.,1.25);float sw=exp(-dot(hd,hd)/.03)*.08;',
 '  vec2 hc2=clamp(vec2(.5,.8)-vec2(dT.x,-dT.y)*.7,vec2(.2),vec2(.85));vec2 hd2=pu-hc2;float sw2=0.;',
 '  float swm=smoothstep(.3,.6,q.a);',
 
-'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);body=mix(body,pow(body,vec3(1.4)),dn*.3*on);',
-'  Fk=Fc;vec3 refl=(E*Fc+rimW*.3)*on;',
+'  float dn=smoothstep(.15,.7,sl)*clamp(-N.y*1.6,0.,1.)*smoothstep(.1,.35,q.b);',
+'  Fk=Fc;vec3 refl=E*(.14+.6*Fc)*on;',
+'  vec3 ri=refract(d,n,.9);float t2=-p.z/min(ri.z,-.15);vec2 p2=p.xy+ri.xy*t2*2.;vec4 q2=texture2D(nm,vec2(p2.x/AX+.5,.5-p2.y/AY));vec2 n2=q2.rg*2.-1.;vec3 nb=vec3(n2,sqrt(max(0.,1.-dot(n2,n2))));vec3 ex=refract(vec3(ri.xy,-ri.z),-nb,1./.9);refl+=room(R*ex)*step(.5,q2.a)*(1.-Fc)*.18*on;',
 
-'  float ba=mix(.13,.96,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
-'  vec3 pm=body*(1.-Fk*on)*ba+refl*edge;',                   // 映り込みは足し算（暗い映り込みも透明のまま）
+'  float ba=mix(.34,.97,ab)*edge;',                         // 色のない所はほぼ素通し（透明）
+'  vec3 base=body*(1.-Fk*on*.5)*ba;vec3 rc=min(refl,vec3(.55))*edge;vec4 hv=texture2D(hl,clamp(uv+HS,0.,1.));rc=min(rc+vec3(hv.a)*.62*edge,vec3(1.));vec3 pm=base+rc*(vec3(1.)-base);',                   // 映り込みは足し算（暗い映り込みも透明のまま）
 '  float A=clamp(ba+min(1.,dot(refl,vec3(.333)))*edge*(1.-ba),0.,1.);',
 '  pm=min(pm/(1.+max(pm-1.,0.)*.6),vec3(A));vec3 col=pm;float al=A;',
 '  if(!(col.r==col.r&&col.g==col.g&&col.b==col.b)||!(al==al)){col=body*ba;al=ba;}gl_FragColor=vec4(clamp(col,0.,1.),al);}'].join('\n');
@@ -11519,11 +11517,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var mx=Math.max.apply(null,sz);for(j=0;j<n;j++)if(B[j]&&sz[lab[j]]<mx*0.03)B[j]=0;})();
   // 写真のシールの白っぽいフチ（ざらざら）は色の部分から外し、きれいな透明のフチに置きかえる：色の部分を少し内側へ削る
   (function(){var rE=Math.max(1,Math.round(S*0.002)),Be=_stdBlur(_stdBlur(B,W,H,rE),W,H,rE);for(var j=0;j<n;j++)B[j]=Be[j]>0.93?1:0;})();
+  for(i=0;i<n;i++)B[i]=A[i]>0.3?1:0;{var Bq=_stdBlur(B,W,H,1);for(i=0;i<n;i++)B[i]=Bq[i]>0.5?1:0;}   // シルエット＝元のアルファだけ
   // 輪郭＝色の部分から一定の幅の透明なフチ。ズバッとなめらかに切る（1画素だけのなめらかな境目）
   var DO=new Float32Array(n),BIG0=1e9;for(i=0;i<n;i++)DO[i]=B[i]>0?0:BIG0;
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x>0)v=Math.min(v,DO[i-1]+1);if(y>0){v=Math.min(v,DO[i-W]+1);if(x>0)v=Math.min(v,DO[i-W-1]+1.4142);if(x<W-1)v=Math.min(v,DO[i-W+1]+1.4142);}DO[i]=v;}
   for(y=H-1;y>=0;y--)for(x=W-1;x>=0;x--){i=y*W+x;if(!DO[i])continue;var v=DO[i];if(x<W-1)v=Math.min(v,DO[i+1]+1);if(y<H-1){v=Math.min(v,DO[i+W]+1);if(x<W-1)v=Math.min(v,DO[i+W+1]+1.4142);if(x>0)v=Math.min(v,DO[i+W-1]+1.4142);}DO[i]=v;}
-  var RIM=S*0.022,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
+  var RIM=0,M=new Float32Array(n);for(i=0;i<n;i++)M[i]=DO[i]<=RIM?1:0;
   M=_stdBlur(_stdBlur(M,W,H,Math.max(1,Math.round(S*.006))),W,H,1);for(i=0;i<n;i++){var v=(M[i]-.5)*3+.5;M[i]=v<0?0:v>1?1:v;}
   // 高さ：シール全体（透明なフチも含む）を、端っこまでぷっくり。縁は丸く立ち上がり（細く平らな所を作らない）、全体はまくら形
   var DT=new Float32Array(n),BIG=1e9,q1=1,q2=1.4142;
@@ -11536,12 +11535,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var dmax=0;for(i=0;i<n;i++)if(DT[i]>dmax)dmax=DT[i];
   var EW=RIM*0.95,h=new Float32Array(n);
   // 横から見た形（本物のボンドロ）：透明な平らな台（薄い板・ふちは丸く落ちる）の上に、キャラクターの形のぷっくりしたドームがのる
-  var LH=0.08,LIP=Math.max(2,RIM*0.45),DW=S*0.10,din0=Math.max(1,dmax-RIM);
+  var LH=0,LIP=Math.max(2,RIM*0.45),DW=S*0.16,din0=Math.max(1,dmax-RIM);
   for(i=0;i<n;i++){if(M[i]<=0.02){h[i]=0;continue;}var e=Math.min(1,DT[i]/LIP);e=Math.sqrt(e*(2-e));var hv=LH*e;
     var di=DT[i]-RIM;if(di>0){var e2=Math.min(1,di/DW);e2=Math.sqrt(e2*(2-e2));var xv=Math.min(1,di/din0);var pl=Math.max(0,1-(1-xv)*(1-xv));hv=LH+(1-LH)*(0.45*e2+0.55*pl);}
     h[i]=hv;}
-  var rb=Math.max(1,Math.round(S*0.02));var hb=_stdBlur(_stdBlur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
-  var hs=_stdBlur(h,W,H,1),TH=0.21;
+  var rb=Math.max(2,Math.round(S*0.03));var hb=_stdBlur(_stdBlur(h,W,H,rb),W,H,rb);for(i=0;i<n;i++)h[i]=Math.max(hb[i],h[i]*0.0)*Math.min(1,M[i]*1.4)+0*hb[i];
+  var rh=Math.max(2,Math.round(S*0.018)),hs=_stdBlur(_stdBlur(_stdBlur(h,W,H,rh),W,H,rh),W,H,rh),TH=0.21;
   // 色の画像を作り直す：色の薄い所はきれいなガラス、ムラはならす
   var id2=g2.createImageData(W,H),dd=id2.data;
   // 色の部分の形をなめらかに取り直す（写真のフチのムラは使わない＝縁をきれいに）
@@ -11651,7 +11650,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   g2.putImageData(id2,0,0);  // 厚み（幅に対して）
   // 本物のボンドロは、キャラクターの部分ごと（足・手・顔・リボン…）にぷっくり盛り上がっている（型に沿って樹脂が膨らむ）。
   //  描かれた線と、はっきりした色の境目を「部分の境目」にして、そこを浅い谷にする → ツヤが部分ごとの小さな光のかたまりに分かれ、傾けると1つずつ流れる
-  if(!window.NOPARTS)(function(){var SEP=new Uint8Array(n),j,GL=new Float32Array(n);for(j=0;j<n;j++)GL[j]=.3*ORG[j*4]+.59*ORG[j*4+1]+.11*ORG[j*4+2];
+  if(false)(function(){var SEP=new Uint8Array(n),j,GL=new Float32Array(n);for(j=0;j<n;j++)GL[j]=.3*ORG[j*4]+.59*ORG[j*4+1]+.11*ORG[j*4+2];
     for(y=1;y<H-1;y++)for(x=1;x<W-1;x++){j=y*W+x;if(M[j]<0.5){SEP[j]=1;continue;}
       var e=0;for(var c=0;c<3;c++){var gx=ORG[(j+1)*4+c]-ORG[(j-1)*4+c],gy=ORG[(j+W)*4+c]-ORG[(j-W)*4+c];e=Math.max(e,Math.abs(gx)+Math.abs(gy));}if(e>110&&B[j]>0&&!RG[j])SEP[j]=1;}
     (function(){var lab=new Int32Array(n),sz=[0],cur=0,st,k;for(var q=0;q<n;q++){if(SEP[q]||lab[q])continue;cur++;var c=0;st=[q];lab[q]=cur;while(st.length){k=st.pop();c++;var kx=k%W,ky=(k-kx)/W;
@@ -11664,6 +11663,22 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var Rp=S*((window.PRT&&window.PRT[0])||0.07),dep=(window.PRT&&window.PRT[1])||0.22;
     for(j=0;j<n;j++){if(M[j]<0.5)continue;var u=Math.min(1,DL[j]/Rp),hp=Math.sqrt(u*(2-u));var inn=Math.min(1,Math.max(0,(DT[j]-RIM)/(S*0.04)));h[j]=h[j]*(1-dep*inn*(1-hp));}
     var hb2=_stdBlur(_stdBlur(h,W,H,Math.max(1,Math.round(S*0.008))),W,H,Math.max(1,Math.round(S*0.008)));for(j=0;j<n;j++)hs[j]=hb2[j];})();
+  // [手前] ハイライト層：シルエットだけから作る、曲面に沿う極細の筋＋水滴のように小さくパキッとした点（面では光らせない）
+  var HLd=new Uint8Array(n*4);(function(){
+    var r3=Math.max(4,Math.round(S*0.03)),Dh=_stdBlur(_stdBlur(_stdBlur(DT,W,H,r3),W,H,r3),W,H,r3),HX=new Float32Array(n),HY=new Float32Array(n),j,xx,yy;
+    for(yy=1;yy<H-1;yy++)for(xx=1;xx<W-1;xx++){j=yy*W+xx;var gx=Dh[j+1]-Dh[j-1],gy=Dh[j+W]-Dh[j-W],ll=Math.hypot(gx,gy)||1;HX[j]=-gx/ll;HY[j]=-gy/ll;}
+    function sm(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
+    for(j=0;j<n;j++){if(M[j]<0.5)continue;var d2=Dh[j];if(d2>0.17*S||DT[j]<0.05*S)continue;var f1=HX[j]*-0.553+HY[j]*-0.833,f2=HX[j]*0.6+HY[j]*0.8;
+      var s1=(1-sm(0.0022*S,0.0046*S,Math.abs(d2-0.105*S)))*sm(0.5,0.86,f1),s2=(1-sm(0.0018*S,0.0038*S,Math.abs(d2-0.135*S)))*sm(0.8,0.94,f1)*0.55,s3=(1-sm(0.0016*S,0.0034*S,Math.abs(d2-0.1*S)))*sm(0.78,0.94,f2)*0.45;
+      HLd[j*4+3]=Math.round(Math.min(1,s1*0.95+s2+s3)*255);}
+    var hc=document.createElement('canvas');hc.width=W;hc.height=H;var hx=hc.getContext('2d');
+    function pick(score,dmin,dmax){var best=-1e18,bi=-1;for(var q=0;q<n;q++){if(M[q]<0.5)continue;var dq=DT[q];if(dq<dmin||dq>dmax)continue;var qx=q%W,qy=(q-qx)/W,sc2=score(qx,qy);if(sc2>best){best=sc2;bi=q;}}return bi;}
+    function drop(q,rx,ry,ang,al){if(q<0)return;var qx=q%W,qy=(q-qx)/W;hx.save();hx.translate(qx,qy);hx.rotate(ang);hx.beginPath();hx.ellipse(0,0,rx,ry,0,0,6.2832);hx.fillStyle='rgba(255,255,255,'+al+')';hx.fill();hx.restore();}
+    var j1=pick(function(a,b){return -(a+1.25*b);},0.13*S,0.26*S);
+    if(j1>=0){var x1=j1%W,y1=(j1-x1)/W;drop(j1,0.030*S,0.016*S,-0.62,0.95);var jb=(y1+Math.round(0.034*S))*W+x1+Math.round(0.05*S);if(jb<n&&M[jb]>0.5&&DT[jb]>0.09*S)drop(jb,0.009*S,0.009*S,0,0.9);}
+    drop(pick(function(a,b){return a+b;},0.12*S,0.22*S),0.016*S,0.010*S,-0.62,0.7);
+    var dd=hx.getImageData(0,0,W,H).data;for(j=0;j<n;j++){if(dd[j*4+3]>HLd[j*4+3])HLd[j*4+3]=dd[j*4+3];}
+  })();
   var k=S*TH;     // 高さ→傾き
   var NB=new Uint8Array(n*4);
   for(y=0;y<H;y++)for(x=0;x<W;x++){i=y*W+x;
@@ -11694,30 +11709,31 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if(data.nodeName){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,data);}
     else{gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,data);}
     gl.uniform1i(gl.getUniformLocation(pr,u),unit);}
-  tex('im',0,cv);tex('nm',1,NB);tex('ln',2,cvL);tex('ec',3,EC);
+  tex('im',0,cv);tex('nm',1,NB);tex('ln',2,cvL);tex('ec',3,EC);tex('hl',4,HLd);var uHS=gl.getUniformLocation(pr,'HS');
   var uR=gl.getUniformLocation(pr,'R'),uOn=gl.getUniformLocation(pr,'on'),uT=gl.getUniformLocation(pr,'T');
   var half=0.85,fov=Math.PI/7,D=half/Math.tan(fov/2);  // 0.85 = キャンバス半分の大きさ（物の単位）
   gl.uniform1f(gl.getUniformLocation(pr,'D'),D);gl.uniform1f(gl.getUniformLocation(pr,'TH'),TH);gl.uniform1f(gl.getUniformLocation(pr,'HALF'),half);gl.uniform1f(gl.getUniformLocation(pr,'AX'),ax);gl.uniform1f(gl.getUniformLocation(pr,'AY'),ay);
   gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   var REST={x:0,y:0,rx:8,ry:0,s:1};
-  var Pp={x:0,y:0,rx:8,ry:0,s:1,vx:0,vy:0,vrx:0,vry:0,vs:0},Tg={x:0,y:0,rx:8,ry:0,s:1},down=false,sx=0,sy=0,raf=0;
+  var Gl={x:0,y:.139,vx:0,vy:0};var Pp={x:0,y:0,rx:8,ry:0,s:1,vx:0,vy:0,vrx:0,vry:0,vs:0},Tg={x:0,y:0,rx:8,ry:0,s:1},down=false,sx=0,sy=0,raf=0;
   function render(){var a=Pp.rx*Math.PI/180,b=Pp.ry*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),s=Pp.s;
     // R = Rx(a)*Ry(b)*s （列ごと）
     gl.uniformMatrix3fv(uR,false,[cb,sa*sb,-ca*sb, 0,ca,sa, sb,-sa*cb,ca*cb]);
-    gl.uniform1f(uOn,1);gl.uniform2f(uT,-sb,sa);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(uOn,1);gl.uniform2f(uT,Gl.x+sb,Gl.y-sa);gl.uniform2f(uHS,0.17*Pp.ry/55,0.17*(Pp.rx-REST.rx)/55);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES,0,3);
     c.style.transform='translate3d('+Pp.x+'px,'+Pp.y+'px,0) scale('+s+')';
-    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.max(.1,.24-ol*.004));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
-  function step(){raf=0;var kS=down?0.3:0.13,dm=down?0.6:0.86,mv=false;
-    ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kS)*dm;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
+    var Lw=[0,.55,.84],lx=cb*Lw[0]+sa*sb*Lw[1]-ca*sb*Lw[2],ly=ca*Lw[1]+sa*Lw[2],lz=Math.max(.25,sb*Lw[0]-sa*cb*Lw[1]+ca*cb*Lw[2]),hp=w*TH*0.42,ox=Math.max(-40,Math.min(40,-lx/lz*hp)),oy=Math.max(-10,Math.min(42,ly/lz*hp)),ol=Math.hypot(ox,oy);sh.style.opacity=String(Math.min(.55,Math.max(.1,.24-ol*.004)+Math.max(0,1-Pp.s)*2.2));sh.style.transform='translate3d('+(Pp.x*0.9+ox)+'px,'+(Pp.y*0.9+oy+(Pp.s-1)*120)+'px,0) scale('+(1+(Pp.s-1)*0.8+ol*.003)+')';}
+  function step(){raf=0;var kS=down?0.2:0.10,dm=down?0.78:0.90,mv=false;
+    ['x','y','rx','ry','s'].forEach(function(q){var v='v'+q;var kk=q==='s'?(down?0.22:0.13):kS,dd=q==='s'?(down?0.7:0.80):dm;Pp[v]=(Pp[v]+(Tg[q]-Pp[q])*kk)*dd;Pp[q]+=Pp[v];if(Math.abs(Tg[q]-Pp[q])>0.01||Math.abs(Pp[v])>0.01)mv=true;});
+    var gx=-Math.sin(Pp.ry*Math.PI/180),gy=Math.sin(Pp.rx*Math.PI/180);Gl.vx=(Gl.vx+(gx-Gl.x)*.07)*.88;Gl.x+=Gl.vx;Gl.vy=(Gl.vy+(gy-Gl.y)*.07)*.88;Gl.y+=Gl.vy;if(Math.abs(Gl.vx)+Math.abs(Gl.vy)>.0005)mv=true;
     render();if(mv||down)raf=requestAnimationFrame(step);}
   function kick(){if(!raf&&alive)raf=requestAnimationFrame(step);}
   function f(v,m){return m*Math.tanh(v/m);}
-  st.addEventListener('pointerdown',function(e){down=true;sx=e.clientX;sy=e.clientY;st.style.zIndex=5;st.setPointerCapture(e.pointerId);Tg.s=1.08;kick();});
+  st.addEventListener('pointerdown',function(e){down=true;sx=e.clientX;sy=e.clientY;st.style.zIndex=5;st.setPointerCapture(e.pointerId);Tg.s=0.94;kick();});
   st.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;
     Tg.x=f(dx*0.6,90);Tg.y=f(dy*0.6,110);Tg.ry=REST.ry+f(dx*0.4,55);Tg.rx=REST.rx+f(dy*0.4,55);kick();});
-  function up(){if(!down)return;down=false;st.style.zIndex='';for(var q in REST)Tg[q]=REST[q];kick();}
+  function up(){if(!down)return;down=false;st.style.zIndex='';for(var q in REST)Tg[q]=REST[q];Pp.vs+=0.03;kick();}
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
 
   host.innerHTML='';host.appendChild(st);host.classList.add('st-dome-on');
