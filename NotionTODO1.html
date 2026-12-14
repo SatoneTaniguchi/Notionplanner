@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1143</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1144</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1143</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1144</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -4593,7 +4593,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <button type="button" id="repDelDay"   onclick="runRepeatDelete('day')"   style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
       <button type="button" id="repDelWeek"  onclick="runRepeatDelete('week')"  style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
       <button type="button" id="repDelMonth" onclick="runRepeatDelete('month')" style="background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;"></button>
-      <button type="button" onclick="runRepeatDelete('all')" style="background:#ffecef;color:#f0647a;border:1px solid #ffd9da;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;">すべて削除（過去分も）</button>
+      <button type="button" onclick="runRepeatDelete('all')" style="background:#ffecef;color:#f0647a;border:1px solid #ffd9da;border-radius:12px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;touch-action:manipulation;">すべての予定（過去分も）</button>
     </div>
     <div style="padding:0 20px 16px;">
       <button type="button" onclick="closeRepeatDeletePop()" style="width:100%;background:none;color:#9a94a0;border:none;padding:8px;font-size:13px;font-family:inherit;cursor:pointer;">キャンセル</button>
@@ -9214,9 +9214,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (!isHabitKind) {
       const tplId0 = task._type === 'repeat' ? task.id : (task._habitTemplateId || null);
       if (tplId0 && tasks.some(t => t.id === tplId0 && t._type === 'repeat')) {
-        const oneDate0 = task._habitDate ||
-          ((task._type !== 'repeat' && task['(A)実行日'] && task['(A)実行日'].start) ? String(task['(A)実行日'].start).substring(0, 10) : null) ||
-          (task._type === 'repeat' ? ymd(currentDate) : null);
+        const oneDate0 = (task._type === 'repeat') ? ymd(currentDate) : (task._habitDate ||
+          ((task['(A)実行日'] && task['(A)実行日'].start) ? String(task['(A)実行日'].start).substring(0, 10) : null));
         closeModal();
         openRepeatDeletePop(tplId0, oneDate0);
         return;
@@ -9227,9 +9226,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // 以前はここで直接消していたが、削除の記録（墓標）を残さなかったため、端末間同期（Worker）から
     // ひな型が戻ってきて、予定も作り直され「消しても消えない」状態になっていた。
     if (habitTemplateId && tasks.some(t => t.id === habitTemplateId)) {
-      const oneDate = task._habitDate ||
-        ((task['(A)実行日'] && task['(A)実行日'].start) ? String(task['(A)実行日'].start).substring(0, 10) : null) ||
-        (task._type === 'repeat' && currentScreen === 'todo' ? ymd(currentDate) : null);
+      const oneDate = (task._type === 'repeat' && currentScreen === 'todo') ? ymd(currentDate) : (task._habitDate ||
+        ((task['(A)実行日'] && task['(A)実行日'].start) ? String(task['(A)実行日'].start).substring(0, 10) : null));
       closeModal();
       openRepeatDeletePop(habitTemplateId, oneDate);
       return;
@@ -12346,11 +12344,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function _repTombDel(id) { const a = _repTombLoad().filter(x => x !== id); try { localStorage.setItem('repDeletedNotionIds', JSON.stringify(a)); } catch (e) {} }
   // 定期タスクを「起点日以降」まとめて削除する。
   // scope='all' のときはテンプレート・全インスタンスを完全に削除する。
-  function deleteRepeatTaskFrom(templateId, scope) {
+  function deleteRepeatTaskFrom(templateId, scope, baseDate) {
     const tpl = tasks.find(t => t.id === templateId);
     if (!tpl) return { removed: 0 };
     const all = scope === 'all';
-    const cutoff = all ? null : repeatCutoffDate(scope);
+    const cutoff = all ? null : repeatCutoffDate(scope, baseDate);
     const name = (tpl.name || '(無題)').trim();
 
     // 対象インスタンス: テンプレート紐付き、または同名の展開済み（Notion往復でID紐付けが消えた分）
@@ -12723,18 +12721,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const ob = document.getElementById('repDelOne');
       if (ob) {
         ob.style.display = _repDelOneDate ? '' : 'none';
-        if (_repDelOneDate) { const od = new Date(_repDelOneDate + 'T00:00:00'); ob.textContent = 'この日だけ削除（' + (od.getMonth()+1) + '/' + od.getDate() + '）'; }
+        if (_repDelOneDate) { const od = new Date(_repDelOneDate + 'T00:00:00'); ob.textContent = 'この予定のみ（' + (od.getMonth()+1) + '/' + od.getDate() + '）'; }
       }
     } catch (e) {}
     const fmt = d => (d.getMonth()+1) + '/' + d.getDate();
     document.getElementById('repDelName').textContent = t.name || '(無題)';
-    document.getElementById('repDelDay').textContent   = '今日以降を削除（' + fmt(repeatCutoffDate('day')) + '〜）';
-    document.getElementById('repDelWeek').textContent  = '今週以降を削除（' + fmt(repeatCutoffDate('week')) + '〜）';
-    document.getElementById('repDelMonth').textContent = '今月以降を削除（' + fmt(repeatCutoffDate('month')) + '〜）';
+    document.getElementById('repDelDay').textContent   = 'これ以降のすべての予定（' + fmt(repeatCutoffDate('day', _repDelOneDate ? _repDelOneDate + 'T00:00:00' : null)) + '〜）';
     const ended = t._type === 'repeat_ended';
-    ['repDelDay', 'repDelWeek', 'repDelMonth'].forEach(i => { const b = document.getElementById(i); if (b) b.style.display = ended ? 'none' : ''; });
+    ['repDelDay'].forEach(i => { const b = document.getElementById(i); if (b) b.style.display = ended ? 'none' : ''; });
+    ['repDelWeek', 'repDelMonth'].forEach(i => { const b = document.getElementById(i); if (b) b.style.display = 'none'; });   // Google の繰り返し予定と同じ3択（2026-12-14）
     const note = document.getElementById('repDelNote');
-    if (note) note.textContent = ended ? 'すでに終了している定期タスクです。「すべて削除」で一覧から完全に消えます。' : '「今日以降」などは、そこで終了にして「終了済み」に移します（過去は完了した記録だけ残し、終わっていない分は片づける）。一覧から完全に消すには、一番下の「すべて削除」を選んでください。';
+    if (note) note.textContent = ended ? 'すでに終了している定期タスクです。「すべての予定」で一覧から完全に消えます。' : '「これ以降」は、そこで終了にして「終了済み」に移します（過去の完了記録は残します）。';
     document.getElementById('repDelPop').style.display = 'flex';
   }
   function closeRepeatDeletePop() {
@@ -12768,7 +12765,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return;
     }
     if (scope === 'all' && !confirm('「' + nm + '」の繰り返し設定と、過去分も含むすべての予定を削除します。よろしいですか？')) return;
-    const r = deleteRepeatTaskFrom(_repDelId, scope);
+    const r = deleteRepeatTaskFrom(_repDelId, scope, _repDelOneDate ? _repDelOneDate + 'T00:00:00' : null);
     closeRepeatDeletePop();
     try { showRewardToast(scope === 'all' ? '🗑 「' + nm + '」を削除しました' : '「' + nm + '」を終了にしました（「終了済み」に移動）'); } catch (e) {}
     renderRoutineScreen();
