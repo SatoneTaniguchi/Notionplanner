@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1140</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1141</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1140</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1141</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31836,6 +31836,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       q2.ids = keep.filter(function(id){ return !placeX(id); }); q2.xids = keep.filter(placeX);
       q2.ordered = ordered && q2.ids.length>1; q2.none = !!none && !q2.ids.length && !q2.xids.length;
       if(q2.ids.length||q2.xids.length) q2.none=false;
+      // 2026-12-14 絶対やるに選んだタスクは、今日の日付が無ければ自動で今日の予定（終日）に入れる（あとでやる・過去の日付のまま残さない）
+      try{
+        var moved=0, nowIso=new Date().toISOString();
+        keep.forEach(function(id){
+          var t=T().find(function(x){ return x.id===id; });
+          if(!t || isDone(t) || !isGameTask(t)) return;
+          var j=t['(A)実行日']; if(j && j.start && String(j.start).slice(0,10)===d) return;
+          t['(A)実行日']={ start:d, end:d }; t._allDay=true; t._type='time'; t._localLastEdited=nowIso; moved++;
+          try{ if(typeof notionSettings!=='undefined' && (notionSettings.token||notionSettings.managed) && t._notionId && typeof notionUpdateTask==='function') notionUpdateTask(t._notionId, t); }catch(e){}
+        });
+        if(moved){ try{ if(typeof persistTasks==='function') persistTasks(); else localStorage.setItem('tasks', JSON.stringify(T())); }catch(e){} try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){} toast(moved+'個を今日の予定に入れたよ'); }
+      }catch(e){ console.error(e); }
       q2.manual=true; saveQ(q2); ov.remove(); render(); barRender(); checkClear(); decorate();
       try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof renderLater==='function') renderLater(); }catch(e){}
     };
