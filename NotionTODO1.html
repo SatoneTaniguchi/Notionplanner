@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1142</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1143</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1142</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1143</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -5613,6 +5613,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 2026-12-11 有給（全休）・会社の休みの日は、仕事の繰り返し（🎠定期）を出さない
   function _repWorkOff(t, day) {
     try {
+      // 2026-12-14 「この日だけ削除」した日は、仕事などの定期も出さない（以前は日課だけが habitSkips を見ていて、削除しても残っていた）
+      if (t && t._type === 'repeat' && typeof isHabitSkipped === 'function') {
+        const d0 = new Date(day);
+        if (isHabitSkipped(t.id, d0.getFullYear() + '-' + String(d0.getMonth()+1).padStart(2,'0') + '-' + String(d0.getDate()).padStart(2,'0'))) return true;
+      }
       if (!t || String(t['(B)種類'] || '').indexOf('仕事') < 0) return false;
       if (typeof window.attDayOff !== 'function') return false;
       const d = new Date(day);
@@ -26428,6 +26433,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             if(window.hasInstanceForRepeat(t,_ds)) return false;   // 実体化済みは仮想を出さない
           }
         }catch(e){}
+        try{ var _q2=function(n){return String(n).padStart(2,'0');}; if(typeof isHabitSkipped==='function' && isHabitSkipped(t.id,d.getFullYear()+'-'+_q2(d.getMonth()+1)+'-'+_q2(d.getDate()))) return false; }catch(e){}
         return repeatOccursOn(t,d);
       }
       return false;
