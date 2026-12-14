@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1145</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1146</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1145</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1146</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31328,6 +31328,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function today(){ return ymdL(new Date()); }
   function T(){ try{ return tasks || []; }catch(e){ return []; } }
   function isGameTask(t){ return t && !t._habitTemplateId && t._type!=='repeat' && t._type!=='repeat_ended' && !(typeof isRoutineKind==='function' && isRoutineKind(t)); }
+  // 2026-12-14 絶対やるを今日へ動かすとき、前の時刻（開始・終了の時刻と所要）はそのまま持っていく。時刻のないもの（あとでやる・終日）は今日の終日にする
+  function qMoveToday(t, d, nowIso){
+    var j=t['(A)実行日'], st=j&&j.start?String(j.start):'';
+    if(st.length>10 && !t._allDay){
+      var dayMs=86400000, sd=new Date(st.slice(0,10)+'T00:00:00'), en=j.end?String(j.end):'';
+      var ne=null;
+      if(en.length>10){ var ed=new Date(en.slice(0,10)+'T00:00:00'); var diff=Math.round((ed-sd)/dayMs); if(isNaN(diff)||diff<0) diff=0;
+        var nd=new Date(d+'T00:00:00'); nd.setDate(nd.getDate()+diff); ne=ymdL(nd)+en.slice(10); }
+      t['(A)実行日']={ start:d+st.slice(10), end: ne || (j.end?d+String(j.end).slice(10):d+st.slice(10)) };
+    } else { t['(A)実行日']={ start:d, end:d }; t._allDay=true; }
+    t._type='time'; t._localLastEdited=nowIso;
+  }
   function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   // ---- 年齢（討伐ボーナス）----
   function seenMap(){ try{ return JSON.parse(localStorage.getItem('gameSeen')||'{}')||{}; }catch(e){ return {}; } }
@@ -31741,7 +31753,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         var t=T().find(function(x){ return x.id===id; });
         if(!t || isDone(t) || !isGameTask(t)) return;
         var j=t['(A)実行日']; if(j && j.start && String(j.start).slice(0,10)===d) return;
-        t['(A)実行日']={ start:d, end:d }; t._allDay=true; t._type='time'; t._localLastEdited=nowIso; n++;
+        qMoveToday(t,d,nowIso); n++;
         try{ if(typeof notionSettings!=='undefined' && (notionSettings.token||notionSettings.managed) && t._notionId && typeof notionUpdateTask==='function') notionUpdateTask(t._notionId, t); }catch(e){}
       });
       if(n){ try{ if(typeof persistTasks==='function') persistTasks(); else localStorage.setItem('tasks', JSON.stringify(T())); }catch(e){} try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){}
@@ -31880,7 +31892,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var t=T().find(function(x){ return x.id===id; });
           if(!t || isDone(t) || !isGameTask(t)) return;
           var j=t['(A)実行日']; if(j && j.start && String(j.start).slice(0,10)===d) return;
-          t['(A)実行日']={ start:d, end:d }; t._allDay=true; t._type='time'; t._localLastEdited=nowIso; moved++;
+          qMoveToday(t,d,nowIso); moved++;
           try{ if(typeof notionSettings!=='undefined' && (notionSettings.token||notionSettings.managed) && t._notionId && typeof notionUpdateTask==='function') notionUpdateTask(t._notionId, t); }catch(e){}
         });
         if(moved){ try{ if(typeof persistTasks==='function') persistTasks(); else localStorage.setItem('tasks', JSON.stringify(T())); }catch(e){} try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){} toast(moved+'個を今日の予定に入れたよ'); }
