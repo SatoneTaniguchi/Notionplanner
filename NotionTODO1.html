@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1146</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1147</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1146</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1147</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -32356,6 +32356,27 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var src=''; try{ var m=/src="([^"]+)"/.exec(icHTML(18)||''); src=m?m[1]:''; }catch(e){}
     try{ document.querySelectorAll(sel).forEach(function(el){ el.classList.add('focus-on'); if(src){ el.classList.add('fic'); el.style.setProperty('--fic','url("'+src+'")'); } else el.classList.remove('fic'); }); }catch(e){}
   }
+  // 2026-12-14 「タスクから直接⭐️とかで今やるを決めた方が早い」：カード・終日・あとでやるの行に小さな🎯ボタン。押すとその場で今やるに（もう一度押すと外す）
+  function addPins(){
+    try{
+      var cur0=isOff()?null:get(), curId=cur0?cur0.id:null;
+      var sel='#timeline .tl-task-card[data-task-id], .allday-item[data-task-id], #laterList .later-item[data-id]';
+      document.querySelectorAll(sel).forEach(function(el){
+        var id=el.getAttribute('data-task-id')||el.getAttribute('data-id'); var old=el.querySelector(':scope > .fb-pin');
+        var t=id?findTask(id):null;
+        if(!t || t['(A)done'] || t._type==='repeat' || t._type==='repeat_ended'){ if(old) old.remove(); return; }
+        var on=(curId===id);
+        if(old){ old.classList.toggle('on',on); old.setAttribute('data-pin',id); return; }
+        var b=document.createElement('button'); b.type='button'; b.className='fb-pin'+(on?' on':''); b.setAttribute('data-pin',id); b.setAttribute('aria-label','今やるにする'); b.textContent='🎯';
+        ['touchstart','touchend','pointerdown','mousedown'].forEach(function(ev){ b.addEventListener(ev,function(e){ e.stopPropagation(); },{passive:true}); });
+        b.addEventListener('click',function(e){ e.stopPropagation(); e.preventDefault(); var pid=b.getAttribute('data-pin'); var c=get();
+          if(c && c.id===pid && !isOff()){ set(null); return; }
+          if(isOff()){ try{ localStorage.removeItem('focusOff'); }catch(_){} }
+          set(pid); });
+        if(el.classList.contains('later-item')){ var chk=el.lastElementChild; el.insertBefore(b, chk); } else el.appendChild(b);
+      });
+    }catch(e){}
+  }
   // 2026-12-11 「締切時間が決まると焦る。あと何分と出して」：今日の時刻つきタスクに残り時間を出す（30秒ごとに更新）
   //  ・締め切り（実行期間「6.締め切り」）は開始時刻＝締切：「締切まで あと◯分」／過ぎたら「◯分すぎ」
   //  ・ほかは 開始2時間前から「開始まで あと◯分」、やっている間は「終わりまで あと◯分」、終わりを過ぎて未完了なら「◯分オーバー」
@@ -32403,7 +32424,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       });
     }catch(e){}
   }
-  function refresh(){ renderBar(); decorate(); decorateCountdown(); }
+  function refresh(){ renderBar(); decorate(); addPins(); decorateCountdown(); }
   setInterval(function(){ try{ if(document.visibilityState!=='hidden'){ decorateCountdown(); if(cur()) renderBar(); } }catch(e){} }, 30000);
   window.focusRefresh=refresh;
   // 候補：今日の時刻つき・終日（未完了・繰り返しでない）→ 期限切れ・あとでやる
@@ -32510,6 +32531,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'.focus-bar.has .fb-cd{background:#fff !important;color:#c46a2e !important;border-radius:8px;padding:2px 7px;font-weight:800;font-size:12px !important;opacity:1 !important;}'
   +'.focus-bar.has .fb-cd.lv3,.focus-bar.has .fb-cd.lv4{color:#d2445c !important;}'
   +'.focus-bar .fb-cd.lv3{animation:cdBlink 1s ease-in-out infinite;}'
+  +'.fb-pin{border:none;background:#fff;font-size:12px;line-height:1;width:24px;height:24px;border-radius:50%;padding:0;cursor:pointer;opacity:.45;box-shadow:0 0 0 1px #f2d9c5;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;filter:grayscale(1);}'
+  +'.fb-pin.on{opacity:1;filter:none;background:#f29a5b;box-shadow:none;}'
+  +'#timeline .tl-task-card > .fb-pin{position:absolute;right:46px;top:50%;transform:translateY(-50%);z-index:9;}'
+  +'.allday-item > .fb-pin{width:18px;height:18px;font-size:10px;margin-left:4px;}'
+  +'#laterList .later-item > .fb-pin{margin:0 8px 0 4px;}'
   +'.allday-item.focus-on{box-shadow:0 0 0 2px #f29a5b !important;background:#fff8f2 !important;}'
   +'#laterList .later-item.focus-on{background:#fff6ee;box-shadow:inset 4px 0 0 #f29a5b;border-radius:10px;padding-left:8px;}'
   +'#laterList .later-item.focus-on .later-item-name::before{content:"🎯 ";}';
