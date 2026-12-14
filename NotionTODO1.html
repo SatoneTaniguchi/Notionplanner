@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1147</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1148</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1147</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1148</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3777,6 +3777,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <button class="modal-ai" id="modalHeaderSplit" onclick="openSplitPop()" title="AIで細かく分ける" style="display:none;" aria-label="AIで分解">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
           </button>
+          <button class="modal-del" id="modalHeaderFocus" onclick="focusToggleTask()" title="今やるにする" style="display:none;background:#fff0e5;color:#c46a2e;font-size:16px;" aria-label="今やる">🎯</button>
           <button class="modal-del" id="modalHeaderTimer" onclick="openTimerForEditingTask()" title="このタスクでタイマー" style="display:none;background:#f4f1ff;color:#6a5ae0;" aria-label="タイマー">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
           </button>
@@ -4536,6 +4537,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         <button class="delete-btn" id="modalDoneBtn" onclick="toggleModalDone()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg> 完了にする</button>
         <button class="delete-btn" onclick="copyTask()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg> コピー</button>
         <button class="delete-btn danger" onclick="deleteTask()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> 削除</button>
+        <button class="delete-btn" id="modalFocusBtn" onclick="focusToggleTask()" style="grid-column:1 / -1;background:#fff0e5;color:#c46a2e;">🎯 今やるにする</button>
         <button class="delete-btn" id="modalTimerBtn" onclick="openTimerForEditingTask()" style="grid-column:1 / -1"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg> このタスクでタイマー</button>
       </div>
     </div>
@@ -32424,7 +32426,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       });
     }catch(e){}
   }
-  function refresh(){ renderBar(); decorate(); addPins(); decorateCountdown(); }
+  function refresh(){ renderBar(); decorate(); addPins(); decorateCountdown(); syncModalBtn(); }
   setInterval(function(){ try{ if(document.visibilityState!=='hidden'){ decorateCountdown(); if(cur()) renderBar(); } }catch(e){} }, 30000);
   window.focusRefresh=refresh;
   // 候補：今日の時刻つき・終日（未完了・繰り返しでない）→ 期限切れ・あとでやる
@@ -32465,13 +32467,35 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   };
   // 編集シートから：今これにする（editTask のあとで呼べる）
   window.focusSetTask=function(id){ set(id); };
+  // 2026-12-14 編集シート（タスク詳細）の「🎯 今やるにする」：押すと今やるに決めてシートを閉じる。今やるのものなら外す
+  window.focusToggleTask=function(){
+    try{
+      var id=(typeof editingTaskId!=='undefined')?editingTaskId:null; if(!id) return;
+      var c=isOff()?null:get();
+      if(c && c.id===id){ set(null); }
+      else { if(isOff()){ try{ localStorage.removeItem('focusOff'); }catch(_){} } set(id); }
+      try{ if(typeof closeModal==='function') closeModal(); }catch(_){}
+    }catch(e){}
+  };
+  function syncModalBtn(){
+    try{
+      var b=document.getElementById('modalFocusBtn'); if(!b) return;
+      var id=(typeof editingTaskId!=='undefined')?editingTaskId:null, c=isOff()?null:get(), t=id?findTask(id):null;
+      var ok=!!(t && !t['(A)done'] && t._type!=='repeat' && t._type!=='repeat_ended');
+      b.style.display=ok?'':'none';
+      b.textContent=(c&&c.id===id)?'🎯 今やるを外す':'🎯 今やるにする';
+      var h=document.getElementById('modalHeaderFocus');
+      if(h){ h.style.display=ok?'flex':'none'; var on=!!(c&&c.id===id); h.style.background=on?'#f29a5b':'#fff0e5'; h.style.filter=on?'':'grayscale(.6)'; h.title=on?'今やるを外す':'今やるにする'; }
+    }catch(e){}
+  }
+  window.focusSyncModalBtn=syncModalBtn;
   // 描き直しのたびに飾る
   function wrap(name){
     var f=window[name]; if(typeof f!=='function' || f._focusWrapped) return;
     var w=function(){ var r=f.apply(this, arguments); try{ refresh(); }catch(e){} return r; };
     w._focusWrapped=true; window[name]=w;
   }
-  function init(){ wrap('renderTimeline'); wrap('renderLater'); refresh(); }
+  function init(){ wrap('renderTimeline'); wrap('renderLater'); wrap('editTask'); refresh(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); }); else setTimeout(init, 0);
   window.addEventListener('storage', function(e){ if(e.key===KEY) refresh(); });
   try{ window.addEventListener('tasksChanged', refresh); }catch(e){}
