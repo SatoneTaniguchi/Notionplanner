@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1157</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1158</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1157</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1158</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -32400,7 +32400,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     refresh(); syncTaNotif();
   }
   function findTask(id){ try{ return (window.tasks||tasks||[]).find(function(t){ return t && t.id===id; }); }catch(e){ return null; } }
-  function taLeft(f){ try{ return (new Date(f.at).getTime() + (f.est||30)*60000 - Date.now())/60000; }catch(e){ return null; } }
+  // 2026-12-15 数える終点＝予定の終わり（実行日の終了時刻）。時刻つきの終わりが無いタスク（終日・あとでやる）は 選んだ時刻＋見込み
+  function taEnd(f){
+    try{
+      var t=findTask(f.id), j=(t&&t['(A)実行日'])||{};
+      if(String(j.start||'').length>10 && String(j.end||'').length>10){
+        var a=new Date(j.start).getTime(), b=new Date(j.end).getTime();
+        if(b>a) return { ms:b, sched:true };
+      }
+    }catch(e){}
+    return { ms:new Date(f.at).getTime()+(f.est||30)*60000, sched:false };
+  }
+  function taLeft(f){ try{ return (taEnd(f).ms - Date.now())/60000; }catch(e){ return null; } }
   function taText(f){ var l=taLeft(f); if(l==null) return null; return l>=0 ? { txt:'⏱ 残り'+fmtLeft(Math.ceil(l)), lv: l<=5?3:l<=15?2:1 } : { txt:'⏱ '+fmtLeft(Math.ceil(-l))+'オーバー', lv:4 }; }
   function taLog(){ try{ var a=JSON.parse(localStorage.getItem('timeAttackLog')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function taRecord(t, f){
@@ -32425,10 +32436,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(typeof _postJobsIfChanged!=='function') return;
       var f=get(), t=f?findTask(f.id):null, jobs=[];
       if(f && t && !t['(A)done'] && !isOff()){
-        var end=new Date(f.at).getTime()+(f.est||30)*60000, now=Date.now();
+        var te=taEnd(f), end=te.ms, now=Date.now();
         var url=(typeof _notifUrl==='function')?_notifUrl('#task='+t.id):'';
-        if((f.est||30)>=10 && end-5*60000>now) jobs.push({ id:'ta5', when:end-5*60000, tag:'ta5_'+t.id+'_'+f.at, url:url, title:'⏱タイムアタック｜あと5分', body:'【'+t.name+'】' });
-        if(end>now) jobs.push({ id:'ta0', when:end, tag:'ta0_'+t.id+'_'+f.at, url:url, title:'⏰タイムアタック｜時間です', body:'【'+t.name+'】見込み'+fmtLeft(f.est||30)+'が終わりました' });
+        if(end-5*60000>now && end-new Date(f.at).getTime()>=10*60000) jobs.push({ id:'ta5', when:end-5*60000, tag:'ta5_'+t.id+'_'+f.at, url:url, title:'⏱タイムアタック｜あと5分', body:'【'+t.name+'】' });
+        if(end>now) jobs.push({ id:'ta0', when:end, tag:'ta0_'+t.id+'_'+f.at, url:url, title:'⏰タイムアタック｜時間です', body:'【'+t.name+'】'+(te.sched?'予定の終わりです':'見込み'+fmtLeft(f.est||30)+'が終わりました') });
       }
       _postJobsIfChanged('-ta', jobs);
     }catch(e){}
