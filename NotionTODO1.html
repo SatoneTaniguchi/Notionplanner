@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1159</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1160</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1159</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1160</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26666,9 +26666,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .mz-close{border:none;background:transparent;font-size:22px;color:#9a94a0;cursor:pointer;padding:6px 8px;line-height:1}
 .mz-taskbar{width:100%;margin-top:8px;background:#FCFCFB;border:1px solid #eee9ec;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px -16px rgba(33,44,44,.6)}
 .mz-row{display:flex;align-items:center;gap:8px}
-.mz-seg{display:none;background:#EFEEEA;border-radius:9px;padding:2px} /* 2026-12-15 明日は不要なので隠す */
-.mz-seg button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:#8DA0A1;padding:6px 12px;border-radius:7px;cursor:pointer}
-.mz-seg button.on{background:#fff;color:#3a3640;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mz-select{flex:1;min-width:0;border:1px solid #eee9ec;border-radius:10px;background:#fff;font-family:inherit;font-size:13.5px;color:#3a3640;padding:9px 10px;outline:none}
 .mz-tasksub{font-size:11px;color:#9a94a0;margin-top:6px;font-weight:500;min-height:14px}
 .mz-status{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:999px;display:inline-block}
@@ -26757,10 +26754,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     <div class="mz-taskbar">
       <div class="mz-row">
-        <div class="mz-seg">
-          <button id="mzSegToday" class="on">今日</button>
-          <button id="mzSegTmr">明日</button>
-        </div>
         <select id="mzSelect" class="mz-select"><option value="">タスクを選択</option></select>
       </div>
       <div class="mz-tasksub"><span id="mzTaskSub"></span> <span id="mzStatus"></span></div>
@@ -27498,9 +27491,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var all=load('tasks',[])||[];var t=null;for(var i=0;i<all.length;i++){if(all[i]&&all[i].id===id){t=all[i];break;}}
     $('mzOverlay').classList.add('as-pop'); open(); if(!t) return;
     if(running && task && task.localId!==id){ setStatus('','計測中のタスクがあるので切り替えていません'); return; }
-    var tmrS=(function(){var d=new Date();d.setDate(d.getDate()+1);return ymdLocal(d);})();
-    var want='today'; /* 2026-12-15 明日の切り替えは廃止 */
-    if(want!==dayMode){ dayMode=want; $('mzSegToday').classList.toggle('on',want==='today'); $('mzSegTmr').classList.toggle('on',want==='tmr'); rebuildSelect(); }
     var sel=$('mzSelect');
     if(!mzTaskMap[id]){ mzTaskMap[id]=t; var o=document.createElement('option'); o.value=id; o.textContent=t.name||'(無題)'; sel.insertBefore(o, sel.firstChild?sel.firstChild.nextSibling:null); }
     sel.value=id; onPick();
@@ -27517,8 +27507,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('mzRecNow').onclick=recordNow;
     $('mzDone').onclick=completeTask;
     $('mzSelect').onchange=onPick;
-    $('mzSegToday').onclick=function(){ dayMode='today'; this.classList.add('on'); $('mzSegTmr').classList.remove('on'); rebuildSelect(); };
-    $('mzSegTmr').onclick=function(){ dayMode='tmr'; this.classList.add('on'); $('mzSegToday').classList.remove('on'); rebuildSelect(); };
     $('mzStamp').className='mz-toggle'+(stamp?' on':''); $('mzStamp').style.setProperty('--mzc',theme.disk);
     $('mzStamp').onclick=function(){ stamp=!stamp; save('mineeTimer:stamp',stamp); this.className='mz-toggle'+(stamp?' on':''); };
     $('mzAlertPause').className='mz-toggle'+(alertPause?' on':''); $('mzAlertPause').style.setProperty('--mzc',theme.disk);
