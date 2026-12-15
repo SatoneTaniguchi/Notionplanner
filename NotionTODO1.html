@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1153</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1154</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1153</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1154</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26880,7 +26880,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         currentRep:currentRep, sessionPomos:sessionPomos, accounted:accounted,
         sessionLoggedSec:sessionLoggedSec, sessionStart:sessionStart, startStamped:startStamped,
         taskTotalH:taskTotalH, pendingNext:_pendingNext, quick:_quick,
-        task:task, st:{focus:st.focus,brk:st.brk,reps:st.reps}, savedAt:Date.now()
+        task:task, st:{focus:st.focus,brk:st.brk,reps:st.reps}, savedAt:Date.now(),
+        pop:(function(){ try{ var o=$('mzOverlay'); return !!(o && o.classList.contains('open') && o.classList.contains('as-pop')); }catch(e){ return false; } })()
       }));
     }catch(e){}
   }
@@ -26889,6 +26890,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{
       var raw=localStorage.getItem('mineeTimer:live'); if(!raw) return;
       var L=JSON.parse(raw); if(!L || !L.phase) return;
+      var _reopen=function(){ if(L.pop){ try{ $('mzOverlay').classList.add('as-pop'); open(); }catch(e){} } };   // アプリが再読み込みされても、開いていたポップアップを戻す
       if(L.st){ st.focus=L.st.focus; st.brk=L.st.brk; st.reps=L.st.reps; save('mineeTimer:settings',st); }
       phase=L.phase; currentRep=L.currentRep||1; sessionPomos=L.sessionPomos||0;
       accounted=L.accounted||0; sessionLoggedSec=L.sessionLoggedSec||0;
@@ -26898,14 +26900,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       _pendingNext=L.pendingNext||null; task=L.task||null; _quick=!!L.quick;
       if(task){ try{ var s=$('mzSelect'); if(s && task.localId){ s.value=task.localId; } }catch(e){} if($('mzTaskSub')) $('mzTaskSub').textContent='選択中: '+(task.name||''); try{ if(typeof loadTaskTotal==='function') loadTaskTotal(); }catch(e){} }
       try{ renderSteppers(); updateRecBtn(); }catch(e){}
-      if(phase==='ready'){ running=false; paint(); showAlert(_pendingNext); return; }
+      if(phase==='ready'){ running=false; paint(); showAlert(_pendingNext); _reopen(); return; }
       if(L.running){
         if(endAt <= Date.now()){
           // 閉じている間にタイムアウト → 「切れた」ではなく落ち着いた完了画面に。自動記録・自動完了はしない。
+          // 2026-12-15 閉じている間に終わった集中ぶんは、自動で記録する（以前は「記録は下のボタンから」で、押さないと残らなかった）
+          var _recMsg='';
+          if(L.phase==='focus'){ secondsLeft=0; var _before=accounted; flushFocus(); var _m=Math.round((accounted-_before)/60); if(_m>=1) _recMsg='（'+_m+'分 記録しました）'; }
           running=false; phase='done'; secondsLeft=0; paint(); updateRecBtn();
           mzPushCancelAll(); // 残っている終了通知を消す（新セッションとの競合防止）
           clearLive();       // 一度出したら保存は消す（毎回タイムアウト画面が出て続けるのを防ぐ。記録は今の画面のボタンから可能）
-          try{ setStatus('ok','🎉 '+(window.__randomPraise?window.__randomPraise():'集中おつかれさま！')+' 記録は下のボタンから'); }catch(e){}
+          try{ setStatus('ok','🎉 '+(window.__randomPraise?window.__randomPraise():'集中おつかれさま！')+(_recMsg||' 記録は下のボタンから')); }catch(e){}
         } else {
           // まだ時間内 → そのまま継続
           running=true; reqWake();
@@ -26917,6 +26922,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         running=false; paint();
         try{ setStatus('',''); }catch(e){}
       }
+      _reopen();
     }catch(e){}
   }
 
@@ -27066,7 +27072,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   // 区切りの“はっきりした”アラーム（休憩を見逃さないよう長め・大きめ・繰り返し）
   function vibrate(){ try{ if(navigator.vibrate) navigator.vibrate([220,120,220,120,320]); }catch(e){} }
-  function notify(title,body){ try{ var pc=mzPushCfg(); if(pc&&pc.enabled&&pc.sub) return; }catch(e){} try{ if(window.Notification && Notification.permission==='granted'){ var n=new Notification(title,{body:body}); setTimeout(function(){ try{n.close();}catch(e){} },8000); } }catch(e){} }
+  function notify(title,body){ try{ var pc=mzPushCfg(); if(pc&&pc.sub&&(pc.enabled||mzViaApp())) return; }catch(e){} try{ if(window.Notification && Notification.permission==='granted'){ var n=new Notification(title,{body:body}); setTimeout(function(){ try{n.close();}catch(e){} },8000); } }catch(e){} }
   function alarmSound(){ beep([880,660,880,660,990,784],'triangle',0.34,0.26,0.28); vibrate(); }
   // ---- 画面を消さない（タイマー稼働中はスリープ防止）----
   async function reqWake(){ try{ if('wakeLock' in navigator){ mzWake=await navigator.wakeLock.request('screen'); } }catch(e){} }
@@ -27112,8 +27118,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       + bar(x2,h2,'#f29a5b','実績',actH)
       + '</svg>';
   }
+  // 2026-12-15 Notion をやめたあとも記録できるように、実績はまず端末のタスクに書く（Notion へは、まだ使っている人だけ・失敗しても端末には残る）
+  function mzNotionOn(){ try{ return !(window._notionMode && window._notionMode()==='server'); }catch(e){ return true; } }
+  function mzLocalTask(){
+    if(!task) return null;
+    var arr=(typeof tasks!=='undefined'&&Array.isArray(tasks))?tasks:(load('tasks',[])||[]);
+    for(var i=0;i<arr.length;i++){ var x=arr[i]; if(x && (x.id===task.localId || (task.pageId && x._notionId===task.pageId))) return x; }
+    return null;
+  }
   function loadTaskTotal(){
     if(!task) return;
+    var _lt=mzLocalTask(); var _lh=_lt?parseFloat(_lt['(C)手入力実績時間_out']):0;
+    taskTotalH=r2(_lh>0?_lh:0); updateTotalLabel();
+    if(!mzNotionOn()) return;
     var pid=task.pageId.replace(/-/g,'');
     mzApi('/pages/'+pid,'GET').then(function(page){
       var cur=(page.properties&&page.properties['(C)手入力実績時間_out']&&page.properties['(C)手入力実績時間_out'].number)||0;
@@ -27122,7 +27139,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   function writeFocus(addSeconds){
     if(!task||addSeconds<=0) return mzWriteChain;
-    var addH=r2(addSeconds/3600);
+    var addH=Math.round(addSeconds/3600*10000)/10000;   // 短い記録が丸めで消えないよう小数4桁
     if(addH<=0) return mzWriteChain;
     setStatus('saving','');
     mzWriteChain=mzWriteChain.then(function(){ return mzDoWrite(addH); })
@@ -27130,33 +27147,33 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     return mzWriteChain;
   }
   async function mzDoWrite(addH){
-    var pid=task.pageId.replace(/-/g,'');
-    var page=await mzApi('/pages/'+pid,'GET');
-    var cur=(page.properties&&page.properties['(C)手入力実績時間_out']&&page.properties['(C)手入力実績時間_out'].number)||0;
-    var next=r2(cur+addH);
-    var props={'(C)手入力実績時間_out':{number:next}};
-    if(stamp){
-      var s=mzSettings(); var sp=(s.props&&s.props.start)||'(c)開始日時'; var ep=(s.props&&s.props.end)||'(c)終了日時';
-      var nowIso=new Date().toISOString();
-      if(!startStamped){ props[sp]={date:{start:new Date(sessionStart||Date.now()).toISOString()}}; }
-      props[ep]={date:{start:nowIso}};
+    var P='(C)手入力実績時間_out';
+    var lt=mzLocalTask(); var cur=lt?(parseFloat(lt[P])||0):0;
+    var useNotion=mzNotionOn(), pid=(task.pageId||'').replace(/-/g,'');
+    if(useNotion && pid){ try{ var page=await mzApi('/pages/'+pid,'GET'); var cn=(page.properties&&page.properties[P]&&page.properties[P].number)||0; if(cn>cur) cur=cn; }catch(e){} }
+    var next=Math.round((cur+addH)*10000)/10000;
+    var saved=false;
+    if(lt){
+      lt[P]=next; lt._localLastEdited=new Date().toISOString(); saved=true;
+      try{ if(typeof persistTasks==='function') persistTasks(); else localStorage.setItem('tasks', JSON.stringify(typeof tasks!=='undefined'?tasks:[lt])); }catch(e){ saved=false; }
+      try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){}
+      try{ if(typeof updateActualBadge==='function') updateActualBadge(); }catch(e){}
+      try{ if(typeof renderTimeline==='function') renderTimeline(); }catch(e){}
     }
-    await mzApi('/pages/'+pid,'PATCH',{properties:props});
-    startStamped=true; taskTotalH=next; sessionLoggedSec+=Math.round(addH*3600);
-    setStatus('ok','記録 '+next+'h'); updateTotalLabel();
-    // 実績をリアルタイム反映：ローカルのタスクを更新してタイムラインを再描画
-    try{
-      if(typeof tasks!=='undefined' && Array.isArray(tasks)){
-        var _lt=tasks.find(function(x){ return x && (x._notionId===task.pageId || x.id===task.localId); });
-        if(_lt){
-          _lt['(C)手入力実績時間_out']=next;
-          // 再読込しても消えないよう保存し、詳細モーダルの表示も更新する
-          try{ localStorage.setItem('tasks', JSON.stringify(tasks)); }catch(e){}
-          try{ if(typeof updateActualBadge==='function') updateActualBadge(); }catch(e){}
+    sessionLoggedSec+=Math.round(addH*3600); taskTotalH=r2(next); startStamped=true; updateTotalLabel();
+    if(useNotion && pid){
+      try{
+        var props={}; props[P]={number:next};
+        if(stamp){
+          var s=mzSettings(); var sp=(s.props&&s.props.start)||'(c)開始日時'; var ep=(s.props&&s.props.end)||'(c)終了日時';
+          if(!startStamped){ props[sp]={date:{start:new Date(sessionStart||Date.now()).toISOString()}}; }
+          props[ep]={date:{start:new Date().toISOString()}};
         }
-      }
-      if(typeof renderTimeline==='function') renderTimeline();
-    }catch(e){}
+        await mzApi('/pages/'+pid,'PATCH',{properties:props});
+      }catch(e){ if(!saved) throw e; }
+    }
+    if(!saved) throw new Error('タスクが見つかりません');
+    setStatus('ok','記録 '+r2(next)+'h');
   }
   // 現在のフォーカスブロックの「未記録分」を書き出す（中断・一時停止でも実時間を保存）
   function flushFocus(){
@@ -27383,6 +27400,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }
     return out;
   }
+  // 2026-12-15 25分などの通知を、アプリのほかの通知と同じ経路（新しい通知サーバー・_postJobsIfChanged）で予約する。
+  //  以前は古い中継サーバーだけに送っていて、届かなかった。通知の購読（sub）があれば、タイマー専用のオンのスイッチは要らない。
+  var _mzCancelT=0;
+  function mzViaApp(){ try{ var c=mzPushCfg(); return !!(c && c.sub && typeof _postJobsIfChanged==='function'); }catch(e){ return false; } }
   function mzPushPost(path, payload){
     var c=mzPushCfg(); if(!c.url) return Promise.resolve();
     var h={'Content-Type':'application/json'}; if(c.token) h['X-Auth']=c.token;
@@ -27392,7 +27413,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var MZ_NAG_COUNT = 8;      // 最大何回鳴らすか
   var MZ_NAG_GAP   = 30000;  // 繰り返し間隔(ms)：30秒
   function mzPushSync(){
-    var c=mzPushCfg(); if(!c.enabled||!c.url||!c.sub) return;
+    var c=mzPushCfg(); var via=mzViaApp(); if(!via && (!c.enabled||!c.url||!c.sub)) return;
     var plan=mzPlan();
     var jobs=[]; var n=0;
     for(var i=0;i<plan.length;i++){
@@ -27404,14 +27425,20 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         jobs.push({ id:jid, when:plan[i].when + r*MZ_NAG_GAP, title:plan[i].title, body:plan[i].body, tag:jid });
       }
     }
+    if(via){ clearTimeout(_mzCancelT); try{ _postJobsIfChanged('-mz', jobs); }catch(e){} return; }
     mzPushPost('/schedule', { client:mzClientId(), sub:c.sub, replace:true, jobs:jobs });
   }
-  function mzPushCancelAll(){ var c=mzPushCfg(); if(!c.url) return; mzPushPost('/cancel', { client:mzClientId() }); }
+  function mzPushCancelAll(){
+    if(mzViaApp()){   // 開始の直前に呼ばれることが多いので、少し待って、その間に新しい予約が入らなければ空にする（順番の入れ替わり防止）
+      clearTimeout(_mzCancelT); _mzCancelT=setTimeout(function(){ try{ _postJobsIfChanged('-mz', []); }catch(e){} }, 400); return;
+    }
+    var c=mzPushCfg(); if(!c.url) return; mzPushPost('/cancel', { client:mzClientId() });
+  }
   // （アプリ復帰時のキャンセルは行わない：未送信の予約を消してしまい、閉じている間に届かなくなるため）
   // 繰り返し通知は、タイマーを次へ進める/一時停止/リセットした時に自然に停止する。
 
   function open(){ $('mzOverlay').classList.add('open'); rebuildSelect(); applyTheme(); renderSteppers(); updateRecBtn(); updateTotalLabel(); mzUpdatePushUI(); paint(); var _fw=$('mzFillMode'); if(_fw){ [].forEach.call(_fw.querySelectorAll('.mz-fill'),function(b){ b.className='mz-fill'+(b.dataset.fill===mzFillMode?' on':''); }); } }
-  function close(){ $('mzOverlay').classList.remove('open'); $('mzOverlay').classList.remove('as-pop'); relWake(); }
+  function close(){ $('mzOverlay').classList.remove('open'); $('mzOverlay').classList.remove('as-pop'); relWake(); try{ saveLive(); }catch(e){} }
   // 2026-12-11 タスクを指定してタイマーを開く（編集シートの「このタスクでタイマー」から）。計測中に別のタスクなら切り替えない
   window.mzOpenWithTask=function(id){
     var all=load('tasks',[])||[];var t=null;for(var i=0;i<all.length;i++){if(all[i]&&all[i].id===id){t=all[i];break;}}
