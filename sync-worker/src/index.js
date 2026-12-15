@@ -192,6 +192,8 @@ const DATA_GUIDE = `NotionTODO（谷口さんの予定・タスク・勤怠ア�
     出社先のいつもの場所は 川崎・中原・蒲田。
   日課 … m_habitHistory（{日課ID: {"YYYY-MM-DD": true}}＝その日に達成）、m_routinesDone、m_habitSkips（"日課ID|YYYY-MM-DD"＝その日はスキップ）。
   設定など … ls グループ（attendanceSettings、attMonthTarget、wxConfig など。値は文字列）。
+・全部読みたいとき：list_groups で全グループと件数 → dump_group（g を指定）で中身ごと。Notion の代わりに持っているプロジェクト・ごほうび・コインの獲得履歴は list_notion_dbs → query_notion_pages。
+  （サーバーだけが使う秘密＝Google の許可・AI の鍵は、どのツールからも見えません）
 ・書き込むと、次にアプリを開いたとき（または数十秒以内）に iPhone に反映されます。`;
 
 const TASK_TOOLS = [
@@ -244,7 +246,37 @@ const TOOLS = [
   { name: 'list_items', description: '保存されている項目の一覧（グループ g・名前 n・最終変更 u）。group で絞り込み可（att / ls / m_habitHistory など）。', inputSchema: { type: 'object', properties: { group: { type: 'string' }, limit: { type: 'number' } } } },
   { name: 'get_item', description: '1項目の中身を取得する（g と n を指定）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, n: { type: 'string' } }, required: ['g', 'n'] } },
   { name: 'set_item', description: '1項目を書き換える（上級者向け）。value は JSON で表せる値。ls グループは文字列を入れる。null で削除。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, n: { type: 'string' }, value: {} }, required: ['g', 'n'] } },
+  { name: 'list_groups', description: '保存されているデータの種類（グループ g）と件数の一覧。まずこれで全体を見渡せる（att＝勤怠、t＝タスク、ls＝設定、m_xxx＝日課・ごほうび・スタンプなどの項目ごとのデータ、sp＝シールの絵）。Notion の代わりに持っているプロジェクト・ごほうび・コイン履歴は list_notion_dbs / query_notion_pages。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'dump_group', description: 'あるグループ g の項目を、中身ごとまとめて取得する（件数 limit は既定200・最大1000、返す文字数が大きくなりすぎたら途中まで。続きは offset）。例：g=att（勤怠ぜんぶ）、g=ls（設定ぜんぶ）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['g'] } },
+  { name: 'list_notion_dbs', description: 'Notion の代わりにこのデータベースへ写してある Notion データベース（プロジェクト・ごほうび・コインの獲得履歴など）の一覧。id・名前・項目名・ページ数。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'query_notion_pages', description: 'list_notion_dbs の id を指定して、そのデータベースのページ（行）を取得する。各ページの項目は読みやすい値に直して返す（props）。include_archived:true で削除済みも。limit 既定100・最大500、続きは offset。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, include_archived: { type: 'boolean' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['db'] } },
 ].concat(TASK_TOOLS);
+
+// Notion の properties（型つき）を、読みやすい値に直す
+function plainProp(p) {
+  if (!p || typeof p !== 'object') return p;
+  const t = p.type;
+  const txt = a => (a || []).map(x => x.plain_text || (x.text && x.text.content) || '').join('');
+  switch (t) {
+    case 'title': return txt(p.title);
+    case 'rich_text': return txt(p.rich_text);
+    case 'number': return p.number;
+    case 'checkbox': return !!p.checkbox;
+    case 'select': return p.select ? p.select.name : null;
+    case 'status': return p.status ? p.status.name : null;
+    case 'multi_select': return (p.multi_select || []).map(x => x.name);
+    case 'date': return p.date || null;
+    case 'url': return p.url || null;
+    case 'email': return p.email || null;
+    case 'phone_number': return p.phone_number || null;
+    case 'relation': return (p.relation || []).map(x => x.id);
+    case 'formula': return p.formula ? (p.formula[p.formula.type] !== undefined ? p.formula[p.formula.type] : null) : null;
+    case 'rollup': return p.rollup ? (p.rollup[p.rollup.type] !== undefined ? p.rollup[p.rollup.type] : null) : null;
+    case 'created_time': return p.created_time || null;
+    case 'last_edited_time': return p.last_edited_time || null;
+    default: return p[t] !== undefined ? p[t] : null;
+  }
+}
 
 async function callTool(env, name, a) {
   a = a || {};
@@ -330,6 +362,44 @@ async function callTool(env, name, a) {
       }
     });
     return { history, skips };
+  }
+  if (name === 'list_groups') {
+    const r = await env.DB.prepare('SELECT g, COUNT(*) AS n, MAX(u) AS u FROM items WHERE v IS NOT NULL GROUP BY g ORDER BY g').all();
+    return r.results || [];
+  }
+  if (name === 'dump_group') {
+    const lim = Math.min(Math.max(Number(a.limit) || 200, 1), 1000), off = Math.max(Number(a.offset) || 0, 0);
+    const r = await env.DB.prepare('SELECT n, u, v FROM items WHERE g = ?1 AND v IS NOT NULL ORDER BY n LIMIT ?2 OFFSET ?3').bind(String(a.g), lim, off).all();
+    const out = []; let size = 0, more = false;
+    for (const x of (r.results || [])) {
+      const len = (x.v || '').length;
+      if (size + len > 600000 && out.length) { more = true; break; }
+      size += len; out.push({ n: x.n, u: x.u, value: parse(x.v) });
+    }
+    return { g: a.g, offset: off, count: out.length, next_offset: (more || (r.results || []).length >= lim) ? off + out.length : null, items: out };
+  }
+  if (name === 'list_notion_dbs') {
+    const d = await env.DB.prepare('SELECT id, data, ignored FROM ndbs').all();
+    const c = await env.DB.prepare('SELECT db, archived, COUNT(*) AS n FROM npages GROUP BY db, archived').all();
+    const cnt = {};
+    (c.results || []).forEach(x => { cnt[x.db] = cnt[x.db] || { pages: 0, archived: 0 }; if (x.archived) cnt[x.db].archived += x.n; else cnt[x.db].pages += x.n; });
+    return (d.results || []).map(x => {
+      const dd = parse(x.data) || {};
+      const title = (dd.title || []).map(t => t.plain_text || (t.text && t.text.content) || '').join('');
+      return { id: x.id, title, ignored: !!x.ignored, properties: Object.keys(dd.properties || {}), pages: (cnt[x.id] || {}).pages || 0, archived: (cnt[x.id] || {}).archived || 0,
+        note: x.ignored ? 'タスクのデータベース（ページは持たない。タスクは list_tasks）' : undefined };
+    });
+  }
+  if (name === 'query_notion_pages') {
+    const lim = Math.min(Math.max(Number(a.limit) || 100, 1), 500), off = Math.max(Number(a.offset) || 0, 0);
+    const db = String(a.db || '').replace(/-/g, '');
+    const r = await env.DB.prepare('SELECT id, archived, created, edited, props FROM npages WHERE db = ?1' + (a.include_archived ? '' : ' AND archived = 0') + ' ORDER BY created LIMIT ?2 OFFSET ?3').bind(db, lim, off).all();
+    const pages = (r.results || []).map(x => {
+      const pr = parse(x.props) || {}; const props = {};
+      Object.keys(pr).forEach(k => { props[k] = plainProp(pr[k]); });
+      return { id: x.id, archived: !!x.archived, created: x.created, edited: x.edited, props };
+    });
+    return { db, offset: off, count: pages.length, next_offset: pages.length >= lim ? off + pages.length : null, pages };
   }
   if (name === 'list_items') {
     const lim = Math.min(Math.max(Number(a.limit) || 500, 1), 2000);
