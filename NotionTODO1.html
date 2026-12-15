@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1155</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1156</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1155</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1156</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26740,6 +26740,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="em">🫧</div>
       <h3 id="mzAlertTitle">おつかれさま！</h3>
       <p id="mzAlertSub">休憩しよう</p>
+      <p id="mzAlertOt" style="margin:-4px 0 10px;font-size:12px;font-weight:600;color:#8b7cf6;min-height:16px;"></p>
       <div class="mz-abtns">
         <button class="mz-abtn go" id="mzAlertGo">休憩する</button>
         <button class="mz-abtn ext" id="mzAlertExt">+5分 集中する</button>
@@ -26869,17 +26870,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   var mzTaskMap={};         // 局所id -> taskオブジェクト
   var mzWriteChain=Promise.resolve(); // Notion書き込みを直列化（合算の取りこぼし防止）
   var alertPause=load('mineeTimer:alertPause',true); // 集中/休憩の切れ目で一時停止して知らせる
-  var _pendingNext=null, _extending=false, mzWake=null, mzAudio=null, _quick=false;
+  var _pendingNext=null, _extending=false, mzWake=null, mzAudio=null, _quick=false, _otStart=0, _otBase=0, _otT=null, _otN=0;
 
   // ---- 実行中セッションの保存/復元（iOSがPWAを終了しても記録が消えないように）----
   function saveLive(){
     try{
-      if(phase!=='focus' && phase!=='break' && phase!=='ready'){ localStorage.removeItem('mineeTimer:live'); return; }
+      if(phase!=='focus' && phase!=='break' && phase!=='ready' && !_otStart){ localStorage.removeItem('mineeTimer:live'); return; }
       localStorage.setItem('mineeTimer:live', JSON.stringify({
         running:running, phase:phase, endAt:endAt, totalSec:totalSec, secondsLeft:secondsLeft,
         currentRep:currentRep, sessionPomos:sessionPomos, accounted:accounted,
         sessionLoggedSec:sessionLoggedSec, sessionStart:sessionStart, startStamped:startStamped,
-        taskTotalH:taskTotalH, pendingNext:_pendingNext, quick:_quick,
+        taskTotalH:taskTotalH, pendingNext:_pendingNext, quick:_quick, otStart:_otStart, otBase:_otBase,
         task:task, st:{focus:st.focus,brk:st.brk,reps:st.reps}, savedAt:Date.now(),
         pop:(function(){ try{ var o=$('mzOverlay'); return !!(o && o.classList.contains('open') && o.classList.contains('as-pop')); }catch(e){ return false; } })()
       }));
@@ -26897,19 +26898,22 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       sessionStart=L.sessionStart||0; startStamped=!!L.startStamped;
       taskTotalH=(L.taskTotalH!=null?L.taskTotalH:null);
       totalSec=L.totalSec||st.focus*60; endAt=L.endAt||0; secondsLeft=L.secondsLeft||0;
-      _pendingNext=L.pendingNext||null; task=L.task||null; _quick=!!L.quick;
+      _pendingNext=L.pendingNext||null; task=L.task||null; _quick=!!L.quick; _otStart=L.otStart||0; _otBase=L.otBase||0;
       if(task){ try{ var s=$('mzSelect'); if(s && task.localId){ s.value=task.localId; } }catch(e){} if($('mzTaskSub')) $('mzTaskSub').textContent='選択中: '+(task.name||''); try{ if(typeof loadTaskTotal==='function') loadTaskTotal(); }catch(e){} }
       try{ renderSteppers(); updateRecBtn(); }catch(e){}
-      if(phase==='ready'){ running=false; paint(); showAlert(_pendingNext); _reopen(); return; }
+      if(phase==='ready'){ running=false; showAlert(_pendingNext); if(_otStart) otResume(); paint(); _reopen(); return; }
       if(L.running){
         if(endAt <= Date.now()){
           // 閉じている間にタイムアウト → 「切れた」ではなく落ち着いた完了画面に。自動記録・自動完了はしない。
           // 2026-12-15 閉じている間に終わった集中ぶんは、自動で記録する（以前は「記録は下のボタンから」で、押さないと残らなかった）
           var _recMsg='';
           if(L.phase==='focus'){ secondsLeft=0; var _before=accounted; flushFocus(); var _m=Math.round((accounted-_before)/60); if(_m>=1) _recMsg='（'+_m+'分 記録しました）'; }
-          running=false; phase='done'; secondsLeft=0; paint(); updateRecBtn();
+          running=false; phase='done'; secondsLeft=0;
+          // 2026-12-15 区切りのあとも作業を続けていた分（最大60分）も記録して、続けて数える
+          if(L.phase==='focus'){ otBegin(endAt); var _os=otFlush(); if(_os>=60) _recMsg+='／続けた'+Math.round(_os/60)+'分も記録'; }
+          else clearLive();
+          paint(); updateRecBtn();
           mzPushCancelAll(); // 残っている終了通知を消す（新セッションとの競合防止）
-          clearLive();       // 一度出したら保存は消す（毎回タイムアウト画面が出て続けるのを防ぐ。記録は今の画面のボタンから可能）
           try{ setStatus('ok','🎉 '+(window.__randomPraise?window.__randomPraise():'集中おつかれさま！')+(_recMsg||' 記録は下のボタンから')); }catch(e){}
         } else {
           // まだ時間内 → そのまま継続
@@ -26919,7 +26923,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         }
       } else {
         // 一時停止中だった → そのまま復元（再開待ち）
-        running=false; paint();
+        running=false; if(_otStart) otResume(); paint();
         try{ setStatus('',''); }catch(e){}
       }
       _reopen();
@@ -27030,8 +27034,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var ph=$('mzPhase'); ph.textContent=phaseLabel||'·'; ph.style.color= phase==='idle'?'transparent':theme.disk;
     var primary,secondary,hint=false;
     if(phase==='idle'){primary='タップでスタート';hint=true;secondary=st.focus+'分 × '+st.reps+'回';}
-    else if(phase==='done'){primary='完了';hint=true;secondary=sessionPomos+' ポモ';}
-    else if(phase==='ready'){primary=(_pendingNext==='break'?'休憩しよう':'集中に戻ろう');hint=true;secondary='';}
+    else if(phase==='done'){ if(_otStart){primary='+'+fmt(otElapsed());hint=false;secondary='続けて記録中（タップで止める）';} else {primary='完了';hint=true;secondary=sessionPomos+' ポモ';} }
+    else if(phase==='ready'){primary=(_pendingNext==='break'?'休憩しよう':'集中に戻ろう');hint=true;secondary=_otStart?('続けて記録中 +'+fmt(otElapsed())):'';}
     else if(!running){primary='タップで再開';hint=true;secondary=fmt(secondsLeft);}
     else {primary=fmt(secondsLeft);secondary=currentRep+' / '+st.reps;}
     var p=$('mzPrimary'); p.textContent=primary; p.className='mz-primary'+(hint?' hint':'');
@@ -27188,17 +27192,46 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // ---- timer loop ----
   function begin(ph,secs){ totalSec=secs; endAt=Date.now()+secs*1000; secondsLeft=secs; phase=ph; saveLive(); }
+  // 2026-12-15 区切り（5分だけ・25分など）を過ぎても作業を続けているときは、続けた分も記録する。
+  //   区切りの時刻（_otBase）から数え、30秒ごと・止めるとき・次へ進むときに書く。放置で増えすぎないよう最大60分まで。
+  var OT_CAP=60*60*1000;
+  function otBegin(baseMs){ _otBase=baseMs||Date.now(); _otStart=_otBase; _otN=0; clearInterval(_otT); _otT=setInterval(otTick,1000); saveLive(); }
+  function otResume(){ clearInterval(_otT); _otT=setInterval(otTick,1000); otFlush(); }
+  function otFlush(){
+    if(!_otStart) return 0;
+    var lim=_otBase+OT_CAP, now=Math.min(Date.now(),lim), add=(now-_otStart)/1000, ret=0;
+    if(add>=1){ _otStart=now; ret=add; try{ if(typeof recordFocus==='function') recordFocus(add/60); }catch(e){} if(task) writeFocus(add); saveLive(); }
+    if(now>=lim){ otEnd(true); }
+    return ret;
+  }
+  function otEnd(auto){
+    if(!_otStart && !_otT) return;
+    if(!auto) otFlush();
+    _otStart=0; clearInterval(_otT); _otT=null;
+    var o=$('mzAlertOt'); if(o) o.textContent='';
+    if(phase==='done') clearLive(); else saveLive();
+    if(auto){ try{ setStatus('ok','続けた分は60分まで記録して止めました'); }catch(e){} }
+    paint(); updateRecBtn();
+  }
+  function otElapsed(){ return _otStart ? Math.floor((Math.min(Date.now(),_otBase+OT_CAP)-_otBase)/1000) : 0; }
+  function otTick(){
+    if(!_otStart){ clearInterval(_otT); _otT=null; return; }
+    if(++_otN%30===0) otFlush();
+    if(!_otStart) return;
+    var o=$('mzAlertOt'); if(o && phase==='ready') o.textContent='続けて作業中… +'+fmt(otElapsed())+' を記録中';
+    if(phase==='done') paint();
+  }
   function onEnd(){
     if(phase==='focus'){
       secondsLeft=0; flushFocus(); accounted=0;   // このブロックの実時間を記録
       if(!_extending) sessionPomos++; _extending=false;
       alarmSound();
       if(_quick){ // とりあえず5分：休憩に行かず終了
-        _quick=false; phase='done'; running=false; relWake(); clearLive(); mzPushCancelAll();
+        _quick=false; phase='done'; running=false; relWake(); mzPushCancelAll(); otBegin();
         notify('🎉 '+(window.__randomPraise?window.__randomPraise():'5分できた！'),'5分やれた自分、えらい');
         updateRecBtn(); paint(); return;
       }
-      if(alertPause){ enterReady('break'); return; }
+      if(alertPause){ otBegin(); enterReady('break'); return; }
       begin('break',st.brk*60);
     } else if(phase==='break'){
       if(currentRep<st.reps){
@@ -27217,6 +27250,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     showAlert(next); updateRecBtn(); paint(); mzPushSync(); saveLive();
   }
   function startPending(){
+    otEnd();
     var nx=_pendingNext; _pendingNext=null; hideAlert();
     if(nx==='focus'){ currentRep++; accounted=0; begin('focus',st.focus*60); }
     else { begin('break',st.brk*60); }
@@ -27224,6 +27258,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); paint(); mzPushSync();
   }
   function extendFocus(min){
+    otEnd();
     _extending=true; hideAlert(); _pendingNext=null;
     accounted=0; begin('focus',min*60); running=true; reqWake(); updateRecBtn();
     cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); paint(); mzPushSync();
@@ -27250,6 +27285,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     ensureAudio();
     mzPushCancelAll(); // 前回の予約通知が残っていれば消す（競合防止）
     try{ if(alertPause && window.Notification && Notification.permission==='default'){ Notification.requestPermission(); } }catch(e){}
+    if(phase==='done' && _otStart){ otEnd(); return; }   // 続けて記録中にタップ＝ここで止める
     if(phase==='ready'){ startPending(); return; }
     if(phase==='idle'||phase==='done'){
       currentRep=1; sessionPomos=0; accounted=0; sessionLoggedSec=0; startStamped=false; sessionStart=Date.now();
@@ -27259,10 +27295,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     reqWake();
     cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); paint(); mzPushSync();
   }
-  function pauseTimer(){ flushFocus(); running=false; cancelAnimationFrame(raf); relWake(); paint(); mzPushCancelAll(); saveLive(); }
+  function pauseTimer(){ otEnd(); flushFocus(); running=false; cancelAnimationFrame(raf); relWake(); paint(); mzPushCancelAll(); saveLive(); }
   function toggle(){ running?pauseTimer():startTimer(); }
-  function reset(){ flushFocus(); hideAlert(); _pendingNext=null; _quick=false; running=false; cancelAnimationFrame(raf); relWake(); phase='idle'; currentRep=1; sessionPomos=0; accounted=0; secondsLeft=st.focus*60; totalSec=st.focus*60; updateRecBtn(); paint(); mzPushCancelAll(); clearLive(); }
+  function reset(){ otEnd(); flushFocus(); hideAlert(); _pendingNext=null; _quick=false; running=false; cancelAnimationFrame(raf); relWake(); phase='idle'; currentRep=1; sessionPomos=0; accounted=0; secondsLeft=st.focus*60; totalSec=st.focus*60; updateRecBtn(); paint(); mzPushCancelAll(); clearLive(); }
   function recordNow(){
+    otEnd();
     var before=accounted;
     flushFocus();
     if(running){ running=false; cancelAnimationFrame(raf); relWake(); mzPushCancelAll(); } // 記録＝ここで停止（走り続けてタイムアウトするのを防ぐ）
@@ -27272,6 +27309,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   // とりあえず5分だけ：始める壁を下げるワンタップ。単発5分で終わり（設定は変えない）。
   function mz5min(){
+    otEnd();
     ensureAudio(); mzPushCancelAll();
     currentRep=1; sessionPomos=0; accounted=0; sessionLoggedSec=0; startStamped=false; sessionStart=Date.now();
     _quick=true; _extending=false;
@@ -27296,7 +27334,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // タイマー側からタスクを完了にする（未記録の集中を保存→アプリ純正のtoggleTaskDoneで完了）
   async function completeTask(){
     if(!task) return;
-    flushFocus();
+    otEnd(); flushFocus();
     try{ await mzWriteChain; }catch(e){}
     var ok=false, nm=task.name;
     try{
@@ -27475,11 +27513,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('mzAlertGo').onclick=startPending;
     $('mzAlertExt').onclick=function(){ extendFocus(5); };
     document.addEventListener('visibilitychange',function(){
-      if(document.visibilityState==='hidden'){ if(running||phase==='ready'){ saveLive(); } } // 閉じる直前に保存
+      if(document.visibilityState==='hidden'){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } } // 閉じる直前に保存
       else if(document.visibilityState==='visible' && running){ reqWake(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); }
     });
     [].forEach.call(document.querySelectorAll('.mz-sb'),function(b){ b.onclick=function(){ setField(b.dataset.f, parseInt(b.dataset.d,10)); }; });
-    window.addEventListener('pagehide',function(){ if(running||phase==='ready'){ saveLive(); } });
+    window.addEventListener('pagehide',function(){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } });
     restoreLive();  // 前回のセッションが残っていれば復元（経過ぶんを記録・継続）
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
