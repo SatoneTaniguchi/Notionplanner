@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1152</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1153</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1152</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1153</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10985,7 +10985,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (String(id).indexOf('c:') === 0) {
       const c = stampCustomLoad().find(x => 'c:' + x.id === id);
       if (!c) return '';
-      return `<img class="st-img" src="${c.data}" style="width:${size}px;height:${size}px" alt="">`;
+      return `<img class="st-photo" src="${c.data}" style="width:${size}px;height:${size}px" alt="">`;   // 取り込んだ写真は白フチ・影などの加工をしない
     }
     const d = stickerParse(id), sp = ST_SP[d.sp], pal = ST_PAL[d.pal], uid = 'st' + (++_stUid);
     const fill = d.rar === 3 ? `url(#${uid}u)` : `url(#${uid}j)`;   // ゼリー：芯が明るく縁が濃い
@@ -11238,7 +11238,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       </div>`;
     document.body.appendChild(ov);
     // 2026-12-10 出たシールも立体（ガラスのドーム）で見せる。指で動かせる
-    try { const sv = stSrcOf(id); if (sv) stDomeMount(ov.querySelector('.st-rv-sticker'), sv, 190, stFaceOf(id)); } catch (e) {}
+    try { const sv = id.indexOf('c:') === 0 ? '' : stSrcOf(id); if (sv) stDomeMount(ov.querySelector('.st-rv-sticker'), sv, 190, stFaceOf(id)); } catch (e) {}
   }
   // シールの絵のURL（立体表示用）。組み立てて描く古いシールは無し
   // 2026-12-11 シールごとの「表面に出す線」の表（立体表示）。全シールを1枚ずつ目で確かめて決めた。四角は元の絵の幅・高さを10とした [x0,y0,x1,y1]。
@@ -11336,16 +11336,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     let src = '';
     if (id.indexOf('p:') === 0) src = ((stPackPiece(id) || {}).p || {}).src || '';
     else if (id.indexOf('j:') === 0) src = (stImgOf(id) || {}).src || '';
+    const isPhoto = id.indexOf('c:') === 0;
+    if (isPhoto) { const c = stampCustomLoad().find(x => 'c:' + x.id === id); src = c ? c.data : ''; }
     let ov = document.getElementById('stampZoomOv'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'stampZoomOv';
     // 2026-12-10 拡大表示はシールの元の大きさ（1倍）のまま。引き伸ばすと荒さが目立つ（2倍にしたら荒くなったので戻した）
-    const pic = src ? `<img src="${src}" alt="" class="${n ? '' : 'off'}">` : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
+    const pic = src ? `<img src="${src}" alt="" class="${(isPhoto ? 'st-photo ' : '') + (n ? '' : 'off')}">` : `<div class="st-zm-svg${n ? '' : ' off'}">${stickerHTML(id, 240)}</div>`;
     ov.innerHTML = `<div class="st-zm-box"><button class="st-shv-x" aria-label="閉じる" onclick="document.getElementById('stampZoomOv').remove()">×</button>
       <div class="st-zm-pic">${pic}</div>
       <div class="st-zm-name">${stampEsc(inf.name)}</div>
-      <div class="st-zm-meta"><span style="color:${r.color}">${r.k}・${r.label}</span>　${n ? '×' + n + ' 持っています' : '🔒 まだ持っていません'}</div></div>`;
+      <div class="st-zm-meta">${isPhoto ? '<span>取り込んだ写真</span>' : `<span style="color:${r.color}">${r.k}・${r.label}</span>`}　${n ? '×' + n + ' 持っています' : '🔒 まだ持っていません'}</div>
+      ${isPhoto ? `<button class="st-zm-del" onclick="stampDeleteCustom('${stampEsc(id)}')">この写真を消す</button>` : ''}</div>`;
     document.body.appendChild(ov);    // 2026-12-10 持っているシールは立体（ガラスのドーム）で。指で動かすと光が流れる
-    if (n && src) { try { stDomeMount(ov.querySelector('.st-zm-pic'), src, undefined, stFaceOf(id)); } catch (e) {} }
+    if (n && src && !isPhoto) { try { stDomeMount(ov.querySelector('.st-zm-pic'), src, undefined, stFaceOf(id)); } catch (e) {} }   // 取り込んだ写真は立体にしない
   }
   window.stampZoom = stampZoom;
   // 2026-12-11 「今これ」のアイコン：当てて持っているスーパーレア以上（絵のシール）からランダムに1枚
@@ -11786,7 +11789,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const counts = [0, 0, 0, 0]; ids.forEach(i => { counts[stickerInfo(i).rar]++; });
     const _stAllKinds = stampOpenInfo(st).kinds.reduce((n, k) => n + k.length, 0);   // 全シートの種類の合計（2026-12-13）
     const body = _stBookTab === 'sheet'
-      ? `<div class="st-th-grid">${stSheetList().map(sh => stSheetThumb(sh, st.collection)).join('')}</div>`
+      ? `<div class="st-th-grid">${stSheetList().map(sh => stSheetThumb(sh, st.collection)).join('')}</div>` + (function () {
+          // 2026-12-15 自分で取り込んだ写真（＋自分の画像）は、シートとは別の「取り込んだ写真」フォルダに
+          const cl = stampCustomLoad(), got = cl.filter(c => st.collection['c:' + c.id]).length, f = cl.length ? cl[cl.length - 1] : null;
+          return `<div class="st-folder-h">自分で取り込んだ写真</div><div class="st-th-grid"><div class="st-th st-th-photos" data-photos="1"><div class="st-th-box" style="aspect-ratio:1">${f ? `<img src="${f.data}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px">` : '<span style="font-size:30px">📁</span>'}</div><b>📁 取り込んだ写真</b><span>${cl.length ? got + ' / ' + cl.length + '枚' : 'まだありません'}</span></div></div>`;
+        })()
       : (function () {
           // 2026-12-10「ぜんぶ」は出る可能性のあるシールを全部（持っているもの→まだのもの〈薄く〉の順、それぞれレア度の高い順）
           const all = ids.slice(), seen = {}; ids.forEach(i => { seen[i] = 1; });
@@ -11804,7 +11811,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       ${body}
     </div>`;
     document.body.appendChild(ov);
-    ov.querySelectorAll('.st-th').forEach(function (el) { el.onclick = function () { stampOpenSheet(el.getAttribute('data-sheet')); }; });
+    ov.querySelectorAll('.st-th').forEach(function (el) { el.onclick = function () { if (el.getAttribute('data-photos')) stampOpenPhotos(); else stampOpenSheet(el.getAttribute('data-sheet')); }; });
     ov.querySelectorAll('.st-sh-pc').forEach(function (el) {
       el.onclick = function () {
         const id = el.getAttribute('data-id'), n = st.collection[id] || 0, inf = stickerInfo(id);
@@ -11813,6 +11820,31 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     });
   }
   window.stampOpenBook = stampOpenBook;
+  // 2026-12-15 「取り込んだ写真」フォルダ：自分の画像（c:）だけを、立体・白フチなどの加工なしで並べる
+  function stampOpenPhotos() {
+    const st = stampLoad(), cl = stampCustomLoad();
+    let ov = document.getElementById('stampSheetOv'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'stampSheetOv'; ov.setAttribute('data-photos', '1');
+    const got = cl.filter(c => st.collection['c:' + c.id]).length;
+    ov.innerHTML = `<div class="st-shv-box"><button class="st-shv-x" aria-label="閉じる" onclick="document.getElementById('stampSheetOv').remove()">×</button>
+      <div class="st-sh-h"><b>📁 取り込んだ写真</b><span>${got} / ${cl.length}枚</span></div>
+      <div class="st-ph-note">写真は加工せずそのまま表示します。ときどきシールに混ざって出ます（出たものは色つき）。押すと大きく見られます。</div>
+      <button class="st-ph-add" onclick="document.getElementById('stampFile').click()">＋ 写真を追加</button>
+      ${cl.length ? `<div class="st-ph-grid">${cl.map(c => `<div class="st-ph${st.collection['c:' + c.id] ? '' : ' off'}" data-zid="c:${stampEsc(c.id)}"><img src="${c.data}" alt="" loading="lazy"></div>`).join('')}</div>` : '<div class="st-empty">まだありません</div>'}</div>`;
+    document.body.appendChild(ov);
+    ov.querySelectorAll('.st-ph').forEach(function (el) { el.onclick = function () { stampZoom(el.getAttribute('data-zid')); }; });
+  }
+  window.stampOpenPhotos = stampOpenPhotos;
+  function stampDeleteCustom(id) {
+    if (!confirm('この写真を消しますか？')) return;
+    const list = stampCustomLoad().filter(x => 'c:' + x.id !== id);
+    try { localStorage.setItem(STAMP_CUSTOM_KEY, JSON.stringify(list)); } catch (e) { alert('消せませんでした'); return; }
+    const z = document.getElementById('stampZoomOv'); if (z) z.remove();
+    try { stampRender(); } catch (e) {}
+    try { const o = document.getElementById('stampSheetOv'); if (o && o.getAttribute('data-photos')) stampOpenPhotos(); } catch (e) {}
+    try { if (document.getElementById('stampBookOv')) stampOpenBook(); } catch (e) {}
+  }
+  window.stampDeleteCustom = stampDeleteCustom;
   function stampRefetchSheets(btn) {
     if (!window._stPackRefetch) { alert('同期の準備ができていません'); return; }
     if (btn) { btn.disabled = true; btn.textContent = '取り直し中…'; }
@@ -11834,16 +11866,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     rd.onload = function () {
       const im = new Image();
       im.onload = function () {
-        const S = 160, cv = document.createElement('canvas'); cv.width = cv.height = S;
-        const cx = cv.getContext('2d'), k = Math.min(S / im.width, S / im.height) * 0.92;
-        const w = im.width * k, h = im.height * k;
-        cx.drawImage(im, (S - w) / 2, (S - h) / 2, w, h);
+        // 2026-12-15 取り込んだ写真は荒くしない：縦横比そのまま・長い辺 560px まで（以前は 160px の正方形に縮めていた）
+        const MX = 560, k = Math.min(1, MX / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
+        const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
         const list = stampCustomLoad();
         if (list.length >= 30) { alert('追加できるのは30枚までです'); return; }
-        list.push({ id: Date.now().toString(36), name: (file.name || 'マイシール').replace(/\.[a-z0-9]+$/i, '').slice(0, 16), data: cv.toDataURL('image/png') });
+        list.push({ id: Date.now().toString(36), name: (file.name || 'マイシール').replace(/\.[a-z0-9]+$/i, '').slice(0, 16), data: (function () { const w = cv.toDataURL('image/webp', 0.9); return w.indexOf('data:image/webp') === 0 ? w : cv.toDataURL('image/jpeg', 0.9); })() });
         try { localStorage.setItem(STAMP_CUSTOM_KEY, JSON.stringify(list)); showRewardToast('✨ マイシールを追加しました（ときどき出ます）'); }
         catch (e) { alert('保存できませんでした（容量がいっぱいです）'); }
         stampRender();
+        try { const o = document.getElementById('stampSheetOv'); if (o && o.getAttribute('data-photos')) stampOpenPhotos(); } catch (e) {}
       };
       im.src = rd.result;
     };
@@ -11939,6 +11972,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     .st-th-box{position:relative}
     .st-th-lk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
     .st-th-lk::after{content:'';width:38px;height:38px;border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6475' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9.5' rx='2.2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/22px no-repeat,rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(40,30,80,.2)}
+    .st-photo{object-fit:contain;display:block;border-radius:8px;filter:none}
+    .st-slot.fill .st-photo{width:88%;height:88%}
+    .st-zm-pic img.st-photo{filter:none;border-radius:10px}
+    .st-zm-del{margin-top:10px;border:none;background:#f4f1f1;color:#d2445c;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}
+    .st-ph-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 10px}
+    .st-ph{aspect-ratio:1;background:#f6f3fb;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:4px;cursor:pointer;overflow:hidden}
+    .st-ph img{width:100%;height:100%;object-fit:contain;border-radius:8px}.st-ph.off img{filter:grayscale(1);opacity:.35}
+    .st-ph-note{font-size:11px;color:#9a94a0;line-height:1.6;margin:0 2px 12px}
+    .st-ph-add{width:100%;border:none;border-radius:12px;padding:11px;font-size:13px;font-weight:800;font-family:inherit;background:#f4f1ff;color:#6a5ae0;margin-bottom:14px;cursor:pointer}
+    .st-folder-h{font-size:12px;font-weight:800;color:#716b78;margin:16px 2px 6px}
     .st-miss{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#f4f1f1;color:#b9b3c0;font-weight:800;font-size:18px}
     .st-bk-cell i{position:absolute;right:4px;bottom:2px;font-size:10px;font-style:normal;font-weight:800;color:#8b7cf6;background:#fff;border-radius:8px;padding:0 4px}
     `;
