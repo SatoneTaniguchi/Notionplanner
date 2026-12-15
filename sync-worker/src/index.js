@@ -193,7 +193,7 @@ const DATA_GUIDE = `NotionTODO（谷口さんの予定・タスク・勤怠ア�
     出社先のいつもの場所は 川崎・中原・蒲田。
   日課 … m_habitHistory（{日課ID: {"YYYY-MM-DD": true}}＝その日に達成）、m_routinesDone、m_habitSkips（"日課ID|YYYY-MM-DD"＝その日はスキップ）。
   設定など … ls グループ（attendanceSettings、attMonthTarget、wxConfig など。値は文字列）。
-・全部読みたいとき：list_groups で全グループと件数 → dump_group（g を指定）で中身ごと。Notion の代わりに持っているプロジェクト・ごほうび・コインの獲得履歴は list_notion_dbs → query_notion_pages。
+・全部読みたいとき：list_groups で全グループと件数 → dump_group（g を指定）で中身ごと。Notion の代わりに持っているプロジェクト・ごほうび・コインの獲得履歴は list_notion_dbs → query_notion_pages。足す・直す・消すは create_notion_page / update_notion_page（ごほうびを足すなど）。
   （サーバーだけが使う秘密＝Google の許可・AI の鍵は、どのツールからも見えません）
 ・書き込むと、次にアプリを開いたとき（または数十秒以内）に iPhone に反映されます。`;
 
@@ -250,6 +250,8 @@ const TOOLS = [
   { name: 'list_groups', description: '保存されているデータの種類（グループ g）と件数の一覧。まずこれで全体を見渡せる（att＝勤怠、t＝タスク、ls＝設定、m_xxx＝日課・ごほうび・スタンプなどの項目ごとのデータ、sp＝シールの絵）。Notion の代わりに持っているプロジェクト・ごほうび・コイン履歴は list_notion_dbs / query_notion_pages。', inputSchema: { type: 'object', properties: {} } },
   { name: 'dump_group', description: 'あるグループ g の項目を、中身ごとまとめて取得する（件数 limit は既定200・最大1000、返す文字数が大きくなりすぎたら途中まで。続きは offset）。例：g=att（勤怠ぜんぶ）、g=ls（設定ぜんぶ）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['g'] } },
   { name: 'list_notion_dbs', description: 'Notion の代わりにこのデータベースへ写してある Notion データベース（プロジェクト・ごほうび・コインの獲得履歴など）の一覧。id・名前・項目名・ページ数。', inputSchema: { type: 'object', properties: {} } },
+  { name: 'create_notion_page', description: 'list_notion_dbs の id のデータベース（ごほうび・プロジェクトなど）に1行足す。props は {項目名: 値} のかんたんな形でよい（文字・数・true/false・選択肢の名前・日付 YYYY-MM-DD・複数選択は名前の配列）。項目名は list_notion_dbs の properties と同じ名前で。アプリには次の同期で出る。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, props: { type: 'object' } }, required: ['db', 'props'] } },
+  { name: 'update_notion_page', description: 'query_notion_pages の id のページ（行）を書き換える。props は create_notion_page と同じ形で、指定した項目だけ上書き。archived:true で削除（ごほうびなら一覧から消える）、false で戻す。', inputSchema: { type: 'object', properties: { id: { type: 'string' }, props: { type: 'object' }, archived: { type: 'boolean' } }, required: ['id'] } },
   { name: 'query_notion_pages', description: 'list_notion_dbs の id を指定して、そのデータベースのページ（行）を取得する。各ページの項目は読みやすい値に直して返す（props）。include_archived:true で削除済みも。limit 既定100・最大500、続きは offset。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, include_archived: { type: 'boolean' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['db'] } },
 ].concat(TASK_TOOLS);
 
@@ -390,6 +392,39 @@ async function callTool(env, name, a) {
       return { id: x.id, title, ignored: !!x.ignored, properties: Object.keys(dd.properties || {}), pages: (cnt[x.id] || {}).pages || 0, archived: (cnt[x.id] || {}).archived || 0,
         note: x.ignored ? 'タスクのデータベース（ページは持たない。タスクは list_tasks）' : undefined };
     });
+  }
+  if (name === 'create_notion_page' || name === 'update_notion_page') {
+    // かんたんな値 → Notion の形（データベースの項目の種類に合わせる）
+    let dbid = a.db, page = null;
+    if (name === 'update_notion_page') {
+      const r = await env.DB.prepare('SELECT db FROM npages WHERE id = ?1').bind(String(a.id || '').replace(/-/g, '')).first();
+      if (!r) throw new Error('そのページは見つかりません: ' + a.id);
+      dbid = r.db;
+    }
+    const d = await env.DB.prepare('SELECT data, ignored FROM ndbs WHERE id = ?1').bind(String(dbid || '').replace(/-/g, '')).first();
+    if (!d) throw new Error('そのデータベースは見つかりません: ' + dbid);
+    if (d.ignored) throw new Error('タスクのデータベースには書けません（タスクは add_task / update_task）');
+    const schema = (parse(d.data) || {}).properties || {};
+    const props = {}, bad = [];
+    Object.keys(a.props || {}).forEach(k => {
+      const def = schema[k]; if (!def) { bad.push(k); return; }
+      const v = a.props[k], t = def.type;
+      const txt = x => [{ type: 'text', text: { content: String(x == null ? '' : x) }, plain_text: String(x == null ? '' : x) }];
+      if (t === 'title' || t === 'rich_text') props[k] = { [t]: txt(v) };
+      else if (t === 'number') props[k] = { number: v === '' || v == null ? null : Number(v) };
+      else if (t === 'checkbox') props[k] = { checkbox: !!v };
+      else if (t === 'select' || t === 'status') props[k] = { [t]: v ? { name: String(v) } : null };
+      else if (t === 'multi_select') props[k] = { multi_select: (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()).filter(Boolean).map(n => ({ name: n })) };
+      else if (t === 'date') props[k] = { date: v ? (typeof v === 'object' ? v : { start: String(v) }) : null };
+      else if (t === 'url' || t === 'email' || t === 'phone_number') props[k] = { [t]: v ? String(v) : null };
+      else bad.push(k + '（' + t + ' は書けない種類）');
+    });
+    if (bad.length) throw new Error('書けない項目: ' + bad.join('、') + '。使える項目: ' + Object.keys(schema).join('、'));
+    const body = { properties: props };
+    if (name === 'create_notion_page') { body.parent = { database_id: dbid }; const r = await notionx(env, '/pages', 'POST', body); return { ok: r.status === 200, id: r.data && r.data.id }; }
+    if (typeof a.archived === 'boolean') body.archived = a.archived;
+    const r = await notionx(env, '/pages/' + a.id, 'PATCH', body);
+    return { ok: r.status === 200, id: a.id };
   }
   if (name === 'query_notion_pages') {
     const lim = Math.min(Math.max(Number(a.limit) || 100, 1), 500), off = Math.max(Number(a.offset) || 0, 0);
