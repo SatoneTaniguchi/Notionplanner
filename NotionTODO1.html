@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1158</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1159</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1158</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1159</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26666,7 +26666,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .mz-close{border:none;background:transparent;font-size:22px;color:#9a94a0;cursor:pointer;padding:6px 8px;line-height:1}
 .mz-taskbar{width:100%;margin-top:8px;background:#FCFCFB;border:1px solid #eee9ec;border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px -16px rgba(33,44,44,.6)}
 .mz-row{display:flex;align-items:center;gap:8px}
-.mz-seg{display:flex;background:#EFEEEA;border-radius:9px;padding:2px}
+.mz-seg{display:none;background:#EFEEEA;border-radius:9px;padding:2px} /* 2026-12-15 明日は不要なので隠す */
 .mz-seg button{border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:600;color:#8DA0A1;padding:6px 12px;border-radius:7px;cursor:pointer}
 .mz-seg button.on{background:#fff;color:#3a3640;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .mz-select{flex:1;min-width:0;border:1px solid #eee9ec;border-radius:10px;background:#fff;font-family:inherit;font-size:13.5px;color:#3a3640;padding:9px 10px;outline:none}
@@ -26948,17 +26948,29 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var want=mode==='today'?today:tmrS;
     return all.filter(function(t){ return t && !t['(A)done'] && (t._notionId||t.id) && taskYmd(t)===want; });
   }
+  // 2026-12-15 繰り返し（🎠定期）のタスクは選択肢では閉じておき、「🎠 定期 N件」を選んだときだけ開く
+  var mzRepOpen=false;
+  function mzIsRep(t){ return !!(t && (t._type==='repeat' || t._habitTemplateId || t._repeatConfig)); }
   function rebuildSelect(){
     var sel=$('mzSelect'); var items=listFor(dayMode);
     var cur=task?task.localId:'';
     mzTaskMap={};
-    var html='<option value="">タスクを選択（'+(dayMode==='today'?'今日':'明日')+'）</option>';
-    items.forEach(function(t){
+    var html='<option value="">タスクを選択</option>';
+    var reps=items.filter(mzIsRep);
+    function opt(t){
       mzTaskMap[t.id]=t;
       var est=t['(C)見込み/h'];
-      var lbl=t.name||'(無題)'; if(est) lbl+=' ・見込み '+hLabel(est);
-      html+='<option value="'+t.id+'">'+lbl.replace(/</g,'&lt;')+'</option>';
-    });
+      var lbl=(mzIsRep(t)?'🎠 ':'')+(t.name||'(無題)'); if(est) lbl+=' ・見込み '+hLabel(est);
+      return '<option value="'+t.id+'">'+lbl.replace(/</g,'&lt;')+'</option>';
+    }
+    items.forEach(function(t){ if(!mzIsRep(t)) html+=opt(t); });
+    if(reps.length){
+      if(mzRepOpen){ reps.forEach(function(t){ html+=opt(t); }); html+='<option value="__rep_close__">🎠 定期を閉じる ▴</option>'; }
+      else {
+        reps.forEach(function(t){ mzTaskMap[t.id]=t; if(t.id===cur) html+=opt(t); });   // 選択中の定期だけは出しておく
+        html+='<option value="__rep_open__">🎠 定期 '+reps.length+'件 ▸（タップで開く）</option>';
+      }
+    }
     sel.innerHTML=html;
     if(cur && mzTaskMap[cur]){ sel.value=cur; }
     else if(task && cur){
@@ -26980,6 +26992,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   };
   function onPick(){
     var sel=$('mzSelect'); var lid=sel.value;
+    if(lid==='__rep_open__' || lid==='__rep_close__'){ mzRepOpen=(lid==='__rep_open__'); rebuildSelect(); return; }
     if(!lid || !mzTaskMap[lid]){ task=null; sessionLoggedSec=0; taskTotalH=null; $('mzTaskSub').textContent=''; updateTotalLabel(); updateRecBtn(); return; }
     var t=mzTaskMap[lid];
     task={ localId:t.id, pageId:(t._notionId||t.id), name:t.name||'(無題)', estH:(parseFloat(t['(C)見込み/h'])||null) };
@@ -27478,7 +27491,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // （アプリ復帰時のキャンセルは行わない：未送信の予約を消してしまい、閉じている間に届かなくなるため）
   // 繰り返し通知は、タイマーを次へ進める/一時停止/リセットした時に自然に停止する。
 
-  function open(){ $('mzOverlay').classList.add('open'); rebuildSelect(); applyTheme(); renderSteppers(); updateRecBtn(); updateTotalLabel(); mzUpdatePushUI(); paint(); var _fw=$('mzFillMode'); if(_fw){ [].forEach.call(_fw.querySelectorAll('.mz-fill'),function(b){ b.className='mz-fill'+(b.dataset.fill===mzFillMode?' on':''); }); } }
+  function open(){ $('mzOverlay').classList.add('open'); mzRepOpen=false; rebuildSelect(); applyTheme(); renderSteppers(); updateRecBtn(); updateTotalLabel(); mzUpdatePushUI(); paint(); var _fw=$('mzFillMode'); if(_fw){ [].forEach.call(_fw.querySelectorAll('.mz-fill'),function(b){ b.className='mz-fill'+(b.dataset.fill===mzFillMode?' on':''); }); } }
   function close(){ $('mzOverlay').classList.remove('open'); $('mzOverlay').classList.remove('as-pop'); relWake(); try{ saveLive(); }catch(e){} }
   // 2026-12-11 タスクを指定してタイマーを開く（編集シートの「このタスクでタイマー」から）。計測中に別のタスクなら切り替えない
   window.mzOpenWithTask=function(id){
@@ -27486,7 +27499,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('mzOverlay').classList.add('as-pop'); open(); if(!t) return;
     if(running && task && task.localId!==id){ setStatus('','計測中のタスクがあるので切り替えていません'); return; }
     var tmrS=(function(){var d=new Date();d.setDate(d.getDate()+1);return ymdLocal(d);})();
-    var want=(taskYmd(t)===tmrS)?'tmr':'today';
+    var want='today'; /* 2026-12-15 明日の切り替えは廃止 */
     if(want!==dayMode){ dayMode=want; $('mzSegToday').classList.toggle('on',want==='today'); $('mzSegTmr').classList.toggle('on',want==='tmr'); rebuildSelect(); }
     var sel=$('mzSelect');
     if(!mzTaskMap[id]){ mzTaskMap[id]=t; var o=document.createElement('option'); o.value=id; o.textContent=t.name||'(無題)'; sel.insertBefore(o, sel.firstChild?sel.firstChild.nextSibling:null); }
