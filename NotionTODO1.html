@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1162</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1163</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1162</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1163</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -29059,7 +29059,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         var when=today.getTime()+f*60000;
         jobs.push({ id:'leave', when:when, tag:'leave_'+ymd(today)+'_'+f,
           url:(typeof _notifUrl==='function')?_notifUrl(''):'',
-          title:'💼勤怠｜退勤できます（'+fmtClock(f)+'）', body:'20日締めの今日の目安に届きました（休憩込み）' });
+          title:'💼勤怠｜退勤できます（'+fmtClock(f)+'）', body:(today.getDate()<=20?'20日締め':'今月')+'の今日の目安に届きました（休憩込み）' });
       }
     }
     _postJobsIfChanged('-leave', jobs);
@@ -29117,7 +29117,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var todayRemain = Math.max(0, perDay - todayActual);
     var restDays = rdOpen - (todayIsWork ? 1 : 0);
     // 2026-12-15 出勤時刻が入っていて、20日締め（会社）の今日の目安を達成する退勤時刻が決まっているときは、その時刻に通知する
-    if(seg.kind==='over'){ try{ leaveNotifSync(today, tRec, todayIsWork && remain>0, todayRemain, nowMM); }catch(e){} }
+    // 日付で使う締めを切り替える：20日まで＝20日締め（会社）、21日以降＝この1ヶ月（月末まで）の目安
+    if((today.getDate()<=20) ? (seg.kind==='over') : !!primary){
+      try{ leaveNotifSync(today, tRec, todayIsWork && (seg.kind==='over' ? remain>0 : diff<-15), todayRemain, nowMM); }catch(e){}
+    }
 
     function paceBreak(label, total){
       var s = label+' <b>'+fmtDurJ(total)+'</b>。';
