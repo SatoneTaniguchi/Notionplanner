@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1156</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1157</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1156</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1157</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -21420,7 +21420,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (typeof window._nxCall !== 'function') throw new Error('同期サーバーにつながっていません');
     return window._nxCall(path, method, body);
   }
-  window._notionMode = function(){ try { return localStorage.getItem('notionMode') === 'server' ? 'server' : 'notion'; } catch(e) { return 'notion'; } };
+  // 2026-12-15 Notion をやめたので、既定は 'server'（新しい端末・データを消した端末が、同期が届く前に本物の Notion へ書かないように）。
+  //   本物の Notion に戻すのは「Notionに戻す」で 'notion' と明示したときだけ。
+  window._notionMode = function(){ try { return localStorage.getItem('notionMode') === 'notion' ? 'notion' : 'server'; } catch(e) { return 'server'; } };
 
   async function notionApiCall(path, method, body) {
     const token = notionSettings.token;
@@ -26848,6 +26850,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   function mzSettings(){try{return JSON.parse(localStorage.getItem('notionSettings')||'{}');}catch(e){return {};}}
   async function mzApi(path,method,body){
+    if(!mzNotionOn()) throw new Error('Notionは使っていません（同期サーバーを使用中）');   // 2026-12-15 タイマーから本物の Notion へ直接書かない
     var s=mzSettings(); if(!s.token && !s.managed) throw new Error('Notion未設定（アプリの⚙でトークン設定）');
     var opts={method:method,headers:{'Authorization':'Bearer '+(s.token||'managed'),'Notion-Version':'2022-06-28','Content-Type':'application/json'}};
     if(body) opts.body=JSON.stringify(body);
