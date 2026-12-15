@@ -21,6 +21,7 @@ import { gcalRun, gcalStatus, kvSet } from './gcal.js';
 import { isRelayPath, handleRelay } from './relay.js';
 import { backupTick, storeStatus } from './backup.js';
 import { stickerSeedTick } from './stseed.js';
+import { mzotHandle, mzotTick } from './mzot.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
 import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
 
@@ -463,6 +464,13 @@ export default {
     if (url.pathname === '/sync' && req.method === 'POST') return handleSync(req, env);
     if (/^\/(gauth|gstatus|gswitch|grun)$/.test(url.pathname) && req.method === 'POST') return handleGcal(req, env, url.pathname);
     if (/^\/(nx|nximport|nxstatus)$/.test(url.pathname) && req.method === 'POST') return handleNotionx(req, env, url.pathname);
+    if (url.pathname === '/mzot' && req.method === 'POST') {   // 集中タイマーの実績（2026-12-15・src/mzot.js）
+      let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+      const a = await googleAuth(env, body.gtoken);
+      if (!a.ok) return json({ error: a.error }, a.error === 'google_error' ? 502 : 401);
+      const r = await mzotHandle(env, body);
+      return json(r.data, r.status);
+    }
     // ---- AI のサインイン方式（OAuth）。合言葉なしの /mcp はこちら（2026-12-09） ----
     const origin = url.origin;
     if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return json(resourceMetadata(origin));
@@ -488,6 +496,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(gcalRun(env, false).catch(() => {}));
     ctx.waitUntil(backupTick(env).catch(() => {}));   // 毎日の自動バックアップ（2026-12-10）
-    ctx.waitUntil(stickerSeedTick(env).catch(() => {}));   // シールのシートを組み込む（2026-12-10・入れ終わったら何もしない）
+    ctx.waitUntil(stickerSeedTick(env).catch(() => {}));
+    ctx.waitUntil(mzotTick(env).catch(() => {}));   // 集中タイマーの「続けた分」を1分ごとに記録（2026-12-15）   // シールのシートを組み込む（2026-12-10・入れ終わったら何もしない）
   },
 };

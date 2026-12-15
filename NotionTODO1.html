@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1164</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1165</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1164</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1165</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -16024,6 +16024,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function applyAppRoute(route) {
     try {
       if (!route) return;
+      if (route === 'mzstop') {   // 2026-12-15 集中タイマーの「続けて作業中」の通知をタップ＝ここで止めて記録
+        try { localStorage.setItem('mzotStopReq', String(Date.now())); } catch(e){}
+        try { if (typeof window.mzOtStop === 'function') window.mzOtStop(); } catch(e){}
+        return;
+      }
       if (route === 'challenge') {
         if (typeof switchScreen === 'function') switchScreen('routine');
         setTimeout(() => { try { setRoutineView('challenge', document.querySelector('#routineViewToggle [data-view="challenge"]')); } catch(e){} }, 80);
@@ -26886,8 +26891,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         pop:(function(){ try{ var o=$('mzOverlay'); return !!(o && o.classList.contains('open') && o.classList.contains('as-pop')); }catch(e){ return false; } })()
       }));
     }catch(e){}
+    try{ setTimeout(srvSync, 0); }catch(e){}
   }
-  function clearLive(){ try{ localStorage.removeItem('mineeTimer:live'); }catch(e){} }
+  function clearLive(){ try{ localStorage.removeItem('mineeTimer:live'); }catch(e){} try{ setTimeout(srvSync, 0); }catch(e){} }
   function restoreLive(){
     try{
       var raw=localStorage.getItem('mineeTimer:live'); if(!raw) return;
@@ -27189,6 +27195,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var useNotion=mzNotionOn(), pid=(task.pageId||'').replace(/-/g,'');
     if(useNotion && pid){ try{ var page=await mzApi('/pages/'+pid,'GET'); var cn=(page.properties&&page.properties[P]&&page.properties[P].number)||0; if(cn>cur) cur=cn; }catch(e){} }
     var next=Math.round((cur+addH)*10000)/10000;
+    // 2026-12-15 サーバーで足し算する（閉じている間にサーバーが足した「続けた分」と、端末の書き込みがぶつからないように）
+    if(!useNotion && lt && typeof window._mzotCall==='function'){
+      try{ var _sr=await window._mzotCall({op:'add', tid:String(lt.id), h:addH}); if(_sr && _sr.total!=null) next=Math.round(_sr.total*10000)/10000; }catch(e){}
+    }
     var saved=false;
     if(lt){
       lt[P]=next; lt._localLastEdited=new Date().toISOString(); saved=true;
@@ -27227,13 +27237,84 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function begin(ph,secs){ totalSec=secs; endAt=Date.now()+secs*1000; secondsLeft=secs; phase=ph; saveLive(); }
   // 2026-12-15 区切り（5分だけ・25分など）を過ぎても作業を続けているときは、続けた分も記録する。
   //   区切りの時刻（_otBase）から数え、30秒ごと・止めるとき・次へ進むときに書く。放置で増えすぎないよう最大60分まで。
-  var OT_CAP=4*60*60*1000;   // 2026-12-15 長く作業しても記録できるよう 60分→4時間（放置の入れすぎ防止の上限）
+  var OT_CAP=2*60*60*1000;   // 2026-12-15 続けた分の上限は2時間（サーバーで数える上限と同じ）
+  // ---- 2026-12-15 続けた分はサーバーが数える（アプリを閉じていても1分ごとにタスクの実績へ足す）----
+  //   集中が始まったら「区切りの時刻（endAt）から数えて」とサーバーに頼んでおく（arm）。止めたら stop。
+  //   区切りのあとは15分ごとに「続けて作業中」の通知。タップすると #mzstop でアプリが開き、その時刻で止める。
+  var _srvArm=null; try{ _srvArm=JSON.parse(localStorage.getItem('mzotArm')||'null'); }catch(e){}
+  var _srvBusy=false, _srvFail=null;
+  function srvSave(){ try{ if(_srvArm) localStorage.setItem('mzotArm', JSON.stringify(_srvArm)); else localStorage.removeItem('mzotArm'); }catch(e){} }
+  function srvWant(){
+    if(!task || task.isRep) return null;
+    var lt=mzLocalTask(); if(!lt) return null;
+    if(_otStart) return { tid:String(lt.id), base:_otBase, name:task.name||'' };
+    if(running && phase==='focus' && endAt) return { tid:String(lt.id), base:endAt, name:task.name||'' };
+    return null;
+  }
+  function srvSame(a,b){ return !!(a && b && a.tid===b.tid && Math.abs(a.base-b.base)<5000); }
+  function srvOn(){ return !!(_srvArm && _otStart && task && srvSame(_srvArm, { tid:(mzLocalTask()||{}).id+'', base:_otBase })); }
+  function srvNotif(arm){
+    try{
+      if(typeof _postJobsIfChanged!=='function') return;
+      var jobs=[];
+      if(arm){
+        var url=(typeof _notifUrl==='function')?_notifUrl('#mzstop'):'#mzstop';
+        for(var k=1;k*15*60000<=OT_CAP;k++){
+          var w=arm.base+k*15*60000; if(w<=Date.now()) continue;
+          jobs.push({ id:'mzot'+k, when:w, tag:'mzot'+k, url:url, title:'⏱集中｜【'+(arm.name||'タスク')+'】続けて作業中 +'+(k*15)+'分', body:'やめたらタップ。その時刻で止めて記録します' });
+        }
+      }
+      _postJobsIfChanged('-mzot', jobs);
+    }catch(e){}
+  }
+  function srvSetLocal(tid,total){
+    if(total==null) return;
+    var arr=(typeof tasks!=='undefined'&&Array.isArray(tasks))?tasks:null; if(!arr) return;
+    var lt=null; for(var i=0;i<arr.length;i++){ if(arr[i] && String(arr[i].id)===String(tid)){ lt=arr[i]; break; } }
+    if(!lt) return;
+    var P='(C)手入力実績時間_out', v=Math.round(total*10000)/10000;
+    if(Math.abs((parseFloat(lt[P])||0)-v)<0.00005) return;
+    lt[P]=v; lt._localLastEdited=new Date().toISOString();
+    try{ if(typeof persistTasks==='function') persistTasks(); }catch(e){}
+    try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){}
+    if(task && mzLocalTask()===lt){ taskTotalH=r2(v); try{ updateTotalLabel(); }catch(e){} }
+  }
+  async function srvSync(){
+    if(_srvBusy || typeof window._mzotCall!=='function') return;
+    var want=srvWant();
+    if(srvSame(want,_srvArm) || (!want && !_srvArm)) return;
+    if(want && !_srvArm && srvSame(want,_srvFail)) return;   // このタスクはサーバーに無い等で断られた→端末で記録
+    _srvBusy=true; var err=false;
+    try{
+      if(_srvArm && !want){
+        var at=_srvArm.stopAt || Date.now(); _srvArm.stopAt=at; srvSave();
+        var r=await window._mzotCall({op:'stop', at:at});
+        _srvArm=null; srvSave(); srvNotif(null);
+        if(r && r.tid) srvSetLocal(r.tid, r.total);
+      } else if(want){
+        var r2_=await window._mzotCall({op:'arm', tid:want.tid, base:want.base, cap:OT_CAP});
+        _srvArm={ tid:want.tid, base:want.base, name:want.name }; srvSave(); srvNotif(_srvArm);
+        if(r2_ && r2_.total!=null) srvSetLocal(want.tid, r2_.total);
+      }
+    }catch(e){ err=true; if(want && !_srvArm && /no_task|bad/.test(String(e&&e.message))) _srvFail=want; }   // 届かないときは今まで通り端末で記録
+    _srvBusy=false;
+    var w2=srvWant();
+    if(!srvSame(w2,_srvArm) && (w2||_srvArm) && !(w2 && !_srvArm && srvSame(w2,_srvFail))) setTimeout(srvSync, err?60000:3000);
+  }
+  // 通知のタップ（#mzstop）：その時刻で止める
+  window.mzOtStop=function(){
+    if(!_otStart && !_srvArm) return;   // まだ復元前（起動直後）なら、あとで init が呼ぶ
+    var at=0; try{ at=parseInt(localStorage.getItem('mzotStopReq')||'0',10)||0; localStorage.removeItem('mzotStopReq'); }catch(e){}
+    if(!at) at=Date.now();
+    if(_otStart){ if(_srvArm) _srvArm.stopAt=at; otEnd(); try{ setStatus('ok','続けた分をここで止めて記録しました'); }catch(e){} }
+    else if(_srvArm && !srvWant()){ _srvArm.stopAt=at; srvSave(); srvSync(); }   // 集中の途中（まだ区切り前）なら何もしない
+  };
   function otBegin(baseMs){ _otBase=baseMs||Date.now(); _otStart=_otBase; _otN=0; clearInterval(_otT); _otT=setInterval(otTick,1000); saveLive(); }
   function otResume(){ clearInterval(_otT); _otT=setInterval(otTick,1000); otFlush(); }
   function otFlush(){
     if(!_otStart) return 0;
     var lim=_otBase+OT_CAP, now=Math.min(Date.now(),lim), add=(now-_otStart)/1000, ret=0;
-    if(add>=1){ _otStart=now; ret=add; try{ if(typeof recordFocus==='function') recordFocus(add/60); }catch(e){} if(task) writeFocus(add); saveLive(); }
+    if(add>=1){ _otStart=now; ret=add; try{ if(typeof recordFocus==='function') recordFocus(add/60); }catch(e){} if(task && !srvOn()) writeFocus(add); saveLive(); }
     if(now>=lim){ otEnd(true); }
     return ret;
   }
@@ -27243,7 +27324,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     _otStart=0; clearInterval(_otT); _otT=null;
     var o=$('mzAlertOt'); if(o) o.textContent='';
     if(phase==='done') clearLive(); else saveLive();
-    if(auto){ try{ setStatus('ok','続けた分は4時間まで記録して止めました'); }catch(e){} }
+    if(auto){ try{ setStatus('ok','続けた分は2時間まで記録して止めました'); }catch(e){} }
     paint(); updateRecBtn();
   }
   function otElapsed(){ return _otStart ? Math.floor((Math.min(Date.now(),_otBase+OT_CAP)-_otBase)/1000) : 0; }
@@ -27559,6 +27640,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     [].forEach.call(document.querySelectorAll('.mz-sb'),function(b){ b.onclick=function(){ setField(b.dataset.f, parseInt(b.dataset.d,10)); }; });
     window.addEventListener('pagehide',function(){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } });
     restoreLive();  // 前回のセッションが残っていれば復元（経過ぶんを記録・継続）
+    try{ if(localStorage.getItem('mzotStopReq')) window.mzOtStop(); localStorage.removeItem('mzotStopReq'); }catch(e){}
+    setTimeout(srvSync, 1500);
+    document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') setTimeout(srvSync, 800); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
@@ -30830,6 +30914,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (!r.ok) throw new Error(AUTH_MSG[j.error] || j.error || ('HTTP ' + r.status));
     return j;
   }
+  // ===== 集中タイマーの実績をサーバーで記録（2026-12-15・sync-worker/src/mzot.js） =====
+  window._mzotCall = async function(body){
+    var c = cfg(); if (!c.on) throw new Error('off');
+    var tok = window._gcalAccessForSync ? await window._gcalAccessForSync(false) : null;
+    if (!tok) throw new Error('no_token');
+    var b = { gtoken: tok }; Object.keys(body || {}).forEach(function(k){ b[k] = body[k]; });
+    var r = await fetch(c.url + '/mzot', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(b) });
+    var j = {}; try{ j = await r.json(); }catch(e){}
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  };
   // ===== Notion の代わり（段階③・2026-12-09） =====
   window._nxCall = async function(path, method, body){
     var c = cfg(), tok = window._gcalAccessForSync ? await window._gcalAccessForSync(false) : null;
