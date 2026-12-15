@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1163</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1164</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1163</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1164</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26910,7 +26910,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var _recMsg='';
           if(L.phase==='focus'){ secondsLeft=0; var _before=accounted; flushFocus(); var _m=Math.round((accounted-_before)/60); if(_m>=1) _recMsg='（'+_m+'分 記録しました）'; }
           running=false; phase='done'; secondsLeft=0;
-          // 2026-12-15 区切りのあとも作業を続けていた分（最大60分）も記録して、続けて数える
+          // 2026-12-15 区切りのあとも作業を続けていた分（最大4時間）も記録して、続けて数える
           if(L.phase==='focus'){ otBegin(endAt); var _os=otFlush(); if(_os>=60) _recMsg+='／続けた'+Math.round(_os/60)+'分も記録'; }
           else clearLive();
           paint(); updateRecBtn();
@@ -27227,7 +27227,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function begin(ph,secs){ totalSec=secs; endAt=Date.now()+secs*1000; secondsLeft=secs; phase=ph; saveLive(); }
   // 2026-12-15 区切り（5分だけ・25分など）を過ぎても作業を続けているときは、続けた分も記録する。
   //   区切りの時刻（_otBase）から数え、30秒ごと・止めるとき・次へ進むときに書く。放置で増えすぎないよう最大60分まで。
-  var OT_CAP=60*60*1000;
+  var OT_CAP=4*60*60*1000;   // 2026-12-15 長く作業しても記録できるよう 60分→4時間（放置の入れすぎ防止の上限）
   function otBegin(baseMs){ _otBase=baseMs||Date.now(); _otStart=_otBase; _otN=0; clearInterval(_otT); _otT=setInterval(otTick,1000); saveLive(); }
   function otResume(){ clearInterval(_otT); _otT=setInterval(otTick,1000); otFlush(); }
   function otFlush(){
@@ -27243,7 +27243,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     _otStart=0; clearInterval(_otT); _otT=null;
     var o=$('mzAlertOt'); if(o) o.textContent='';
     if(phase==='done') clearLive(); else saveLive();
-    if(auto){ try{ setStatus('ok','続けた分は60分まで記録して止めました'); }catch(e){} }
+    if(auto){ try{ setStatus('ok','続けた分は4時間まで記録して止めました'); }catch(e){} }
     paint(); updateRecBtn();
   }
   function otElapsed(){ return _otStart ? Math.floor((Math.min(Date.now(),_otBase+OT_CAP)-_otBase)/1000) : 0; }
@@ -27550,7 +27550,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('mzAlertExt').onclick=function(){ extendFocus(5); };
     document.addEventListener('visibilitychange',function(){
       if(document.visibilityState==='hidden'){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } } // 閉じる直前に保存
-      else if(document.visibilityState==='visible' && running){ reqWake(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); }
+      else if(document.visibilityState==='visible'){
+        // 2026-12-15 アプリに戻ったら、見ていなかった間の作業ぶんをすぐ記録（30秒ごとの更新を待たない）
+        if(_otStart){ try{ otFlush(); }catch(e){} }
+        if(running){ reqWake(); cancelAnimationFrame(raf); raf=requestAnimationFrame(tick); }
+      }
     });
     [].forEach.call(document.querySelectorAll('.mz-sb'),function(b){ b.onclick=function(){ setField(b.dataset.f, parseInt(b.dataset.d,10)); }; });
     window.addEventListener('pagehide',function(){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } });
