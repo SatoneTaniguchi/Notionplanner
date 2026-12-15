@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1154</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1155</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1154</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1155</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -26764,8 +26764,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div id="mzFillMode" style="display:flex;gap:6px;justify-content:center;margin-top:8px;">
         <button type="button" class="mz-fill on" data-fill="whole" onclick="window.__mzFill&&window.__mzFill('whole')">通し</button>
         <button type="button" class="mz-fill" data-fill="pomo" onclick="window.__mzFill&&window.__mzFill('pomo')">25分×N</button>
+        <button type="button" class="mz-fill" id="mz5btn" onclick="window.__mz5&&window.__mz5()">▶ 5分だけ</button>
       </div>
-      <button type="button" id="mz5btn" onclick="window.__mz5&&window.__mz5()" style="display:block;width:100%;margin-top:10px;padding:12px;border:none;border-radius:14px;background:#8b7cf6;color:#fff;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(91,91,214,.3);">▶ とりあえず5分だけ</button>
     </div>
 
     <div class="mz-phase" id="mzPhase">·</div>
@@ -27060,7 +27060,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     $('mzRecNow').style.display=hasSession?'inline-block':'none';
     $('mzDone').style.display=task?'inline-block':'none';
     var mb=$('mzManual'); if(mb) mb.style.display=(task||hasSession)?'inline-block':'none';
-    var b5=$('mz5btn'); if(b5) b5.style.display=(!running && (phase==='idle'||phase==='done'))?'block':'none';
+    var b5=$('mz5btn'); if(b5) b5.style.display=(!running && (phase==='idle'||phase==='done'))?'':'none';
   }
 
   // ---- 音（共有AudioContextでiOSでも鳴りやすく） ----
