@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1161</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1162</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1161</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1162</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -15366,6 +15366,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       h += row('⚔️', '絶対やるの残り・最終警告', '残っている日だけ。夕方に「あと◯個」、寝る前に「このままだと −◯円・連続記録が途切れる・継続もまだ」と強調して。全部終えれば出ません',
         sw(qn.on, 'questNotifToggle()'),
         qn.on ? '夕方 ' + tm(qn.ct, "questNotifSet('ct',this.value);renderNotifSettings()") + ' 寝る前 ' + tm(qn.dt, "questNotifSet('dt',this.value);renderNotifSettings()") : '', qn.on ? nextOf('-qd') : '');
+    }
+    {
+      const lo = window.attLeaveNotifOn ? window.attLeaveNotifOn() : true;
+      h += row('💼', '退勤できる時間', '勤怠で出勤時刻が入っていて、20日締めの今日の目安に届く退勤時刻（休憩込み）が決まっているとき、その時刻に1通。退勤したら出ません',
+        sw(lo, 'attLeaveNotifToggle();setTimeout(renderNotifSettings,400)'), '', lo ? nextOf('-leave') : '');
     }
     h += '<div class="ns-sec">予定</div>';
     h += row('🧡', '明日の天気と予定まとめ', '翌日の天気・洗濯、予定・タスクを1通にまとめて（定期などの繰り返しは除く）',
@@ -29041,6 +29046,24 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     dirShow();
   }
 
+  // ---- 退勤の通知（2026-12-15）：出勤中（開始時刻あり・退勤なし）で目安の退勤時刻が決まっているとき、その時刻に1通。条件が外れたら予約を消す
+  function leaveNotifOn(){ try{ return localStorage.getItem('attLeaveNotif')!=='0'; }catch(e){ return true; } }
+  window.attLeaveNotifOn=leaveNotifOn;
+  window.attLeaveNotifToggle=function(){ try{ localStorage.setItem('attLeaveNotif', leaveNotifOn()?'0':'1'); }catch(e){} try{ renderStatus(); }catch(e){} };
+  function leaveNotifSync(today, tRec, active, todayRemain, nowMM){
+    if(typeof _postJobsIfChanged!=='function') return;
+    var jobs=[];
+    if(leaveNotifOn() && active && todayRemain>0 && openSession(tRec)){
+      var f=projectFinish(nowMM, todayRemain);
+      if(f>nowMM && f<1440 && f<parseHM(S.nS)){
+        var when=today.getTime()+f*60000;
+        jobs.push({ id:'leave', when:when, tag:'leave_'+ymd(today)+'_'+f,
+          url:(typeof _notifUrl==='function')?_notifUrl(''):'',
+          title:'💼勤怠｜退勤できます（'+fmtClock(f)+'）', body:'20日締めの今日の目安に届きました（休憩込み）' });
+      }
+    }
+    _postJobsIfChanged('-leave', jobs);
+  }
   function fillStatus(seg, today, ids, primary){
     var st=segStats(seg, today);
     var required=st.reqTotal, done=st.worked;
@@ -29093,6 +29116,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var todayActual = actualWork(tRec, nowMM);
     var todayRemain = Math.max(0, perDay - todayActual);
     var restDays = rdOpen - (todayIsWork ? 1 : 0);
+    // 2026-12-15 出勤時刻が入っていて、20日締め（会社）の今日の目安を達成する退勤時刻が決まっているときは、その時刻に通知する
+    if(seg.kind==='over'){ try{ leaveNotifSync(today, tRec, todayIsWork && remain>0, todayRemain, nowMM); }catch(e){} }
 
     function paceBreak(label, total){
       var s = label+' <b>'+fmtDurJ(total)+'</b>。';
@@ -29783,6 +29808,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function toast(msg){ var t=$('attToast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('show'); },1600); }
 
   var liveTimer=null;
+  // 勤怠画面を閉じている間も、退勤の通知の予約を最新に保つ（出勤の打刻・退勤・記録の修正のあと1分以内。内容が同じなら送らない）
+  function leaveNotifTick(){ try{ if(!$('attOverlay').classList.contains('open')) renderStatus(); }catch(e){} }
+  setTimeout(leaveNotifTick, 5000);
+  setInterval(leaveNotifTick, 60000);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') leaveNotifTick(); });
   // 「この1ヶ月、あと何時間？」から下の、見出し(h3)のあるカードを畳めるようにする（2026-12-03）
   //   見出しをタップで開閉。見出しの横のチップ（残り日数など）は畳んでも見える。開閉は端末に覚えておく（attFolded）
   function setupCardFolds(){
