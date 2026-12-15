@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1165</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1166</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1165</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1166</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -27479,7 +27479,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       task=null; sessionLoggedSec=0; taskTotalH=null;
       $('mzSelect').value='';
       $('mzTaskSub').textContent='「'+nm+'」を完了にしました';
-      rebuildSelect(); updateRecBtn(); updateTotalLabel(); paint(); mzPushCancelAll();
+      rebuildSelect(); updateRecBtn(); updateTotalLabel(); paint(); mzPushCancelAll(); clearLive();
     } else {
       setStatus('error','完了に失敗');
     }
@@ -27640,6 +27640,22 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     [].forEach.call(document.querySelectorAll('.mz-sb'),function(b){ b.onclick=function(){ setField(b.dataset.f, parseInt(b.dataset.d,10)); }; });
     window.addEventListener('pagehide',function(){ if(running||phase==='ready'||_otStart){ otFlush(); saveLive(); } });
     restoreLive();  // 前回のセッションが残っていれば復元（経過ぶんを記録・継続）
+    // 2026-12-15 タイマーのタスクをほかの所（スケジュールの〇・今これの✓など）で完了にしたら、タイマーも止めて通知を消す
+    var _extDoneChk=function(){
+      try{
+        if(!task || task.isRep) return;
+        var lt=mzLocalTask(); if(!lt || !lt['(A)done']) return;
+        if(phase==='idle' && !running && !_otStart) return;
+        var nm=task.name; otEnd(); flushFocus();
+        running=false; cancelAnimationFrame(raf); relWake(); hideAlert(); _pendingNext=null;
+        phase='idle'; accounted=0; secondsLeft=st.focus*60; totalSec=st.focus*60;
+        task=null; sessionLoggedSec=0; taskTotalH=null;
+        try{ $('mzSelect').value=''; $('mzTaskSub').textContent='「'+nm+'」は完了したのでタイマーを止めました'; }catch(e){}
+        rebuildSelect(); updateRecBtn(); updateTotalLabel(); paint(); mzPushCancelAll(); clearLive();
+      }catch(e){}
+    };
+    window.addEventListener('tasks:changed', function(){ setTimeout(_extDoneChk, 300); });
+    setTimeout(_extDoneChk, 2000);
     try{ if(localStorage.getItem('mzotStopReq')) window.mzOtStop(); localStorage.removeItem('mzotStopReq'); }catch(e){}
     setTimeout(srvSync, 1500);
     document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') setTimeout(srvSync, 800); });
@@ -32456,7 +32472,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 /* 2026-12-12 今やる（小）＋絶対やる（あと◯個・連続記録）を1行に */
 .fq-row{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:6px 16px 0}
 .fq-row .focus-bar{margin:0;flex:0 0 auto}
-.fq-row .focus-bar.has{flex:1 1 100%}
+.fq-row .focus-bar.has{flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box}
+.fq-row .focus-bar.has .fb-lbl{display:none !important}.fq-row .focus-bar.has .fb-name{flex:1 1 auto;min-width:3em}.fq-row .focus-bar.has .fb-tm{flex:0 0 auto;white-space:nowrap;font-size:11px}.fq-row .focus-bar.has .fb-main{padding:10px 10px;gap:5px}
 .fq-row .focus-bar .fb-empty{flex:none;width:auto;white-space:nowrap;padding:7px 10px;font-size:12.5px}
 .fq-row .focus-bar:not(.has) .fb-sw{width:30px;height:18px}.fq-row .focus-bar:not(.has) .fb-sw i{width:14px;height:14px}.fq-row .focus-bar:not(.has) .fb-sw.on i{transform:translateX(12px)}
 .fq-row .focus-bar:not(.has){gap:4px;flex-direction:column;align-items:center;justify-content:center}.fq-row .focus-bar .fb-empty{padding:6px 8px}
@@ -32797,7 +32814,14 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function init(){ wrap('renderTimeline'); wrap('renderLater'); wrap('editTask'); refresh(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(init, 0); }); else setTimeout(init, 0);
   window.addEventListener('storage', function(e){ if(e.key===KEY) refresh(); });
-  try{ window.addEventListener('tasksChanged', refresh); }catch(e){}
+  try{ window.addEventListener('tasksChanged', refresh); window.addEventListener('tasks:changed', function(){ setTimeout(refresh, 0); }); }catch(e){}   // 2026-12-15 本当の名前は tasks:changed（完了しても今これの通知が残っていた）
+  // 2026-12-15 同じタスクの完了ボタンを続けて2回押すと「完了→未完了」になり、もらったコインが取り消されていた → 1.2秒以内の2回目は無視
+  setTimeout(function(){
+    var f=window.toggleTaskDone; if(typeof f!=='function' || f._dblGuard) return;
+    var last={};
+    var w=function(id){ var k=String(id), now=Date.now(); if(last[k] && now-last[k]<1200) return; last[k]=now; return f.apply(this, arguments); };
+    w._dblGuard=true; Object.keys(f).forEach(function(k){ try{ w[k]=f[k]; }catch(e){} }); window.toggleTaskDone=w;
+  }, 2500);
   // CSS
   var css=''
   +'.focus-bar{margin:6px 16px 0;}'
