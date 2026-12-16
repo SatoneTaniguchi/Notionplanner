@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1170</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1171</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1170</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1171</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3567,6 +3567,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   </div>
   <div style="background:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 2px 10px rgba(80,70,140,0.05);">
     <div id="graphStreak"></div>
+  </div>
+
+  <!-- ④ 続けやすさの分析（2026-12-16）：曜日×時間帯・つまずき・戻れた率・最長記録・週ごとの回数を1枚に -->
+  <div style="display:flex;align-items:baseline;justify-content:space-between;margin:18px 2px 8px;">
+    <div style="font-size:15px;font-weight:700;color:#2a2730;">📈 続けやすさの分析</div>
+    <div id="graphKeepSum" style="font-size:12px;color:#9a94a0;"></div>
+  </div>
+  <div style="background:#fff;border-radius:18px;padding:14px 14px 12px;box-shadow:0 2px 10px rgba(80,70,140,0.05);">
+    <div id="graphKeep"></div>
   </div>
   <div style="font-size:11px;color:#bdb7c0;margin-top:10px;line-height:1.5;">集中時間は、タスクの「(C)手入力実績時間_out」を実行日ごとに合計しています。タイマーの計測分も手入力分も、このプロパティに記録されます。</div>
 </div>
@@ -10434,6 +10443,123 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (sum) sum.textContent = top.cur ? `最長継続中 ${top.cur}日` : `記録 ${list.length}件`;
   }
 
+  // ④ 続けやすさの分析（2026-12-16）。habitHistory（習慣・定期の達成）と完了ログ（時刻つき）から、直近12週を1枚にまとめる
+  function renderKeepAnalysis() {
+    const el = document.getElementById('graphKeep'), sum = document.getElementById('graphKeepSum');
+    if (!el) return;
+    const WD = ['月','火','水','木','金','土','日'];
+    const wdi = d => (d.getDay() + 6) % 7;
+    const hist = (typeof getHabitHistory === 'function') ? getHabitHistory() : {};
+    const today = new Date(); today.setHours(0,0,0,0);
+    const start = new Date(today); start.setDate(start.getDate() - 83);
+    const wk0 = new Date(start); wk0.setDate(wk0.getDate() - wdi(wk0));          // 12週の先頭（月曜）
+    const exp = [0,0,0,0,0,0,0], dn = [0,0,0,0,0,0,0];
+    const wkExp = new Array(13).fill(0), wkDn = new Array(13).fill(0);
+    let miss = 0, back = 0, anyData = false;
+    Object.keys(hist).forEach(id => {
+      const days = Object.keys(hist[id] || {}).filter(d => hist[id][d]).sort();
+      if (!days.length) return;
+      const tpl = tasks.find(t => t && t.id === id);
+      if (!tpl || tpl._type === 'repeat_ended') return;
+      anyData = true;
+      const first = new Date(days[0] + 'T00:00:00');
+      const from = first > start ? first : start;
+      const seq = [];                                                          // 対象日（やる日）を順に
+      for (let d = new Date(from); d <= today; d.setDate(d.getDate() + 1)) {
+        let on = true; try { on = !!habitOccursOn(tpl, new Date(d)); } catch (e) {}
+        if (!on) continue;
+        const ds = ymd(d), done = !!hist[id][ds];
+        seq.push(done);
+        if (ds === ymd(today) && !done) continue;                              // 今日まだは数えない
+        const w = wdi(d), wi = Math.floor((d - wk0) / 604800000);
+        exp[w]++; if (done) dn[w]++;
+        if (wi >= 0 && wi < 13) { wkExp[wi]++; if (done) wkDn[wi]++; }
+      }
+      for (let i = 1; i < seq.length - 1; i++) {                               // つまずき→2回以内に戻れたか
+        if (seq[i - 1] && !seq[i]) { miss++; if (seq[i + 1] || seq[i + 2]) back++; }
+      }
+    });
+    if (!anyData) { el.innerHTML = '<div style="font-size:12px;color:#bdb7c0;text-align:center;padding:16px 0;">日課・定期を達成すると、続けやすさの分析が出ます</div>'; if (sum) sum.textContent = ''; return; }
+
+    // ── 週ごとの達成率（12週の棒） ──
+    const rates = [];
+    for (let i = 0; i < 12; i++) rates.push(wkExp[i] ? wkDn[i] / wkExp[i] : null);
+    let bars = '';
+    rates.forEach((r, i) => {
+      const x = i * 28 + 2, h = r == null ? 0 : Math.max(3, r * 56), B = 68;
+      const col = r == null ? '#f4f1f1' : (r >= 0.8 ? '#5fb39a' : (r >= 0.5 ? '#f29a5b' : '#f0647a'));
+      const wd = new Date(wk0); wd.setDate(wd.getDate() + i * 7);
+      bars += `<rect x="${x}" y="${(B - h).toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="4" fill="${col}"><title>${wd.getMonth()+1}/${wd.getDate()}の週 ${wkDn[i]}/${wkExp[i]}</title></rect>`;
+      if (r != null) bars += `<text x="${x + 11}" y="${(B - 4 - h).toFixed(1)}" font-size="9" fill="#9a94a0" text-anchor="middle">${Math.round(r * 100)}</text>`;
+      if (i % 3 === 0) bars += `<text x="${x + 11}" y="82" font-size="9" fill="#c7c4d4" text-anchor="middle">${wd.getMonth()+1}/${wd.getDate()}</text>`;
+    });
+    bars += '<line x1="0" x2="336" y1="' + (68 - 0.8 * 56).toFixed(1) + '" y2="' + (68 - 0.8 * 56).toFixed(1) + '" stroke="#5fb39a" stroke-width="0.8" stroke-dasharray="3 3" opacity=".6"/>';
+    const weekSvg = `<svg viewBox="0 0 336 86" style="width:100%;height:auto;display:block;">${bars}</svg>`;
+
+    // ── 曜日 × 時間帯（完了ログ）＋ 曜日ごとの達成率 ──
+    const store = getRewardStore();
+    const BK = [['朝', 5, 11], ['昼', 11, 15], ['夕', 15, 19], ['夜', 19, 29]];
+    const hm = BK.map(() => new Array(7).fill(0));
+    store.completions.forEach(c => {
+      const d = c.ts ? new Date(c.ts) : null; if (!d || isNaN(d) || d < start) return;
+      let h = d.getHours(); if (h < 5) h += 24;
+      const b = BK.findIndex(k => h >= k[1] && h < k[2]); if (b < 0) return;
+      const dd = new Date(d); if (d.getHours() < 5) dd.setDate(dd.getDate() - 1);
+      hm[b][wdi(dd)]++;
+    });
+    const hmax = Math.max(1, ...hm.map(r => Math.max(...r)));
+    let g = '';
+    WD.forEach((w, c) => { g += `<text x="${44 + c * 40 + 18}" y="10" font-size="10" fill="${c === 6 ? '#f0647a' : c === 5 ? '#2f84b8' : '#9a94a0'}" text-anchor="middle">${w}</text>`; });
+    BK.forEach((k, r) => {
+      g += `<text x="0" y="${28 + r * 24}" font-size="10" fill="#9a94a0">${k[0]}</text>`;
+      hm[r].forEach((v, c) => {
+        const a = v ? (0.16 + 0.84 * v / hmax) : 0;
+        g += `<rect x="${44 + c * 40}" y="${16 + r * 24}" width="36" height="20" rx="5" fill="${v ? 'rgba(139,124,246,' + a.toFixed(2) + ')' : '#f4f1f1'}"><title>${WD[c]}${k[0]} ${v}件</title></rect>`;
+        if (v) g += `<text x="${44 + c * 40 + 18}" y="${30 + r * 24}" font-size="9" fill="${a > 0.55 ? '#fff' : '#6a5ae0'}" text-anchor="middle">${v}</text>`;
+      });
+    });
+    const wr = exp.map((e, i) => e >= 3 ? dn[i] / e : null);
+    g += `<text x="0" y="${28 + 4 * 24 + 4}" font-size="10" fill="#9a94a0">達成</text>`;
+    wr.forEach((r, c) => {
+      const col = r == null ? '#cdc7cf' : (r >= 0.8 ? '#3e8c76' : (r >= 0.5 ? '#c46a2e' : '#d2445c'));
+      g += `<text x="${44 + c * 40 + 18}" y="${28 + 4 * 24 + 4}" font-size="11" font-weight="700" fill="${col}" text-anchor="middle">${r == null ? '—' : Math.round(r * 100)}</text>`;
+    });
+    const heatSvg = `<svg viewBox="0 0 330 ${28 + 4 * 24 + 10}" style="width:100%;height:auto;display:block;">${g}</svg>`;
+
+    // ── 最長記録と今の位置（連続の長い順に上位3つ） ──
+    const sl = habitStreaks().filter(x => x.name !== '(名称不明)').slice(0, 3);
+    const best = sl.map(x => {
+      const ratio = x.best ? Math.min(1, x.cur / x.best) : 0;
+      const left = x.best - x.cur;
+      const note = x.cur && left <= 0 ? 'ベスト更新中' : (x.cur ? `ベストまで${left}日` : `ベスト${x.best}日`);
+      return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;">'
+        + `<span style="width:64px;flex:none;font-size:12px;color:#2a2730;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escapeHtml(x.name)}</span>`
+        + `<span style="flex:1;min-width:0;height:9px;background:#f4f1f1;border-radius:5px;overflow:hidden;"><span style="display:block;height:100%;width:${Math.max(x.cur ? 4 : 0, ratio * 100).toFixed(1)}%;background:${left <= 0 && x.cur ? '#5fb39a' : '#8b7cf6'};border-radius:5px;"></span></span>`
+        + `<span style="flex:none;font-size:11px;color:#716b78;width:118px;text-align:right;white-space:nowrap;">${x.cur}日・${note}</span></div>`;
+    }).join('');
+
+    // ── 一言まとめ ──
+    const sumRate = (a, b) => { let e = 0, d = 0; for (let i = a; i < b; i++) { e += wkExp[i]; d += wkDn[i]; } return e ? d / e : null; };
+    const r4 = sumRate(8, 12), p4 = sumRate(4, 8);
+    const tot = exp.reduce((x, y) => x + y, 0), dtot = dn.reduce((x, y) => x + y, 0);
+    const okW = wr.map((r, i) => ({ r, i })).filter(o => o.r != null);
+    const strong = okW.slice().sort((a, b) => b.r - a.r)[0], weak = okW.slice().sort((a, b) => a.r - b.r)[0];
+    const lines = [];
+    if (r4 != null) lines.push(`直近4週の達成率は${Math.round(r4 * 100)}%` + (p4 != null ? `（その前の4週より${r4 - p4 >= 0 ? '+' : ''}${Math.round((r4 - p4) * 100)}pt）` : '') + '。');
+    if (strong && weak && strong.i !== weak.i) lines.push(`強いのは${WD[strong.i]}曜（${Math.round(strong.r * 100)}%）、切れやすいのは${WD[weak.i]}曜（${Math.round(weak.r * 100)}%）。${WD[weak.i]}曜だけ最小の目標にしておくと崩れにくいかも。`);
+    if (miss >= 2) lines.push(`つまずいても${Math.round(back / miss * 100)}%は2回以内に戻れています（${back}/${miss}回）。`);
+    if (sum) sum.textContent = tot ? `12週で ${dtot}/${tot}回（${Math.round(dtot / tot * 100)}%）` : '';
+
+    const H = t => `<div style="font-size:11.5px;font-weight:700;color:#9a94a0;margin:0 0 6px;">${t}</div>`;
+    el.innerHTML =
+      (lines.length ? `<div style="font-size:12.5px;color:#2a2730;line-height:1.7;background:#f4f1ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;">${_escapeHtml(lines.join(' '))}</div>` : '')
+      + H('週ごとの達成率（%・点線は80%）') + weekSvg
+      + '<div style="border-top:1px solid #f4f3f9;margin:12px 0 10px;"></div>'
+      + H('曜日 × 時間帯の完了数と、曜日ごとの達成率（%）') + heatSvg
+      + (best ? '<div style="border-top:1px solid #f4f3f9;margin:12px 0 8px;"></div>' + H('今の連続 と 自己ベスト') + best : '')
+      + `<div class="g-note">${miss >= 2 ? `「戻れた」は、1日抜けたあと2回以内にまた達成できたこと。` : ''}達成率は「やる日」だけで数えています（直近12週・日課と定期）。</div>`;
+  }
+
   function renderGraphScreen() {
     const store = getRewardStore();
     document.querySelectorAll('[data-coin-count]').forEach(el => { el.textContent = getCoinBalance(); });
@@ -10545,6 +10671,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     // ③ 日課の継続（ストリーク）
     renderStreakSection();
+    try{ renderKeepAnalysis(); }catch(e){ console.error('続けやすさの分析エラー',e); }
 
     // ③ 見込み vs 実績（Notionから集計）
     try{ renderEstActGraph(); }catch(e){}   // 見出しに「実績は見込みの平均◯倍」を出す
