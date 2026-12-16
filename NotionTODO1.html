@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1171</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1172</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1171</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1172</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -8386,7 +8386,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // 「(B)種類」でのフォールバック
   const TASK_ICON_BY_KIND = {
     '仕事': 'briefcase', '勉強': 'book', '雑務': 'clipboard', '課題': 'grad',
-    '習慣': 'repeat', '掃除': 'brush', '美容': 'sparkle', 'Wish_list': 'star',
+    '習慣': 'repeat', '掃除': 'brush', '美容': 'sparkle', 'お金': 'money', 'Wish_list': 'star',
   };
 
   // fallback: キーワードにも種類にも当たらなかったときの絵柄（GCal予定は 'calendar'）
@@ -16570,7 +16570,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     let left = 0, leftN = 0;
     act.forEach(s => { const d = subNextDate(s); if (d && d <= monthEnd) { left += (+s.amount || 0); leftN++; } });
     const seg = [['date', '日付順'], ['pay', '支払い方法'], ['cat', 'カテゴリ'], ['paused', '停止中' + (paused.length ? ' ' + paused.length : '')]];
-    let h = `<div class="sb-sum"><div class="sb-sum-l">月額の合計（${act.length}件）</div><div class="sb-sum-big">${subYen(monthly)}</div>
+    let h = `<button class="sb-btn sub" style="width:auto;padding:8px 14px;font-size:13px;margin:0 0 10px" onclick="routineBackToList()">‹ 一覧にもどる</button><div class="sb-sum"><div class="sb-sum-l">月額の合計（${act.length}件）</div><div class="sb-sum-big">${subYen(monthly)}</div>
       <div class="sb-sum-row"><div class="sb-sum-box"><span>年額の目安</span><b>${subYen(monthly * 12)}</b></div>
       <div class="sb-sum-box"><span>今月の残り（${leftN}件）</span><b>${subYen(left)}</b></div></div></div>
       <div class="sb-seg">${seg.map(x => `<button class="${subViewMode === x[0] ? 'on' : ''}" onclick="subSetView('${x[0]}')">${x[1]}</button>`).join('')}</div>
@@ -16603,6 +16603,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     host.innerHTML = h;
   }
   function subSetView(m) { subViewMode = m; renderSubs(); }
+  // 一覧の「お金」の枠からサブスクの詳細へ（2026-12-16）／詳細から一覧へ戻る
+  function routineOpenSubs() { setRoutineView('subs', null); }
+  function routineBackToList() { setRoutineView('list', document.querySelector('#routineViewToggle [data-view="list"]')); }
 
   function subOpenEdit(id) {
     subStyle(); subEditId = id;
@@ -16712,7 +16715,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       try { window.attQuickClockIn({ officeOnly: true, title: '出社の打刻' }); } catch (e) {}
     }
   }
-  const _RT_KC = { '美容':'#cc4d8a', '掃除':'#a77b00', '習慣':'#4c9a50', '仕事':'#d2445c', '雑務':'#c46a2e', '家庭':'#3e8c76', 'プライベート':'#8a6a4f' };   // くすみパステルの表から（2026-12-10）
+  const _RT_KC = { '美容':'#cc4d8a', '掃除':'#a77b00', '習慣':'#4c9a50', '仕事':'#d2445c', '雑務':'#c46a2e', '家庭':'#3e8c76', 'プライベート':'#8a6a4f', 'お金':'#3e8c76' };   // くすみパステルの表から（2026-12-10）
   function _rtTag(t){
     const k = t['(B)種類'] || '未設定';
     // 種類の色はアプリ全体でそろえる（SHURUI_OPTIONS と同じ。無い種類だけ従来の色）
@@ -16816,14 +16819,29 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         + '<span class="rt-r">' + esc(freq(h)) + (st > 1 ? '<br>🔥' + st + '日' : '') + '</span><span class="rt-chev">›</span></div>';
     };
     let html = '<div class="rt-sec" style="padding-top:4px">🎠 定期（' + _allRep.length + '）<span class="rt-secsub">くり返しやること</span></div>';
-    html += _allRep.length ? grouped(_allRep, ['仕事','雑務','勉強','習慣','掃除','美容'], t => {
+    // 2026-12-16 「お金」の種類は一番下の専用の枠に（中にサブスクも置く）。ほかの種類は今まで通り種類ごとの枠
+    const _moneyRep = _allRep.filter(t => t['(B)種類'] === 'お金'), _otherRep = _allRep.filter(t => t['(B)種類'] !== 'お金');
+    const _repRow = t => {
       if (isRoutineKind(t)) return _habRow(t);
       const tm = (t._repeatConfig||{}).time || '';
       const _ts = _stats(t);
       return '<div class="rt-row" onclick="openTaskFromRepeatView(\'' + esc(t.id) + '\')"><div style="flex:1;min-width:0"><div class="rt-name">' + esc(t.name || '(無題)') + '</div><div class="rt-meta">' + (_ts.dots ? '<span class="hd7s" aria-label="直近7回">' + _ts.dots + '</span>' : '') + _rateTag(_ts) + '</div></div>'
         + '<span class="rt-r">' + esc(freq(t)) + (tm && tm !== '00:00' ? '<br>' + esc(tm) : '') + '</span><span class="rt-chev">›</span></div>';
-    }) : '<div class="rep-empty">まだありません</div>';
-    html += '<div class="rt-links"><button onclick="setRoutineView(\'subs\')">💳 サブスク</button></div>';
+    };
+    html += _otherRep.length ? grouped(_otherRep, ['仕事','雑務','勉強','習慣','掃除','美容'], _repRow) : (_moneyRep.length ? '' : '<div class="rep-empty">まだありません</div>');
+    // お金の枠（一番下）：お金の定期 ＋ サブスク（押すとサブスクの詳細へ）
+    let _subRow = '';
+    try {
+      const _sl = subLoad().filter(x => x.status !== 'paused');
+      const _mon = _sl.reduce((t, x) => t + subMonthly(x), 0);
+      const _nx = _sl.map(x => ({ x: x, d: subNextDate(x) })).filter(o => o.d).sort((a, b) => a.d - b.d)[0];
+      const _nxt = _nx ? '次：' + esc(_nx.x.name) + ' ' + (subDaysUntil(_nx.d) === 0 ? '今日' : 'あと' + subDaysUntil(_nx.d) + '日') : '登録すると更新日を通知';
+      _subRow = '<div class="rt-row" onclick="routineOpenSubs()"><div style="flex:1;min-width:0"><div class="rt-name">💳 サブスク</div><div class="rt-meta" style="font-size:11px;color:#716b78">' + _nxt + '</div></div>'
+        + '<span class="rt-r">' + (_sl.length ? '月 ' + subYen(_mon) + '<br>' + _sl.length + '件' : 'まだなし') + '</span><span class="rt-chev">›</span></div>';
+    } catch(e) {}
+    const _soM = SHURUI_OPTIONS.find(o => o.value === 'お金');
+    html += '<div class="rt-grp" style="--gc:' + (_soM ? _soM.color : '#3e8c76') + ';--gbg:' + (_soM ? _soM.bg : '#e7f5ef') + '"><div class="rt-grph"><i></i>お金<span>' + (_moneyRep.length + (_subRow ? 1 : 0)) + '</span></div>'
+      + _moneyRep.map(_repRow).join('') + _subRow + '</div>';
     return html;
   }
   function renderRoutineScreen() {
@@ -17726,7 +17744,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const STR = { type: 'STRING' };
     const NUM = { type: 'NUMBER' };
     const BOOL = { type: 'BOOLEAN' };
-    const shuruiEnum = ['雑務','勉強','仕事','課題','Wish_list','習慣','掃除','美容'];
+    const shuruiEnum = ['雑務','勉強','仕事','課題','Wish_list','習慣','掃除','美容','お金'];
     const statusEnum = (notionProjectStatusOptions||[]).map(o=>o.name).filter(Boolean);
     const taskItem = { type:'OBJECT', properties: {
       name: STR, estimateHours: NUM, date: STR, time: STR,
@@ -20878,6 +20896,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     { value: '習慣',     label: '習慣',     bg: '#eaf6ea', color: '#4c9a50' },
     { value: '掃除',     label: '掃除',     bg: '#fff3cf', color: '#a77b00' },
     { value: '美容',     label: '美容',     bg: '#fdebf4', color: '#cc4d8a' },
+    { value: 'お金',     label: 'お金',     bg: '#e7f5ef', color: '#3e8c76' },   // 2026-12-16 サブスクなどお金まわりの定期
   ];
 
   const KIKAN_OPTIONS = [
