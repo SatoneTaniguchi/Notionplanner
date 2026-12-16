@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1174</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1175</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1174</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1175</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -25662,7 +25662,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       });
       return x;
     }
-    function wxOutfitBlock(homeDays){
+    function wxOutfitBlock(homeDays, who){
       try {
         var lbls = ['今日', '明日'], cards = '';
         for (var i = 0; i < 2 && i < homeDays.length; i++){
@@ -25691,7 +25691,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             + '</div>';
         }
         if (!cards) return '';
-        return '<div style="margin:8px 12px 4px;padding:8px 10px 10px;border-radius:14px;background:#f8f6f5;"><div style="font-size:12px;font-weight:800;color:#9a94a0;padding:2px 2px 0;">👕 おすすめの服装（家の天気）</div>' + cards + '</div>';
+        return '<div style="margin:8px 12px 4px;padding:8px 10px 10px;border-radius:14px;background:#f8f6f5;"><div style="font-size:12px;font-weight:800;color:#9a94a0;padding:2px 2px 0;">👕 おすすめの服装（' + (who || '家の天気') + '）</div>' + cards + '</div>';
       } catch(e){ return ''; }
     }
 
@@ -25750,7 +25750,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           ? ('🧺 家の今週のおすすめ洗濯日：<b>' + bestLabel + '</b>')
           : ('🧺 家は今週 外干しに向く日が少なめ…（best: ' + bestLabel + '）部屋干し／乾燥機がおすすめ'))
       + '</div>'
-      + wxOutfitBlock(homeDays)
+      // 2026-12-16 服装は2枚目（行き先・現在地）の天気で出す。無いときだけ家の天気
+      + ((dest && dest.days && dest.days.length) ? wxOutfitBlock(dest.days, (dest.why === '現在地' ? '現在地' : '行き先') + '：' + (dest.place || '') + 'の天気') : wxOutfitBlock(homeDays))
       + '<div class="wx-strip">' + strip + '</div>';
     }
 
