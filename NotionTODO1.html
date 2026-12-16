@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1169</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1170</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1169</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1170</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -27344,6 +27344,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         _quick=false; phase='done'; running=false; relWake(); mzPushCancelAll(); otBegin();
         notify('🎉 '+(window.__randomPraise?window.__randomPraise():'5分できた！'),'5分やれた自分、えらい');
         updateRecBtn(); paint(); return;
+      }
+      // 2026-12-16 通しの最後の集中が終わったら、休憩に行かず「続けた分」を自動で実績に足していく（5分だけと同じ）
+      if(mzFillMode==='whole' && currentRep>=st.reps){
+        phase='done'; running=false; relWake(); mzPushCancelAll(); otBegin();
+        notify('🎉 '+(window.__randomPraise?window.__randomPraise():'できた！'),'見込み時間ぶん完了。続けた分は自動で記録します');
+        updateRecBtn(); paint(); mzPushSync(); return;
       }
       if(alertPause){ otBegin(); enterReady('break'); return; }
       begin('break',st.brk*60);
