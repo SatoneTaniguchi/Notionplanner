@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1175</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1176</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1175</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1176</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -15498,7 +15498,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }
     {
       const lo = window.attLeaveNotifOn ? window.attLeaveNotifOn() : true;
-      h += row('💼', '退勤できる時間', '勤怠で出勤時刻が入っていて、20日締めの今日の目安に届く退勤時刻（休憩込み）が決まっているとき、その時刻に1通。退勤したら出ません',
+      h += row('💼', '退勤できる時間', '勤怠で出勤時刻が入っていて、20日締めの今日の目安に届く退勤時刻（休憩込み）が決まっているとき、その時刻に1通。退勤したら出ません。中断したままのときは、夜の休憩（21:45）に「22:00までに退勤の打刻を」の1通も',
         sw(lo, 'attLeaveNotifToggle();setTimeout(renderNotifSettings,400)'), '', lo ? nextOf('-leave') : '');
     }
     h += '<div class="ns-sec">予定</div>';
@@ -29080,6 +29080,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   function renderStatus(){
     var today=new Date(); today.setHours(0,0,0,0);
+    try{ pauseNotifSync(); }catch(e){}
     // カード1：暦月（8/1〜8/31）
     fillStatus(monthSeg(today), today, { tag:'attTgtTag', period:'attPeriod', pace:'attPace', bar:'attBar', need:'attNeed', done:'attDone', diff:'attDiff', call:'attCallout', finish:'attFinish' }, true);
     // カード2：20日締め（会社）
@@ -29323,6 +29324,25 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }
     _postJobsIfChanged('-leave', jobs);
   }
+  // ---- 中断のままの通知（2026-12-17）：中断を押したまま夜の休憩（21:45）になったら「22:00までに退勤の打刻を」と1通。再開・退勤・22:00すぎで予約を消す
+  function pauseNotifSync(){
+    if(typeof _postJobsIfChanged!=='function') return;
+    var jobs=[];
+    try{
+      var now=new Date(), rec=loadRec()[ymd(now)], ss=(rec&&rec.sessions)||[], last=ss.length?ss[ss.length-1]:null;
+      if(leaveNotifOn() && last && last.out && last.paused && !openSession(rec)){
+        var nm=now.getHours()*60+now.getMinutes(), a=parseHM(S.brk3S), b=parseHM(S.brk3E);
+        if(a!=null && b!=null && nm<b){
+          var when=(nm>=a) ? now.getTime()+60000 : new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime()+a*60000;
+          jobs.push({ id:'pause', when:when, tag:'pause_'+ymd(now)+'_'+a,
+            url:(typeof _notifUrl==='function')?_notifUrl(''):'',
+            title:'💼勤怠｜中断のままです（'+fmtClock(b)+'までに退勤）', body:'退勤するなら '+fmtClock(b)+' より前に打刻してください。まだ働くなら再開を押してください' });
+        }
+      }
+    }catch(e){}
+    _postJobsIfChanged('-pause', jobs);
+  }
+  window.attPauseNotifSync=pauseNotifSync;
   function fillStatus(seg, today, ids, primary){
     var st=segStats(seg, today);
     var required=st.reqTotal, done=st.worked;
@@ -29896,17 +29916,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var loc=last?last.loc:'在宅', lt=last?(last.locType||locTypeOf(last.loc)):'home';
     if(curOpen(rec)) return;
     ss.push({ in:nowHM(), out:null, loc:loc, locType:lt });
-    rec.loc=loc; rec.locType=lt; saveRec(R); render(); toast('再開 '+ss[ss.length-1].in);
+    rec.loc=loc; rec.locType=lt; saveRec(R); render(); toast('再開 '+ss[ss.length-1].in); try{ pauseNotifSync(); }catch(e){}
   }
   function pauseWork(){
     var rec=ensureToday(); ensureSessions(rec); var op=curOpen(rec);
     if(!op){ toast('勤務中ではありません'); return; }
-    op.out=nowHM(); saveRec(R); render(); toast('中断 '+op.out+'（再開できます）');
+    op.out=nowHM(); op.paused=true; saveRec(R); render(); toast('中断 '+op.out+'（再開できます）'); try{ pauseNotifSync(); }catch(e){}
   }
   function endWork(){
     var rec=ensureToday(); ensureSessions(rec); var op=curOpen(rec);
     if(!op){ toast('勤務中ではありません'); return; }
-    op.out=nowHM(); saveRec(R); render(); toast('退勤 '+op.out); check20Heavy();
+    op.out=nowHM(); saveRec(R); render(); toast('退勤 '+op.out); check20Heavy(); try{ pauseNotifSync(); }catch(e){}
   }
 
   function bindToday(){
