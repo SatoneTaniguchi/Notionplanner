@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1176</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1177</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1176</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1177</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11964,10 +11964,29 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     ov.querySelectorAll('.st-ph').forEach(function (el) { el.onclick = function () { stampZoom(el.getAttribute('data-zid')); }; });
   }
   window.stampOpenPhotos = stampOpenPhotos;
+  // 消す写真のスタンプが、集めた・貼った・まだ貼っていない・完成したカードに入っていたら、普通のシール（解放済みシートの持っていないもの・レア度の低い順）に置き換える（同じ写真なら同じシール）
+  function stampPhotoReplace(pid) {
+    const st = stampLoad(), has = i => st.collection[i] || st.slots.some(x => x && x.id === i) || st.pending.indexOf(i) >= 0 || st.completed.some(c => (c.stickers || []).indexOf(i) >= 0);
+    if (!has(pid)) return;
+    const oi = stampOpenInfo(st), open = []; for (let i = 0; i < oi.open; i++) oi.kinds[i].forEach(id => { if (open.indexOf(id) < 0) open.push(id); });
+    const owned = new Set(Object.keys(st.collection)); st.slots.forEach(x => { if (x) owned.add(x.id); }); st.pending.forEach(i => owned.add(i));
+    let pool = open.filter(id => id.indexOf('c:') !== 0).map(id => ({ id: id, rar: (stickerInfo(id) || {}).rar | 0 }));
+    const fresh = pool.filter(x => !owned.has(x.id)); if (fresh.length) pool = fresh;
+    if (!pool.length) return;
+    const low = Math.min(...pool.map(x => x.rar)); pool = pool.filter(x => x.rar === low).sort((a, b) => a.id < b.id ? -1 : 1);
+    let h = 0; for (const ch of pid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const to = pool[h % pool.length].id;
+    if (st.collection[pid]) { st.collection[to] = (st.collection[to] || 0) + st.collection[pid]; delete st.collection[pid]; }
+    st.slots.forEach(x => { if (x && x.id === pid) x.id = to; });
+    st.pending = st.pending.map(i => i === pid ? to : i);
+    st.completed.forEach(c => { if (c.stickers) c.stickers = c.stickers.map(i => i === pid ? to : i); });
+    stampSave(st);
+  }
   function stampDeleteCustom(id) {
     if (!confirm('この写真を消しますか？')) return;
     const list = stampCustomLoad().filter(x => 'c:' + x.id !== id);
     try { localStorage.setItem(STAMP_CUSTOM_KEY, JSON.stringify(list)); } catch (e) { alert('消せませんでした'); return; }
+    try { stampPhotoReplace(id); } catch (e) {}   // 2026-12-17 すでに出たスタンプは、写真ではなく普通のシールに置き換える
     const z = document.getElementById('stampZoomOv'); if (z) z.remove();
     try { stampRender(); } catch (e) {}
     try { const o = document.getElementById('stampSheetOv'); if (o && o.getAttribute('data-photos')) stampOpenPhotos(); } catch (e) {}
