@@ -21,6 +21,7 @@ import { gcalRun, gcalStatus, kvSet } from './gcal.js';
 import { isRelayPath, handleRelay } from './relay.js';
 import { backupTick, storeStatus } from './backup.js';
 import { stickerSeedTick } from './stseed.js';
+import { attWarnings, todayJst, WARN_NOTE } from './attwarn.js';
 import { mzotHandle, mzotTick } from './mzot.js';
 import { notionx, notionxImport, notionxStatus } from './notionx.js';
 import { resourceMetadata, serverMetadata, unauthorized, register, authorize, authorizeComplete, token, checkBearer } from './oauth.js';
@@ -191,6 +192,7 @@ const DATA_GUIDE = `NotionTODO（谷口さんの予定・タスク・勤怠ア�
   勤怠（attendance）… 日付ごとの記録。sessions=[{in:"09:00",out:"18:00",loc:"川崎",locType:"office|home"}]、leave='none|full|am|pm'（有給：全休／午前休／午後休）、holiday=true（会社の休み＝所定労働日から除外）、manualWork="7:45"（実働の直接入力）。
     ルール：定時 7:45/日。休憩 12:00–13:00、17:30–17:45、21:45–22:00 は勤務時間から引く。有給の全休は 7:45、午前休 3:15、午後休 4:30 を勤務扱いで足す。土日祝と年末年始（12/30〜1/3）と holiday=true の日は所定労働日に含めない。締めは会社が20日締め、工数は月締め。
     出社先のいつもの場所は 川崎・中原・蒲田。
+    ※勤怠を書いたら、返事の warnings（午前休なしで昼から開始・退勤の記録なし・中断のまま・22時以降の退勤・所定と3時間以上違う など）を必ずユーザーに伝え、会社の出勤カード（実働・出退勤）と照合してもらってください。get_attendance にも同じ warnings が付きます。
   日課 … m_habitHistory（{日課ID: {"YYYY-MM-DD": true}}＝その日に達成）、m_routinesDone、m_habitSkips（"日課ID|YYYY-MM-DD"＝その日はスキップ）。
   設定など … ls グループ（attendanceSettings、attMonthTarget、wxConfig など。値は文字列）。
 ・全部読みたいとき：list_groups で全グループと件数 → dump_group（g を指定）で中身ごと。Notion の代わりに持っているプロジェクト・ごほうび・コインの獲得履歴は list_notion_dbs → query_notion_pages。足す・直す・消すは create_notion_page / update_notion_page（ごほうびを足すなど）。
@@ -241,8 +243,8 @@ async function saveTask(env, id, t) { t._localLastEdited = new Date().toISOStrin
 
 const TOOLS = [
   { name: 'describe_data', description: 'このデータベースに何が入っているか・勤怠のルールの説明を返す。最初に一度呼ぶとよい。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'get_attendance', description: '勤怠の記録を日付の範囲で取得する（from/to は YYYY-MM-DD。省略可）。各日の sessions（出退勤の時刻と場所）、leave（有給）、holiday（会社の休み）などを返す。勤務時間の計算ルールは describe_data を参照。', inputSchema: { type: 'object', properties: { from: { type: 'string', description: '開始日 YYYY-MM-DD' }, to: { type: 'string', description: '終了日 YYYY-MM-DD' } } } },
-  { name: 'set_attendance_day', description: '1日分の勤怠を書き換える（指定した項目だけ上書き。他はそのまま）。leave: none/full/am/pm（有給の全休・午前休・午後休）。company_holiday: true で会社の休み（有給を使わない休日）。sessions: [{in:"09:00",out:"18:00",loc:"川崎"}] で出退勤を丸ごと置き換え。manual_work: "7:45" で実働を直接入力（空文字で解除）。clear: true でその日の記録を削除。', inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' }, leave: { type: 'string', enum: ['none', 'full', 'am', 'pm'] }, company_holiday: { type: 'boolean' }, sessions: { type: 'array', items: { type: 'object', properties: { in: { type: 'string' }, out: { type: 'string' }, loc: { type: 'string' } } } }, manual_work: { type: 'string' }, clear: { type: 'boolean' } }, required: ['date'] } },
+  { name: 'get_attendance', description: '勤怠の記録を日付の範囲で取得する（from/to は YYYY-MM-DD。省略可）。各日の sessions（出退勤の時刻と場所）、leave（有給）、holiday（会社の休み）などを返す。勤務時間の計算ルールは describe_data を参照。記録が会社の打刻とずれていそうな日は warnings（と note）で返るので、必ずユーザーに伝えること。', inputSchema: { type: 'object', properties: { from: { type: 'string', description: '開始日 YYYY-MM-DD' }, to: { type: 'string', description: '終了日 YYYY-MM-DD' } } } },
+  { name: 'set_attendance_day', description: '1日分の勤怠を書き換える（指定した項目だけ上書き。他はそのまま）。leave: none/full/am/pm（有給の全休・午前休・午後休）。company_holiday: true で会社の休み（有給を使わない休日）。sessions: [{in:"09:00",out:"18:00",loc:"川崎"}] で出退勤を丸ごと置き換え。manual_work: "7:45" で実働を直接入力（空文字で解除）。clear: true でその日の記録を削除。書いた記録が会社の打刻とずれていそうなら返事に warnings が付くので、必ずユーザーに伝え、会社の出勤カードと照合してもらうこと。', inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' }, leave: { type: 'string', enum: ['none', 'full', 'am', 'pm'] }, company_holiday: { type: 'boolean' }, sessions: { type: 'array', items: { type: 'object', properties: { in: { type: 'string' }, out: { type: 'string' }, loc: { type: 'string' } } } }, manual_work: { type: 'string' }, clear: { type: 'boolean' } }, required: ['date'] } },
   { name: 'get_habits', description: '日課（習慣・掃除・美容）の達成記録（habitHistory）とスキップ（habitSkips）を日付の範囲で取得する。日課の名前は Notion の繰り返しタスクやアプリ側のIDで表されるため、IDのまま返す。', inputSchema: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } } } },
   { name: 'list_items', description: '保存されている項目の一覧（グループ g・名前 n・最終変更 u）。group で絞り込み可（att / ls / m_habitHistory など）。', inputSchema: { type: 'object', properties: { group: { type: 'string' }, limit: { type: 'number' } } } },
   { name: 'get_item', description: '1項目の中身を取得する（g と n を指定）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, n: { type: 'string' } }, required: ['g', 'n'] } },
@@ -331,9 +333,17 @@ async function callTool(env, name, a) {
   }
   if (name === 'get_attendance') {
     const r = await env.DB.prepare("SELECT n, v, u FROM items WHERE g = 'att' AND v IS NOT NULL ORDER BY n").all();
-    const days = (r.results || []).filter(x => inRange(x.n, a.from, a.to)).map(x => ({ date: x.n, record: parse(x.v) }));
+    const today = todayJst();
+    const days = (r.results || []).filter(x => inRange(x.n, a.from, a.to)).map(x => {
+      const record = parse(x.v), w = attWarnings(x.n, record, today);
+      return w.length ? { date: x.n, record, warnings: w } : { date: x.n, record };
+    });
     const st = await getOne(env, 'ls', 'attendanceSettings');
-    return { days, settings: st && st.v ? parse(parse(st.v)) : null };
+    const warnings = [];
+    days.forEach(d => (d.warnings || []).forEach(w => warnings.push(w.message)));
+    const out = { days, settings: st && st.v ? parse(parse(st.v)) : null };
+    if (warnings.length) { out.warnings = warnings; out.note = WARN_NOTE; }   // 記録が会社の打刻とずれていそうな日（2026-12-22）
+    return out;
   }
   if (name === 'set_attendance_day') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a.date || ''))) throw new Error('date は YYYY-MM-DD で指定してください');
@@ -349,7 +359,8 @@ async function callTool(env, name, a) {
       else { const m = mw.match(/^(\d+):(\d+)$/); rec.manualWork = m ? (+m[2] >= 60 ? Math.round(parseFloat(m[1] + '.' + m[2]) * 60) : (+m[1]) * 60 + (+m[2])) : (isNaN(+mw) ? mw : +mw); }
     }
     await setOne(env, 'att', a.date, JSON.stringify(rec));
-    return { ok: true, date: a.date, record: rec };
+    const warnings = attWarnings(a.date, rec, todayJst()).map(w => w.message);   // 書いた記録が会社の打刻とずれていそうなら知らせる（2026-12-22）
+    return warnings.length ? { ok: true, date: a.date, record: rec, warnings, note: WARN_NOTE } : { ok: true, date: a.date, record: rec };
   }
   if (name === 'get_habits') {
     const r = await env.DB.prepare("SELECT g, n, v FROM items WHERE g IN ('m_habitHistory','m_habitSkips') AND v IS NOT NULL").all();

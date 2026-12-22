@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1178</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1179</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1178</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1179</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -29125,6 +29125,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(isScheduled(dd) && lv!=='am' && lv!=='full' && first!=null && first>=720){ why='午前休なしで '+fmtClock(first)+' 開始'; sig='late:'+first; }
       else if(!isToday && openSession(rec)){ why='退勤の記録なし'; sig='open'; }
       else if(!isToday && last && last.paused && last.out && !openSession(rec)){ why='中断のまま（退勤の記録なし）'; sig='paused'; }
+      else if(pairSessions(ss).some(function(s){ var x=parseHM(s.in), y=parseHM(s.out); return x!=null && y!=null && y<=x; })){ why='退勤が出勤より前になっています'; sig='inv'; }
+      else if((function(){ var m=0; ss.forEach(function(s){ var y=parseHM(s.out); if(y!=null && y>m) m=y; }); return m; })()>=1320){ var _m=0; ss.forEach(function(s){ var y=parseHM(s.out); if(y!=null && y>_m) _m=y; }); why='22:00 以降の退勤（'+fmtClock(_m)+'）。22時以降は勤務に数えません'; sig='n22:'+_m; }
       else if(!isToday && isScheduled(dd) && lv!=='full'){
         var w=actualWork(rec), tgt=base-((lv==='am'||lv==='pm')?Math.min(leaveCredit(lv),base):0);
         if(Math.abs(w-tgt)>=180){ why='実働 '+fmtDur(w)+' が所定 '+fmtDur(tgt)+' と大きく違います'; sig='dev:'+w; }
