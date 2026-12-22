@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1177</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1178</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1177</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1178</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -28302,6 +28302,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .att-num .v.pos{color:#5fb39a}.att-num .v.neg{color:#f0647a}
 .att-callout{border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-top:8px}
 .att-callout.need{background:#fff6ed;color:#9a5b17;border:1px solid #ffe3c2}
+#attWarnBox{border:1.5px solid #f29a5b;background:#fff8f2}
+#attWarnBox .aw-h{font-weight:700;color:#c46a2e;font-size:13px;line-height:1.5;margin-bottom:4px}
+#attWarnBox .aw-r{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #ffe3c2;font-size:12.5px}
+#attWarnBox .aw-r .t{flex:1;min-width:0;line-height:1.45;color:#2a2730}
+#attWarnBox .aw-r button{flex:none;border:1px solid #f29a5b;background:#fff0e5;color:#c46a2e;border-radius:8px;padding:6px 8px;min-height:32px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#attWarnBox .aw-r button.g{border-color:#d9d4dc;background:#fff;color:#716b78;font-weight:600}
+#attWarnBox .aw-m{font-size:11.5px;color:#716b78;padding-top:6px}
 .att-callout.ok{background:#eafaef;color:#12813f;border:1px solid #c5efd3}
 .att-callout.over{background:#eef2ff;color:#3b4ba8;border:1px solid #d5ddff}
 .att-callout b{font-size:15px}
@@ -28434,6 +28441,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       </div>
       <div class="att-today-total" id="attTodayTotal"></div>
     </div>
+
+    <!-- 記録の食い違い警告（2026-12-22） -->
+    <div class="att-card" id="attWarnBox" style="display:none"></div>
 
     <!-- 暦月（1ヶ月）のステータス -->
     <div class="att-card att-status" id="attStatusCard1">
@@ -29097,9 +29107,60 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     m[k]={ v:(neg?-mn:mn), asOf:ymd(today) }; carrySave(m);
     toast('昨日までの過不足を '+(neg?'-':'+')+fmtDur(mn)+' に設定'); render();
   }
+  // ---- 記録の食い違い警告（2026-12-22）：午前休なしで昼から開始・退勤の記録なし・中断のまま・所定と大きく違う日を、勤怠画面の一番上で知らせる
+  // 会社の打刻とアプリの記録がずれると、+40分の余裕があっても足りなくなるため（12/11 の 13:02 開始などで75分ずれた実例）
+  function warnOkLoad(){ try{ return JSON.parse(localStorage.getItem('attWarnOk')||'{}')||{}; }catch(e){ return {}; } }
+  function warnDays(today){
+    var out=[], ok=warnOkLoad(), tk=ymd(today), base=parseDur(S.base), d=new Date(today);
+    d.setDate(d.getDate()-40);
+    while(d<=today){
+      var key=ymd(d), rec=R[key], isToday=(key===tk);
+      d.setDate(d.getDate()+1);
+      if(!rec) continue;
+      var ss=getSessions(rec); if(!ss.length) continue;
+      var lv=rec.leave, hasManual=(rec.manualWork!=null && rec.manualWork!==''), dd=fromYmd(key), why='', sig='', first=null;
+      pairSessions(ss).forEach(function(s){ var m=parseHM(s.in); if(m!=null && (first==null || m<first)) first=m; });
+      var last=ss[ss.length-1];
+      if(hasManual){ continue; }
+      if(isScheduled(dd) && lv!=='am' && lv!=='full' && first!=null && first>=720){ why='午前休なしで '+fmtClock(first)+' 開始'; sig='late:'+first; }
+      else if(!isToday && openSession(rec)){ why='退勤の記録なし'; sig='open'; }
+      else if(!isToday && last && last.paused && last.out && !openSession(rec)){ why='中断のまま（退勤の記録なし）'; sig='paused'; }
+      else if(!isToday && isScheduled(dd) && lv!=='full'){
+        var w=actualWork(rec), tgt=base-((lv==='am'||lv==='pm')?Math.min(leaveCredit(lv),base):0);
+        if(Math.abs(w-tgt)>=180){ why='実働 '+fmtDur(w)+' が所定 '+fmtDur(tgt)+' と大きく違います'; sig='dev:'+w; }
+      }
+      if(why && ok[key]!==sig) out.push({ key:key, why:why, sig:sig });
+    }
+    return out;
+  }
+  function renderWarn(){
+    var box=$('attWarnBox'); if(!box) return;
+    var today=new Date(); today.setHours(0,0,0,0);
+    var list=[]; try{ list=warnDays(today); }catch(e){}
+    if(!list.length){ box.style.display='none'; box.innerHTML=''; return; }
+    list.reverse();
+    var h='<div class="aw-h">⚠️ 記録が会社の打刻とずれているかもしれません（'+list.length+'日）</div>';
+    list.slice(0,5).forEach(function(w){
+      var dd=fromYmd(w.key);
+      h+='<div class="aw-r"><div class="t"><b>'+(dd.getMonth()+1)+'/'+dd.getDate()+'（'+WD[dd.getDay()]+'）</b> '+w.why+'</div>'
+        +'<button type="button" data-aw="fix" data-k="'+w.key+'">直す</button>'
+        +'<button type="button" class="g" data-aw="ok" data-k="'+w.key+'" data-s="'+w.sig+'">合ってる</button></div>';
+    });
+    if(list.length>5) h+='<div class="aw-m">ほか '+(list.length-5)+'日（上の日を直すと出てきます）</div>';
+    box.innerHTML=h; box.style.display='block';
+    box.onclick=function(e){
+      var b=e.target.closest?e.target.closest('button[data-aw]'):null; if(!b) return;
+      var k=b.getAttribute('data-k');
+      if(b.getAttribute('data-aw')==='fix'){ openEdit(k); return; }
+      var ok=warnOkLoad(); ok[k]=b.getAttribute('data-s');
+      try{ localStorage.setItem('attWarnOk', JSON.stringify(ok)); }catch(e2){}
+      renderWarn();
+    };
+  }
   function renderStatus(){
     var today=new Date(); today.setHours(0,0,0,0);
     try{ pauseNotifSync(); }catch(e){}
+    try{ renderWarn(); }catch(e){}
     // カード1：暦月（8/1〜8/31）
     fillStatus(monthSeg(today), today, { tag:'attTgtTag', period:'attPeriod', pace:'attPace', bar:'attBar', need:'attNeed', done:'attDone', diff:'attDiff', call:'attCallout', finish:'attFinish' }, true);
     // カード2：20日締め（会社）
