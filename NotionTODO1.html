@@ -1371,7 +1371,7 @@
 
   /* 終日イベントエリア */
   .allday-area {
-    padding: 5px 12px 6px;
+    padding: 5px 16px 6px;
     border-bottom: 1px solid #eee9ec;
     background: #fafafa;
     display: flex;
@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1191</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1192</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1191</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1192</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6697,7 +6697,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const isMajor = h % 3 === 0;
       const line = document.createElement('div');
       line.className = 'tl-hline';
-      line.style.cssText = `position:absolute;left:60px;right:0;top:${y}px;height:1px;background:${isMajor?'#e0e0e5':'#f4f1f1'};z-index:0;pointer-events:none;`;
+      line.style.cssText = `position:absolute;left:60px;right:16px;top:${y}px;height:1px;background:${isMajor?'#e0e0e5':'#f4f1f1'};z-index:0;pointer-events:none;`;
       timeline.appendChild(line);
       {
         const lbl = document.createElement('div');
@@ -6736,7 +6736,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       // 細い罫線
       const line = document.createElement('div');
       line.className = 'tl-hline';
-      line.style.cssText = `position:absolute;left:60px;right:0;top:${y}px;height:1px;background:#f4f1f1;z-index:0;pointer-events:none;`;
+      line.style.cssText = `position:absolute;left:60px;right:16px;top:${y}px;height:1px;background:#f4f1f1;z-index:0;pointer-events:none;`;
       timeline.appendChild(line);
       // ラベル
       const lbl = document.createElement('div');
@@ -6765,7 +6765,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const isPast = isPastDay || (isToday && ev.endMin < nowMin);
       const _gcHb = /習慣|habit/i.test(ev.calendarName||'');   // 「習慣」カレンダーは灰色で控えめに（2026-12-11）
       const color = _gcHb ? '#b3adb8' : ((typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4'));
-      const totalW = (timeline && timeline.clientWidth ? timeline.clientWidth : window.innerWidth) - 116;
+      const totalW = (timeline && timeline.clientWidth ? timeline.clientWidth : window.innerWidth) - 132;
       const colW = Math.floor(totalW / ev._totalCols);
       const cardLeft = 100 + ev._col * colW;
       const cardWidth = colW - 4;
@@ -6864,7 +6864,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       const _done = taskDisplayDone(t, currentDate);
       const _shuruiOpt = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']);
       const isHabit = isRoutineKind(t);
-      const totalW = (timeline && timeline.clientWidth ? timeline.clientWidth : window.innerWidth) - 116;
+      const totalW = (timeline && timeline.clientWidth ? timeline.clientWidth : window.innerWidth) - 132;
       const colW = Math.floor(totalW / item._totalCols);
       const cardLeft = 100 + item._col * colW;
       const cardWidth = colW - 4;
@@ -7157,7 +7157,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       timeline.appendChild(addBtn);
       // 横線: 縦線（left:75px）から右端まで
       const line = document.createElement('div');
-      line.style.cssText = `position:absolute;left:75px;right:0;top:${y}px;height:2px;background:var(--primary,#8b7cf6);z-index:9;pointer-events:none;`;
+      line.style.cssText = `position:absolute;left:75px;right:16px;top:${y}px;height:2px;background:var(--primary,#8b7cf6);z-index:9;pointer-events:none;`;
       timeline.appendChild(line);
     }
 
