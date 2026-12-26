@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1183</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1184</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1183</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1184</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -25693,8 +25693,23 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
               + '<div style="flex:0 0 56px;color:#9a94a0;font-size:12px;font-weight:700;padding-top:1px;">' + k + '</div>'
               + '<div style="flex:1;color:' + (color || '#2a2730') + ';font-weight:600;">' + v + '</div></div>';
           };
-          var extra = wxExtras(d, o).map(function(r){ return row(r[0], r[1], r[2]); }).join('');
+          // 2026-12-27 紫外線は値と強さを毎回1行で出す（強いときの注意は同じ行にまとめる）
+          var exs = wxExtras(d, o), uvAdv = null;
+          exs = exs.filter(function(r){ if (r[0] === '紫外線'){ uvAdv = r; return false; } return true; });
+          var uvRow = '';
+          if (d.uv != null){
+            var uvv = Math.round(d.uv * 10) / 10;
+            var uvw = d.uv >= 11 ? '極端に強い' : d.uv >= 8 ? '非常に強い' : d.uv >= 6 ? '強い' : d.uv >= 3 ? '中程度' : '弱い';
+            var uvc = d.uv >= 8 ? '#d2445c' : d.uv >= 6 ? '#c46a2e' : d.uv >= 3 ? '#8e6a00' : '#3e8c76';
+            uvRow = row('紫外線', 'UV指数 ' + uvv + '（' + uvw + '）' + (uvAdv ? '<div style="font-size:12.5px;font-weight:600;margin-top:2px;">' + uvAdv[1] + '</div>' : ''), uvc);
+          }
+          var extra = exs.map(function(r){ return row(r[0], r[1], r[2]); }).join('');
+          var dtx = new Date(d.date + 'T00:00:00');
+          var dateTxt = isNaN(dtx.getTime()) ? '' : ((dtx.getMonth()+1) + '/' + dtx.getDate() + '（' + WDAY[dtx.getDay()] + '）');
+          var whoTxt = String(who || '家の天気').replace(/の天気$/, '');
+          var whoIco = (!who || who === '家の天気') ? '🏠' : '📍';
           cards += '<div style="flex:1 1 100%;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px;border:1px solid #ece9f7;">'
+            + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;font-weight:700;color:#716b78;"><span style="background:#f4f1ff;color:#6a5ae0;border-radius:999px;padding:2px 10px;">' + whoIco + ' ' + whoTxt + '</span><span>' + dateTxt + '</span></div>'
             + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
             +   '<span style="font-size:14px;font-weight:800;color:#2a2730;">' + lbls[i] + '</span>'
             +   '<span style="font-size:13px;">' + info[0] + ' ' + info[1] + '</span>'
@@ -25706,6 +25721,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             + (L.extra ? row('小物', L.extra) : '')
             + row('雨具', o.rain, o.rcol)
             + (o.note ? row('朝晩', o.note, '#8e6a00') : '')
+            + uvRow
             + extra
             + '</div>';
         }
