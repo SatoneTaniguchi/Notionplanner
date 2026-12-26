@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1188</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1189</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1188</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1189</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -25581,14 +25581,25 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       var t = hi * 0.6 + lo * 0.4;                 // 日中寄りの体感気温
       if (day.wind != null && day.wind / 3.6 >= 7) t -= 2;   // 風が強い日は体感を下げる
       var L;                                        // lv:段階 / col:色 / top:トップス / outer:羽織り / extra:小物
-      if (hi >= 30)      L = { lv:'暑い',       ico:'🥵', col:'#e74c3c', top:'半袖・ノースリーブ（涼しい素材）', outer:'不要', extra:'帽子・日焼け止め・こまめに水分' };
-      else if (hi >= 25) L = { lv:'夏日',       ico:'😎', col:'#f39c12', top:'半袖',                           outer:'不要（冷房が強い所だけ薄手を）', extra:'日焼け止め' };
-      else if (t >= 20)  L = { lv:'快適',       ico:'😊', col:'#2ecc71', top:'長袖シャツ・薄手の服',             outer:'不要〜薄手のカーディガン', extra:'' };
-      else if (t >= 16)  L = { lv:'やや涼しい', ico:'🍃', col:'#27ae60', top:'長袖（薄手ニットでも）',           outer:'薄手の上着（パーカー・薄手ジャケット）', extra:'' };
-      else if (t >= 12)  L = { lv:'肌寒い',     ico:'🧥', col:'#3498db', top:'ニット・厚めの長袖',               outer:'少し厚めの上着（ジャケット・トレンチ・薄手ブルゾンなど／コートはまだ不要）', extra:'' };
-      else if (t >= 8)   L = { lv:'寒い',       ico:'🥶', col:'#2980b9', top:'厚手ニット・裏起毛',               outer:'コート', extra:'マフラー' };
-      else if (t >= 4)   L = { lv:'とても寒い', ico:'🧣', col:'#8b7cf6', top:'厚手ニット＋インナー（防寒）',     outer:'厚手のコート', extra:'マフラー・手袋' };
-      else               L = { lv:'真冬の寒さ', ico:'❄️', col:'#5b4bc4', top:'厚手ニット＋防寒インナー',         outer:'ダウン・厚手コート', extra:'マフラー・手袋・ニット帽' };
+      // 2026-12-27 体感パネルと同じ17段階（暑い側は最高気温、涼しい側は体感気温を2℃刻み）
+      var LV = function(lv, ico, col, top, outer, extra){ return { lv:lv, ico:ico, col:col, top:top, outer:outer, extra:extra }; };
+      if (hi >= 35)      L = LV('猛暑','🥵','#d6392b','半袖・ノースリーブ（通気性の良い素材）','不要','帽子・日傘・日焼け止め・冷感タオル・こまめに水分');
+      else if (hi >= 30) L = LV('暑い','🥵','#e74c3c','半袖・ノースリーブ（涼しい素材）','不要','帽子・日焼け止め・こまめに水分');
+      else if (hi >= 27) L = LV('やや暑い','😅','#ef7a3c','半袖','不要（冷房が強い所だけ薄手を）','日焼け止め');
+      else if (hi >= 25) L = LV('夏日','😎','#f29a5b','半袖（薄手の長袖でも）','不要（冷房対策に薄手を）','日焼け止め');
+      else if (t >= 22)  L = LV('快適','😊','#8fcf7a','半袖〜薄手の長袖','不要','');
+      else if (t >= 20)  L = LV('ちょうどいい','😊','#5fb39a','長袖シャツ・薄手の服','不要〜薄手のカーディガン','');
+      else if (t >= 18)  L = LV('過ごしやすい','🍃','#55b0b0','長袖・薄手ニット','薄手のカーディガン（朝晩用）','');
+      else if (t >= 16)  L = LV('やや涼しい','🍃','#5ab4d6','長袖（薄手ニットでも）','薄手の上着（パーカー・薄手ジャケット）','');
+      else if (t >= 14)  L = LV('少し肌寒い','🧥','#5aa5e0','薄手ニット・長めの長袖','薄手ジャケット・カーディガン','');
+      else if (t >= 12)  L = LV('肌寒い','🧥','#4a90d9','ニット・厚めの長袖','少し厚めの上着（ジャケット・トレンチ・薄手ブルゾンなど／コートはまだ不要）','');
+      else if (t >= 10)  L = LV('ひんやり','🧥','#3f7fd0','ニット・スウェット','ライトコート・厚めのジャケット','');
+      else if (t >= 8)   L = LV('寒い','🥶','#4a6fd6','厚手ニット・裏起毛','コート','マフラー');
+      else if (t >= 6)   L = LV('かなり寒い','🥶','#5a62dc','厚手ニット・裏起毛','ウールコート','マフラー・手袋');
+      else if (t >= 4)   L = LV('とても寒い','🥶','#6a5ae0','厚手ニット＋インナー（防寒）','厚手のコート','マフラー・手袋');
+      else if (t >= 2)   L = LV('凍える寒さ','🧊','#7a52d6','厚手ニット＋発熱インナー','ダウン・厚手コート','マフラー・手袋・ニット帽');
+      else if (t >= 0)   L = LV('真冬の寒さ','🧊','#5b4bc4','厚手ニット＋防寒インナー','ダウン・厚手コート','マフラー・手袋・ニット帽・カイロ');
+      else               L = LV('極寒','🧊','#4a3aa8','厚手ニット＋防寒インナー（重ね着）','ダウン＋防寒小物','マフラー・手袋・ニット帽・カイロ');
       // 小物：日中の体感だけでなく、朝晩の最低気温・風でも判定（朝の通勤が寒い日も出す）
       (function(){
         var xs = L.extra ? L.extra.split('・') : [];
@@ -25598,6 +25609,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         if (lo <= 5) add('手袋');
         if (lo <= 2) add('ニット帽');
         if (lo <= 5) add('カイロ');
+        if (lo <= 6 && t < 12) add('タイツ');
+        if (lo <= 0) add('ネックウォーマー');
+        if (hi >= 33) add('冷感タオル');
+        if (day.uv != null && day.uv >= 8 && hi >= 20) { add('帽子'); add('日焼け止め'); }
+        if (t >= 12 && t < 16 && lo <= 12 && xs.indexOf('マフラー') < 0) add('ストール');
         if (ms >= 7 && hi < 15) add('ネックウォーマー（風よけ）');
         if (lo <= 10 && hi >= 18 && xs.indexOf('マフラー') >= 0 && t >= 16) { xs.splice(xs.indexOf('マフラー'),1); add('朝晩だけ薄手のストール'); }
         L = Object.assign({}, L, { extra: xs.join('・') });
@@ -25713,11 +25729,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var noOuter = /^不要/.test(L.outer);
           var outTxt = noOuter ? '不要' : sh(L.outer);
           // 小物はアイコンだけ並べる（名前は小さく）
-          var smMap = { 'マフラー':'🧣', '手袋':'🧤', 'ニット帽':'🧢', 'カイロ':'🔥', '帽子':'👒', '日焼け止め':'🧴', 'こまめに水分':'🥤', 'ネックウォーマー':'🧣', 'ストール':'🧣' };
+          var smMap = { 'マフラー':'🧣', '手袋':'🧤', 'ニット帽':'🧢', 'カイロ':'🔥', '帽子':'👒', '日焼け止め':'🧴', 'こまめに水分':'🥤', 'ネックウォーマー':'🧣', 'ストール':'🧣', 'タイツ':'🧦', '日傘':'☂️', '冷感':'🧊', 'サングラス':'🕶️' };
           var smItems = L.extra ? L.extra.split('・') : [], smIco = '';
-          smItems.forEach(function(t){ for (var k in smMap){ if (t.indexOf(k) >= 0){ smIco += smMap[k]; return; } } });
+          smItems.slice(0,4).forEach(function(t){ for (var k in smMap){ if (t.indexOf(k) >= 0){ smIco += smMap[k]; return; } } });
           var smTile = L.extra
-            ? tile('<span style="font-size:17px;white-space:nowrap;">' + (smIco || '🎒') + '</span>', '小物', smItems.map(function(t){ return sh(t).replace('朝晩だけ薄手の',''); }).join('・'), '#2a2730').replace('font-size:12.5px;font-weight:800', 'font-size:11px;font-weight:700')
+            ? tile('<span style="font-size:16px;white-space:nowrap;">' + (smIco || '🎒') + '</span>', '小物', smItems.map(function(t){ return sh(t).replace('朝晩だけ薄手の',''); }).join('・'), '#2a2730').replace('font-size:12.5px;font-weight:800', 'font-size:11px;font-weight:700')
             : tile('🎒', '小物', 'なし', '#9a94a0');
           // 雨
           var rIco = /雪/.test(o.rain) ? '❄️' : /必要/.test(o.rain) ? '☔' : /折りたたみ/.test(o.rain) ? '🌂' : '☀️';
