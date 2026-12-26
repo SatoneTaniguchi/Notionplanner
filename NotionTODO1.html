@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1198</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1199</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1198</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1199</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3761,6 +3761,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   <button onclick="navMoreClose(); openTimerScreen();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;font-family:inherit;cursor:pointer;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>
     タイマー
+  </button>
+  <button onclick="navMoreClose(); openBirthdayList();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;font-family:inherit;cursor:pointer;">
+    <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#cc4d8a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M12 11V8M12 8c-1.2 0-2-.9-2-2 0-1 2-2.5 2-2.5s2 1.5 2 2.5c0 1.1-.8 2-2 2zM4 15c2 1.6 4 1.6 6 0s4-1.6 6 0 2.6 1.2 4 0"/></svg>
+    誕生日の一覧
   </button>
   <button onclick="navMoreGo('graph')" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;font-family:inherit;cursor:pointer;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/></svg>
@@ -17340,8 +17344,66 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   });
   // 下のタブより後ろに出るもの：シールの図鑑・チケット・出たよ、定期購入のシート、通知の設定、場所の選択、容量の警告、
   // Google／Notion の設定パネル、予定の編集、ごほうびの追加フォーム、まとめて削除。タブを押したら閉じる
+  // ===== 誕生日の一覧（2026-12-27）：Google の誕生日の種類の予定を、別に覚えて一覧にする =====
+  // localStorage `bdList`＝{ キー: {n:名前, m:月, d:日} }。開くたびに Google から今日〜1年先の分を取り直して足す（取れないときは覚えている分を出す）
+  async function _bdRefresh() {
+    if (typeof gcalAccessToken === 'undefined' || !gcalAccessToken) return false;
+    if (!gcalCalendars.length) { try { await gcalFetchCalendars(); } catch (e) {} }
+    const cals = gcalCalendars.filter(c => c.enabled);
+    const t0 = new Date(); t0.setHours(0,0,0,0);
+    const t1 = new Date(t0); t1.setDate(t1.getDate() + 366);
+    let list = {}; try { list = JSON.parse(localStorage.getItem('bdList') || '{}') || {}; } catch (e) {}
+    let ok = false;
+    await Promise.all(cals.map(async cal => {
+      try {
+        const u = new URL('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(cal.id) + '/events');
+        u.searchParams.set('timeMin', t0.toISOString()); u.searchParams.set('timeMax', t1.toISOString());
+        u.searchParams.set('singleEvents', 'true'); u.searchParams.set('maxResults', '250');
+        u.searchParams.append('eventTypes', 'birthday');
+        const r = await fetch(u.toString(), { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
+        if (!r.ok) return;
+        const data = await r.json(); ok = true;
+        (data.items || []).forEach(ev => {
+          if (ev.eventType !== 'birthday' || !ev.start || !ev.start.date || !ev.summary) return;
+          const p = ev.start.date.split('-'); if (p.length < 3) return;
+          const key = ev.recurringEventId || ev.id;
+          list[key] = { n: ev.summary, m: +p[1], d: +p[2] };
+        });
+      } catch (e) {}
+    }));
+    if (ok) { try { localStorage.setItem('bdList', JSON.stringify(list)); } catch (e) {} }
+    return ok;
+  }
+  function _bdRender(sheet, note) {
+    let list = {}; try { list = JSON.parse(localStorage.getItem('bdList') || '{}') || {}; } catch (e) {}
+    const now = new Date(); now.setHours(0,0,0,0);
+    const rows = Object.keys(list).map(k => {
+      const b = list[k]; let nx = new Date(now.getFullYear(), b.m - 1, b.d);
+      if (nx < now) nx = new Date(now.getFullYear() + 1, b.m - 1, b.d);
+      return { n: b.n, m: b.m, d: b.d, left: Math.round((nx - now) / 86400000) };
+    }).sort((x, y) => x.left - y.left);
+    const body = sheet.querySelector('.bd-body');
+    body.innerHTML = rows.length
+      ? rows.map(r => '<div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #f0ecf1;"><span style="flex:none;min-width:52px;font-weight:700;color:#cc4d8a;font-size:14px;">' + r.m + '/' + r.d + '</span><span style="flex:1;min-width:0;font-size:14px;color:#2a2730;font-weight:600;">' + String(r.n).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</span><span style="flex:none;font-size:12px;color:' + (r.left <= 7 ? '#d2445c' : '#716b78') + ';font-weight:600;">' + (r.left === 0 ? '今日' : 'あと' + r.left + '日') + '</span></div>').join('')
+      : '<div style="padding:24px 4px;color:#716b78;font-size:13px;text-align:center;">' + (note || '誕生日の予定がまだ見つかっていません') + '</div>';
+  }
+  async function openBirthdayList() {
+    try { const o = document.getElementById('bdListSheet'); if (o) o.remove(); } catch (e) {}
+    const ov = document.createElement('div');
+    ov.id = 'bdListSheet';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9650;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;';
+    ov.innerHTML = '<div style="width:100%;max-width:480px;max-height:78vh;background:#fff;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;box-sizing:border-box;">'
+      + '<div style="display:flex;align-items:center;margin-bottom:6px;"><span style="font-size:16px;font-weight:800;color:#2a2730;flex:1;">誕生日の一覧</span><button type="button" class="bd-x" aria-label="閉じる" style="border:none;background:none;font-size:22px;color:#9a94a0;padding:4px 8px;cursor:pointer;">×</button></div>'
+      + '<div class="bd-body" style="overflow:auto;-webkit-overflow-scrolling:touch;"></div></div>';
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.bd-x')) ov.remove(); });
+    document.body.appendChild(ov);
+    _bdRender(ov, '読み込み中…');
+    const ok = await _bdRefresh();
+    if (document.getElementById('bdListSheet') === ov) _bdRender(ov, ok ? '' : 'Google から取れませんでした（接続を確認してください）');
+  }
+  window.openBirthdayList = openBirthdayList;
   function closeFloatingPanels() {
-    ['stampRevealOv', 'stampTicketOv', 'stampBookOv', 'stampSheetOv', 'stampZoomOv', 'subSheet', 'notifSettingsSheet', 'attLocSheet', 'storeWarnOv', 'gcalAlarmPicker'].forEach(function (id) {
+    ['stampRevealOv', 'stampTicketOv', 'stampBookOv', 'stampSheetOv', 'stampZoomOv', 'subSheet', 'notifSettingsSheet', 'attLocSheet', 'storeWarnOv', 'gcalAlarmPicker', 'bdListSheet'].forEach(function (id) {
       try { const o = document.getElementById(id); if (o) o.remove(); } catch (e) {}
     });
     ['gcalOverlay', 'notionOverlay', 'gcalEditOverlay', 'rewardAddOverlay', 'bulkDelOverlay'].forEach(function (id) {
