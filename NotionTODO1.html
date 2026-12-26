@@ -2653,7 +2653,7 @@
   .tdy-chip.all-done svg { stroke:#3e8c76; }
   .tdy-chip:active { transform:scale(.94); }
   .noon-note{font-size:10px;color:#a39dab;padding:0 14px 3px;line-height:1.3;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .noon-note #noonTx{flex:1;text-align:left}
+  .noon-note #noonTx{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .noon-note #stPtTx{flex:none;color:#8b7cf6;font-weight:700;white-space:nowrap}
   .noon-note.late{color:#d2445c}
   .rep-chip{padding:0 7px;gap:3px}
@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1189</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1191</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1189</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1191</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -17183,7 +17183,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const n = new Date(), before = n.getHours() < 12;
     el.classList.toggle('late', !before);
     if (!el.querySelector('#noonTx')) el.innerHTML = '<span id="noonTx"></span><span id="stPtTx"></span>';
-    el.querySelector('#noonTx').textContent = before ? '12時まで：動かす・消すのは数えない（12時から後に動かすと不達成）' : '12時を過ぎた：今日のタスクを動かすと不達成になります';
+    el.querySelector('#noonTx').textContent = before ? '12時まで動かしてもOK（過ぎると不達成）' : '12時を過ぎた：動かすと不達成';
     try { const q = window.stampPtToday ? window.stampPtToday() : null;
       el.querySelector('#stPtTx').innerHTML = q ? '<span data-keep-emoji="1">🎴</span>' + q.pt + '/' + q.per + 'pt' : ''; } catch (e) {}
   }
@@ -25733,7 +25733,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var smItems = L.extra ? L.extra.split('・') : [], smIco = '';
           smItems.slice(0,4).forEach(function(t){ for (var k in smMap){ if (t.indexOf(k) >= 0){ smIco += smMap[k]; return; } } });
           var smTile = L.extra
-            ? tile('<span style="font-size:16px;white-space:nowrap;">' + (smIco || '🎒') + '</span>', '小物', smItems.map(function(t){ return sh(t).replace('朝晩だけ薄手の',''); }).join('・'), '#2a2730').replace('font-size:12.5px;font-weight:800', 'font-size:11px;font-weight:700')
+            ? tile('<span style="font-size:16px;white-space:nowrap;">' + (smIco || '🎒') + '</span>', '小物', smItems.map(function(t){ return sh(t).replace('朝晩だけ薄手の',''); }).join('<br>'), '#2a2730').replace('font-size:12.5px;font-weight:800', 'font-size:12px;font-weight:700')
             : tile('🎒', '小物', 'なし', '#9a94a0');
           // 雨
           var rIco = /雪/.test(o.rain) ? '❄️' : /必要/.test(o.rain) ? '☔' : /折りたたみ/.test(o.rain) ? '🌂' : '☀️';
