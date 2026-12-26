@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1203</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1204</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1203</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1204</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6133,7 +6133,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const nowMin = isToday ? now.getHours()*60 + now.getMinutes() : -1;
     const PX = 80; // 1時間=80px
 
-    const gcalDayEventsRaw = (gcalEvents[dayStr] || []).filter(ev => {
+    const gcalDayEventsRaw = (gcalEvents[dayStr] || _gcalStaleGet(dayStr)).filter(ev => {
       if (gcalCalendarPrefs[ev._calendarId] === false) return false;
       return true;
     });
@@ -6170,7 +6170,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       }
       return _repeatAllDayOccurs(t); // 終日の繰り返し日課も対象
     });
-    const gcalAlldayEvs = (gcalEvents[dayStr + '_allday'] || [])
+    const gcalAlldayEvs = (gcalEvents[dayStr + '_allday'] || _gcalStaleGet(dayStr + '_allday'))
       .filter(ev => gcalCalendarPrefs[ev._calendarId] !== false);
     const _leaveLbl = attLeaveLabel(new Date(dayStr));   // 有給（勤怠で記録）
     if (alldayLocalTasks.length > 0 || gcalAlldayEvs.length > 0 || _leaveLbl) {
@@ -22818,6 +22818,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   let gcalTokenExpiry = null;    // トークン有効期限（Date）
   let gcalRefreshTimer = null;   // 自動更新タイマー
   let gcalEvents = {};
+  // 2026-12-27 起動直後にGoogleの予定が遅れて出る → 前回取れた予定を端末に覚えておき、取り直すまでの間それを先に出す（取れたら入れ替わる）
+  function _gcalStaleGet(k) { try { const o = JSON.parse(localStorage.getItem('gcalDayStale') || '{}'); return (o[k] && Array.isArray(o[k].v)) ? o[k].v : []; } catch (e) { return []; } }
+  function _gcalStaleSave(dayStr, timed, allday) {
+    let o = {}; try { o = JSON.parse(localStorage.getItem('gcalDayStale') || '{}') || {}; } catch (e) {}
+    const now = Date.now();
+    o[dayStr] = { v: timed || [], t: now }; o[dayStr + '_allday'] = { v: allday || [], t: now };
+    const ks = Object.keys(o).sort((x, y) => (o[y].t || 0) - (o[x].t || 0));
+    ks.slice(16).forEach(k => delete o[k]);   // 直近8日ぶんだけ
+    try { localStorage.setItem('gcalDayStale', JSON.stringify(o)); } catch (e) {}
+  }
   let gcalCalendars = [];
   let gcalCalendarPrefs = JSON.parse(localStorage.getItem('gcalCalPrefs') || '{}');
   let gcalPanelDate = new Date();
@@ -23230,6 +23240,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     gcalEvents[dayStr] = dayEvents;
     Object.assign(gcalEvents, dayAllevents);
     gcalFetching[dayStr] = false;
+    try { _gcalStaleSave(dayStr, gcalEvents[dayStr], gcalEvents[dayStr + '_allday'] || []); } catch (e) {}
     console.log('[GCal] フェッチ完了:', dayStr, '通常イベント:', gcalEvents[dayStr].length, '終日:', (gcalEvents[dayStr+'_allday']||[]).length);
   }
 
@@ -24245,7 +24256,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function gcalOpenEditExisting(ev) {
     if (!ev) return;
     const locked = gcalIsTaskDerived(ev);
-    if (!locked && !gcalHasWriteScope) { gcalRequestWriteScope(); return; }
+    if (!locked && !gcalHasWriteScope) { try { toast('Googleの書き込み許可が必要です。許可の画面を開きます'); } catch (e) {} gcalRequestWriteScope(); return; }
     gcalEditState = { mode: 'edit', ev, locked, moveTo: null };
     gcalEditEl('gcalEditHeading').textContent = locked ? '予定（タスク由来・編集不可）' : '予定を編集';
     gcalEditEl('gcalEditTitleInput').value = ev.title || '';
