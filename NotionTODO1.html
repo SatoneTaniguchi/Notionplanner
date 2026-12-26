@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1201</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1203</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1201</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1203</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6206,8 +6206,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           const sp = document.createElement('span');
           sp.style.cssText = 'color:#2a2730;font-weight:600;';
           sp.textContent = ev.title;
-          sp.addEventListener('click', e => { e.stopPropagation(); if (typeof gcalShowEventDetail === 'function') gcalShowEventDetail(ev); });
+          sp.style.padding = '5px 4px';
+          sp.addEventListener('click', e => { e.stopPropagation(); try { gcalOpenEditExisting(ev); } catch (er) { try { toast('開けませんでした：' + er.message); } catch (e2) {} } });
           bd.appendChild(sp);
+        });
+        // 2026-12-27 枠のどこを押しても反応するように（名前の文字だけでは押せなかった）：1人なら編集シート、複数なら一覧
+        bd.style.cursor = 'pointer';
+        bd.addEventListener('click', () => {
+          try {
+            if (_bdEvs.length === 1) gcalOpenEditExisting(_bdEvs[0]);
+            else if (typeof openBirthdayList === 'function') openBirthdayList();
+          } catch (er) { try { toast('開けませんでした：' + er.message); } catch (e2) {} }
         });
         alldayArea.appendChild(bd);
       }
@@ -30142,6 +30151,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var names=Object.keys(g.offices||{}); if(!names.length){ geoStat('出社先が未登録です'); return; }
     if(geoHasLocToday()){ geoStat('今日はすでに場所が記録されています'); return; }
     var now=Date.now(); if(_geoBusy || (!force && now-_geoLastTry<60000)) return;
+    // 2026-12-27 iPhoneのホーム画面アプリは許可を覚えず、取得のたびに許可のポップアップが出る。
+    //  自動の判定（開いたとき・3分ごと・画面に戻ったとき）は、最後に試してから2時間あけて1日4回までに（自分で押したときは制限なし）
+    if(force!=='user'){
+      var _st={}; try{ _st=JSON.parse(localStorage.getItem('attGeoAutoTry')||'{}')||{}; }catch(e){}
+      var _tk=ymd(new Date());
+      if(_st.d!==_tk) _st={d:_tk,n:0,t:0};
+      if(_st.n>=4 || now-_st.t<2*3600*1000) return;
+      _st.n++; _st.t=now;
+      try{ localStorage.setItem('attGeoAutoTry', JSON.stringify(_st)); }catch(e){}
+    }
     _geoLastTry=now; _geoBusy=true;
     var done=function(){ _geoBusy=false; };
     var go=function(){
