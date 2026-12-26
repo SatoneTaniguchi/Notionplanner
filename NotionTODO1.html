@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1182</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1183</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1182</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1183</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31956,16 +31956,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     var tid=id.slice(2), tpl=T().find(function(x){ return x.id===tid; }); if(!tpl) return null;
     ds=ds||Q().date; var done=false;
     try{ done=!!((typeof isHabitDoneOn==='function' && isHabitDoneOn(tid, ds)) || (typeof _repDoneOn==='function' && _repDoneOn(tpl, ds))); }catch(e){}
+    if(!done && !qHabitOn(tpl, ds)) return null;   // その日の分を「この日だけ削除」した・終了した・該当日でない習慣は、消えたものとして数えない
     return { id:id, name:tpl.name||'(無題)', '(A)done':done, '(C)見込み/h':tpl['(C)見込み/h'], '(B)種類':tpl['(B)種類'], '(A)実行日':null, _type:'qh', _qh:true, _tid:tid };
   }
+  function qHabitOn(t, ds){
+    if(!t || t._habitTemplateId || t._type!=='repeat' || t._endedAt) return false;
+    try{
+      var d=new Date(ds+'T00:00:00');
+      return !(typeof isHabitSkipped==='function' && isHabitSkipped(t.id, ds)) && ((typeof isRoutineKind==='function' && isRoutineKind(t)) ? !!habitOccursOn(t,d) : !!repeatTemplateOccursOn(t,d));
+    }catch(e){ return false; }
+  }
   function qHabitCands(){
-    var d=new Date(); d.setHours(0,0,0,0); var ds=ymdL(d), out=[];
-    T().forEach(function(t){
-      if(!t || t._habitTemplateId || t._type!=='repeat' || t._endedAt) return;
-      var ok=false;
-      try{ ok = !(typeof isHabitSkipped==='function' && isHabitSkipped(t.id, ds)) && ((typeof isRoutineKind==='function' && isRoutineKind(t)) ? habitOccursOn(t,d) : repeatTemplateOccursOn(t,d)); }catch(e){}
-      if(ok){ var v=qFind('h:'+t.id, ds); if(v) out.push(v); }
-    });
+    var ds=today(), out=[];
+    T().forEach(function(t){ if(qHabitOn(t, ds)){ var v=qFind('h:'+t.id, ds); if(v) out.push(v); } });
     return out;
   }
   function qToggleH(id){
@@ -32478,7 +32481,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ---- 選ぶシート ----
   window.gameQuestPick=function(){
     var q=Q(), d=today();
-    var allIds=q.ids.concat(q.xids||[]), isXid=function(id){ return (q.xids||[]).indexOf(id)>=0; }, newX=(q.bonusN||0)>0;   // ボーナスをもらったあとに足した分は「追加クエスト」
+    var allIds=q.ids.concat(q.xids||[]).filter(function(id){ return !!qFind(id); }), isXid=function(id){ return (q.xids||[]).indexOf(id)>=0; }, newX=(q.bonusN||0)>0;   // 消えたタスク・今日は該当しない習慣は数えない   // ボーナスをもらったあとに足した分は「追加クエスト」
     var doneIds=allIds.filter(function(id){ var t=qFind(id); return t && isDone(t); });
     var sel=allIds.filter(function(id){ return doneIds.indexOf(id)<0; }), ordered=!!q.ordered;
     var placeX=function(id){ return isXid(id) || (q.ids.indexOf(id)<0 && newX); };
