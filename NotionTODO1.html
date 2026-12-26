@@ -1787,69 +1787,6 @@
     padding: 40px 0; line-height: 1.6;
   }
 
-  /* ===== AI チャット画面 ===== */
-  #aiScreen.active { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-  .ai-top {
-    flex-shrink: 0; display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; border-bottom: 1px solid #e7e5f0; background: #fff;
-  }
-  .ai-top-btn {
-    background: #f4f1f1; border: none; border-radius: 16px; padding: 6px 12px;
-    font-size: 13px; font-weight: 600; color: #716b78; cursor: pointer; font-family: inherit;
-  }
-  .ai-settings-box { flex-shrink: 0; background: #fff; border-bottom: 1px solid #e7e5f0; padding: 14px 16px; }
-  .ai-messages {
-    flex: 1; overflow-y: auto; padding: 16px 14px 20px;
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  .ai-messages::-webkit-scrollbar { display: none; }
-  .ai-bubble-user {
-    align-self: flex-end; background: #8b7cf6; color: #fff;
-    border-radius: 16px 16px 5px 16px; padding: 9px 13px; max-width: 85%;
-    font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
-  }
-  .ai-bubble-ai {
-    align-self: flex-start; background: #fff; color: #2a2730;
-    border-radius: 16px 16px 16px 5px; padding: 11px 14px; max-width: 92%;
-    font-size: 14px; line-height: 1.7; white-space: pre-wrap; word-break: break-word;
-    box-shadow: 0 1px 4px rgba(80,70,140,0.06);
-  }
-  .ai-action-card {
-    align-self: flex-start; max-width: 94%; background: #f4f1ff; border: 1px solid #ddd6f7;
-    border-radius: 14px; padding: 12px 14px; width: 100%; box-sizing: border-box;
-  }
-  .ai-act-item { display: flex; align-items: flex-start; gap: 9px; padding: 6px 0; }
-  .ai-act-cb { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; accent-color: #8b7cf6; }
-  .ai-applied-note { align-self: flex-start; font-size: 12px; color: #2c8a4a; font-weight: 600; padding-left: 4px; }
-  .ai-chip2 {
-    background: #efecfd; border: none; border-radius: 16px; padding: 8px 14px;
-    font-size: 13px; font-weight: 600; color: #8b7cf6; cursor: pointer; font-family: inherit; text-align: left;
-  }
-  .ai-input-bar {
-    flex-shrink: 0; border-top: 1px solid #e7e5f0; padding: 10px 12px;
-    background: #fff; display: flex; gap: 8px; align-items: flex-end;
-  }
-  .ai-chat-input {
-    flex: 1; resize: none; max-height: 120px; box-sizing: border-box;
-    background: #f4f1f1; border: 1px solid transparent; border-radius: 18px;
-    padding: 10px 14px; font-size: 14px; font-family: inherit; outline: none; line-height: 1.4;
-  }
-  .ai-chat-input:focus { border-color: #ddd5ff; background: #fff; }
-  .ai-send-btn {
-    flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: none;
-    background: #8b7cf6; color: #fff; font-size: 16px; cursor: pointer; font-family: inherit;
-  }
-  .ai-send-btn:disabled { opacity: 0.5; }
-  .ai-field {
-    width: 100%; box-sizing: border-box; background: #f7f7fb; border: 1px solid #ebe6ff;
-    border-radius: 10px; padding: 9px 11px; font-size: 13px; font-family: inherit; outline: none;
-  }
-  .ai-primary-btn {
-    background: #8b7cf6; color: #fff; border: none; border-radius: 12px;
-    padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; width: 100%;
-  }
-  .ai-primary-btn:disabled { opacity: 0.5; }
-
   /* ===================================================== */
   /* 日課タブ                                          */
   /* ===================================================== */
@@ -2673,7 +2610,6 @@
   #tdyOverlay.as-pop .tdy-head { height:28px; }
   #tdyOverlay.rep-mode #gqQuest{display:none !important}
   /* AI機能は非表示（2026-12-03）。戻すときはこの行を消す */
-  #modalHeaderSplit { display:none !important; }
 </style>
 
 <style id="palette-v2">
@@ -2846,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1207</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1208</div>
       </div>
     </div>
     <div class="header-right">
@@ -3130,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1207</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1208</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3138,7 +3074,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     <!-- タブ -->
     <div style="display:flex;padding:8px 16px 0;border-bottom:1px solid #f4f1f1;flex-shrink:0;gap:0;">
       <button id="notionTabSetup" onclick="notionSwitchTab('setup')" style="flex:1;background:none;border:none;border-bottom:2px solid #2a2730;font-size:13px;font-weight:600;color:#2a2730;padding:8px 0;cursor:pointer;">設定</button>
-      <button id="notionTabTasks" onclick="notionSwitchTab('tasks')" style="flex:1;background:none;border:none;border-bottom:2px solid transparent;font-size:13px;color:#9a94a0;padding:8px 0;cursor:pointer;">タスク一覧</button>
       <button id="notionTabSync" onclick="notionSwitchTab('sync')" style="flex:1;background:none;border:none;border-bottom:2px solid transparent;font-size:13px;color:#9a94a0;padding:8px 0;cursor:pointer;">同期</button>
     </div>
 
@@ -3234,17 +3169,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div id="notionConnStatus" style="text-align:center;font-size:13px;color:#9a94a0;min-height:20px;"></div>
     </div>
 
-    <!-- タスク一覧タブ -->
-    <div id="notionTabTasksContent" style="display:none;flex:1;overflow-y:auto;padding:12px 16px 40px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-shrink:0;">
-        <div style="font-size:13px;color:#9a94a0;" id="notionTasksInfo">--</div>
-        <button onclick="notionFetchTasks()" style="background:#f4f1f1;border:none;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">🔄 更新</button>
-      </div>
-      <div id="notionTaskList" style="font-size:14px;color:#9a94a0;text-align:center;padding:32px 0;">
-        「同期」タブで取得してください
-      </div>
-    </div>
-
     <!-- 同期タブ -->
     <div id="notionTabSyncContent" style="display:none;flex:1;overflow-y:auto;padding:16px 20px 40px;">
       <!-- 2026-12-09 同期のボタンが多すぎて分かりにくい、という声で整理：ふだん使うもの（同期・Googleカレンダー・通知）だけを上に出し、
@@ -3260,10 +3184,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <!-- Googleカレンダー -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
         <div style="font-size:13px;font-weight:700;color:#2a2730;margin-bottom:2px;">Googleカレンダー</div>
-        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクを Googleカレンダーにも出す仕組みです。同期サーバーに任せると1分ごとに直接そろえます（以前は GAS が Notion 経由でしていました）。<b>GAS と同時に動かさないでください</b>（予定が二重になります）。</div>
+        <div style="font-size:11px;color:#9a94a0;margin-bottom:10px;line-height:1.5;">タスクを Googleカレンダーにも出す仕組みです。同期サーバーが1分ごとに直接そろえます。</div>
         <div id="gcSrvStatus" style="font-size:12px;color:#5a5769;line-height:1.5;word-break:break-all;margin-bottom:8px;">確認中…</div>
         <div style="display:flex;gap:8px;">
-          <button id="gcSrvBtn" onclick="gcSrvToggle()" style="flex:2;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">サーバーに任せる</button>
           <button onclick="gcSrvRunNow()" style="flex:1;background:#fff;color:#9a94a0;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">今すぐ</button>
         </div>
       </div>
@@ -3303,30 +3226,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <button onclick="devSyncSaveCfg()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">保存して同期</button>
         </div>
 
-        <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">Notion</div>
-      <div style="background:#fff0e5;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:#f29a5b;line-height:1.5;">
-        ⚠️ Google Calendar側でも同じタスクが登録されている場合、Notion側のみ処理して重複を防ぎます。
-      </div>
-
-      <!-- 取込み範囲 -->
-      <div style="background:#f4f1f1;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-        <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:#2a2730;">取込み対象期間</div>
-        <div style="font-size:12px;color:#9a94a0;">今日から前後1ヵ月以内のタスクを対象とします。</div>
-      </div>
-
-      <!-- 自動同期トグル -->
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f4f1f1;margin-bottom:14px;">
-        <div>
-          <div style="font-size:14px;font-weight:600;color:#2a2730;">自動同期</div>
-          <div style="font-size:12px;color:#9a94a0;margin-top:2px;">アプリ起動時に自動取得</div>
-        </div>
-        <div id="notionAutoSyncToggle" onclick="toggleNotionAutoSync()"
-          style="width:44px;height:26px;border-radius:13px;background:#eee9ec;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0;">
-          <div id="notionAutoSyncThumb" style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,0.2);transition:left 0.2s;"></div>
-        </div>
-      </div>
-
-
         <div style="font-size:12px;font-weight:700;color:#2a2730;margin:4px 0 8px;">通知が来ないとき</div>
       <!-- 通知（テスト送信・貼り直し） -->
       <div style="border:1px solid #e0dcf3;border-radius:14px;padding:12px;margin-bottom:12px;background:#faf9ff;">
@@ -3335,16 +3234,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         <button onclick="_notifTapTest()" style="width:100%;box-sizing:border-box;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">🔔 テスト通知を送る（8秒後）</button>
         <button onclick="_notifTest2min()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;touch-action:manipulation;">🔔 2分後のテスト（タスクの通知と同じ経路）</button>
         <div id="notifLiveStatus" style="font-size:12px;line-height:1.5;margin-bottom:8px;color:#5a5769">予約の状態：確認中…</div>
-        <details style="margin-bottom:8px;">
-          <summary style="font-size:12px;color:#8b7cf6;cursor:pointer;font-weight:700;">通知サーバーの設定（Cloudflareの上限を避ける新しいサーバー）</summary>
-          <div style="margin-top:8px;">
-            <div style="font-size:11px;color:#9a94a0;line-height:1.5;margin-bottom:6px;">新しい通知サーバー（push-worker）のURLと合言葉を入力して保存すると、通知の予約をそちらに送ります。保存すると、通知の鍵が切り替わるので、自動で購読を作り直します。空欄で保存すると、これまでのサーバーに戻ります。</div>
-            <input id="pushSrvUrl" type="url" placeholder="https://〜.workers.dev" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:6px;font-family:inherit;">
-            <input id="pushSrvKey" type="password" placeholder="合言葉（PUSH_KEY）" autocapitalize="off" autocorrect="off" style="width:100%;box-sizing:border-box;border:1px solid #e2dde2;border-radius:10px;padding:10px;font-size:14px;margin-bottom:6px;font-family:inherit;">
-            <button onclick="pushServerSave()" style="width:100%;box-sizing:border-box;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:6px;-webkit-user-select:none;user-select:none;touch-action:manipulation;">保存して通知を貼り直す</button>
-            <button onclick="pushServerDiagnose()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:11px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;touch-action:manipulation;">🩺 通知サーバーを診断する</button>
-          </div>
-        </details>
         <button onclick="_notifStatusTap()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;-webkit-user-select:none;user-select:none;touch-action:manipulation;">📋 通知の予約状況を見る</button>
         <button onclick="_notifResubTap()" style="width:100%;box-sizing:border-box;background:#fff;color:#8b7cf6;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;">🔄 通知を貼り直す（購読を作り直す）</button>
       </div>
@@ -3374,61 +3263,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         <button onclick="tplForcePull()" style="width:100%;background:#2a2730;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;">⬇️ テンプレをWorkerから取得（この端末に反映）</button>
         <button onclick="tplCloudPush(true)" style="width:100%;background:#fff;color:#2a2730;border:1.5px solid #e2dde2;border-radius:12px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">⬆️ テンプレをWorkerへ送信（この端末を元に）</button>
         <div id="tplPullLog" style="background:#eef;border-radius:10px;padding:10px;font-size:12px;color:#334;min-height:32px;white-space:pre-wrap;line-height:1.6;margin-top:8px;">まだ実行していません</div>
-      </div>
-
-      <!-- ★セーフモード＆復旧（複製が起きた端末の安全な立て直し用） -->
-      <div style="border:1.5px solid #ef4444;border-radius:14px;padding:12px;margin-bottom:12px;background:#fff5f5;">
-        <div style="font-size:13px;font-weight:800;color:#b91c1c;margin-bottom:4px;">🛟 セーフモード（Notionへの書き込みを停止中）</div>
-        <div style="font-size:11px;color:#9b6b6b;margin-bottom:10px;line-height:1.6;">この端末が複製などで壊れた場合の立て直し用。今は自動書き込みを止めているので、Notionを汚さずに操作できます。<br>下のボタンで「この端末を捨ててNotionから取り直し」ます（Notionへは一切書き込みません）。</div>
-        <button onclick="restoreFromNotionDiscardLocal()" style="
-          width:100%;background:#ef4444;color:#fff;border:none;border-radius:12px;
-          padding:13px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">
-          ローカルを破棄してNotionから復元
-        </button>
-      </div>
-
-      <!-- 完了状態をNotionへ一括再送（ズレ修正・正しい端末で実行） -->
-      <button onclick="resyncAllDoneToNotion()" style="
-        width:100%;background:#4b3fd6;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg> 完了状態をNotionへ一括再送（この端末を正に）
-      </button>
-      <div id="resyncDoneLog" style="background:#eeecfb;border-radius:12px;padding:12px;font-size:12px;color:#4b3fd6;min-height:40px;white-space:pre-wrap;line-height:1.6;margin-bottom:12px;">まだ実行していません</div>
-
-      <!-- 日付（実行日）をNotionへ一括再送（ズレ修正・正しい端末で実行） -->
-      <button onclick="resyncAllDatesToNotion()" style="
-        width:100%;background:#c2410c;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg> 日付をNotionへ一括再送（この端末を正に）
-      </button>
-      <div id="resyncDatesLog" style="background:#fdece3;border-radius:12px;padding:12px;font-size:12px;color:#c2410c;min-height:40px;white-space:pre-wrap;line-height:1.6;margin-bottom:12px;">まだ実行していません</div>
-
-      <!-- 一般の繰り返しをNotionへ実体化（手動・観察可能） -->
-      <button onclick="materializeRepeatsToNotion()" style="
-        width:100%;background:#0a7d55;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg> 定期タスクをNotionへ実体化（前後2週間）
-      </button>
-      <div id="materializeLog" style="background:#eef7f2;border-radius:12px;padding:12px;font-size:12px;color:#2c6b52;min-height:40px;white-space:pre-wrap;line-height:1.6;margin-bottom:12px;">まだ実行していません</div>
-
-      <!-- Notionと突き合わせて習慣/繰り返しを修復（幽霊登録の直し・重複を作らず再登録） -->
-      <button onclick="reconcileInstancesWithNotion()" style="
-        width:100%;background:#0369a1;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:8px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg> Notionと突き合わせて習慣/繰り返しを修復
-      </button>
-      <div id="reconcileLog" style="background:#e6f2f9;border-radius:12px;padding:12px;font-size:12px;color:#0369a1;min-height:40px;white-space:pre-wrap;line-height:1.6;margin-bottom:12px;">まだ実行していません</div>
-
-      <!-- 習慣タスクをNotionへ強制登録（デバッグ/救済用） -->
-      <button onclick="debugSyncHabitsToNotion()" style="
-        width:100%;background:#8b7cf6;color:#fff;border:none;border-radius:14px;
-        padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:12px;">
-        <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg> 習慣タスクをNotionへ登録（診断）
-      </button>
-
-      <!-- 診断結果 -->
-      <div id="habitSyncDebugLog" style="background:#f0eefb;border-radius:12px;padding:12px;font-size:12px;color:#4a4a6a;min-height:40px;white-space:pre-wrap;line-height:1.6;margin-bottom:12px;">
-        「習慣タスクをNotionへ登録（診断）」を押すと、未登録の習慣タスクの内訳と登録結果がここに表示されます。
       </div>
 
       <!-- 同期ログ -->
@@ -3595,23 +3429,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   <div id="projectList"></div>
 </div>
 
-<!-- ===== AI 画面（チャット） ===== -->
-<div class="routine-screen" id="aiScreen">
-  <div class="ai-top">
-    <div style="font-size:17px;font-weight:800;color:#2a2730;"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5L4.5 10.5l5.5-2L12 3z"/></svg> AI アシスタント</div>
-    <div style="display:flex;gap:6px;">
-      <button class="ai-top-btn" onclick="aiNewChat()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg> 新規</button>
-      <button class="ai-top-btn" onclick="aiToggleSettings()"><svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/></svg></button>
-    </div>
-  </div>
-  <div id="aiSettingsBox" class="ai-settings-box" style="display:none;"></div>
-  <div id="aiMessages" class="ai-messages"></div>
-  <div class="ai-input-bar">
-    <textarea id="aiInput" class="ai-chat-input" rows="1" placeholder="メッセージを入力…"></textarea>
-    <button id="aiSendBtn" class="ai-send-btn" onclick="aiSend()">➤</button>
-  </div>
-</div>
-
 <!-- <span class="coin-ico"></span> コイン獲得トースト -->
 <div id="bulkDelOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:var(--z-confirm);align-items:center;justify-content:center;padding:24px;" onclick="if(event.target===this)bulkDelClose()">
   <div style="background:#fff;border-radius:20px;padding:20px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,0.25);">
@@ -3733,15 +3550,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     </span>
     <span class="nav-label">日課</span>
   </button>
-  <!-- AIタブは 2026-12-03 に非表示（機能のコードは残してある。戻すときはこのコメントを外し、下の勤怠タブと入れ替える）
-  <button class="bottom-nav-item" id="navAi" onclick="navAiGo()">
-    <span class="nav-ico">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/>
-      </svg>
-    </span>
-    <span class="nav-label">AI</span>
-  </button>
   -->
   <button class="bottom-nav-item" id="navAtt" onclick="navAttTap()">
     <span class="nav-ico">
@@ -3788,9 +3596,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="modal-header-top">
         <button class="modal-close" onclick="closeModal()">✕</button>
         <div style="display:flex;align-items:center;gap:8px;">
-          <button class="modal-ai" id="modalHeaderSplit" onclick="openSplitPop()" title="AIで細かく分ける" style="display:none;" aria-label="AIで分解">
-            <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
-          </button>
           <button class="modal-del" id="modalHeaderFocus" onclick="focusToggleTask()" title="今やるにする" style="display:none;background:#fff0e5;color:#c46a2e;font-size:20px;" aria-label="今やる">☆</button>
           <button class="modal-del" id="modalHeaderTimer" onclick="openTimerForEditingTask()" title="このタスクでタイマー" style="display:none;background:#f4f1ff;color:#6a5ae0;" aria-label="タイマー">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
@@ -4581,23 +4386,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   <button type="button" onclick="undoDelete()">元に戻す</button>
 </div>
 
-<!-- AIによるタスク分解 -->
-<div class="time-pop-overlay" id="splitPop" style="display:none;" onclick="if(event.target===this)closeSplitPop()">
-  <div class="time-pop-card" style="max-height:80dvh;display:flex;flex-direction:column;">
-    <div style="padding:18px 20px 2px;font-size:16px;font-weight:700;color:#2a2730;">細かく分ける</div>
-    <div id="splitParentName" style="padding:2px 20px 0;font-size:13px;font-weight:600;color:#8b7cf6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
-    <div id="splitStatus" style="padding:10px 20px 0;font-size:12px;color:#9a94a0;line-height:1.6;"></div>
-    <div id="splitList" style="flex:1;min-height:0;overflow-y:auto;padding:10px 20px 0;"></div>
-    <div style="padding:14px 20px 6px;display:flex;gap:8px;">
-      <button type="button" onclick="closeSplitPop()" style="flex:1;background:#f4f1f1;color:#45414b;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;">キャンセル</button>
-      <button type="button" id="splitApplyBtn" onclick="applySplit()" style="flex:1.4;background:#8b7cf6;color:#fff;border:none;border-radius:12px;padding:12px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;">この内容で作成</button>
-    </div>
-    <div style="padding:0 20px 16px;">
-      <button type="button" onclick="runSplit()" style="width:100%;background:none;color:#9a94a0;border:none;padding:8px;font-size:12.5px;font-family:inherit;cursor:pointer;">別の案を出す</button>
-    </div>
-  </div>
-</div>
-
 <!-- 定期タスクの削除範囲 -->
 <div class="time-pop-overlay" id="repDelPop" style="display:none;" onclick="if(event.target===this)closeRepeatDeletePop()">
   <div class="time-pop-card">
@@ -4775,7 +4563,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //   Notion 連携システム / Google Calendar 連携システム
   //   繰り返しシリーズの終了に合わせて … gcalStopSeries（GCの繰り返しも止める）
   //   GCal 予定の編集 / 編集パネル …… Google風の予定シート
-  //   タスク計測（タイマー） / 天気 & 洗濯パネル / LINE連携
+  //   タスク計測（タイマー） / 天気 & 洗濯パネル
   //   ── 2026-12-02〜03 に足したもの（理由・戻し方は CLAUDE.md の「6. 大きな変更の早見表」）──
   //   アラームの種類（2026-12 改訂） … normAlarmPat（なし/オンタイム/ゆるめ/しっかり/🏃おでかけ）
   //   🏃おでかけ：出発時刻から逆算 … outingSteps / parseTransit（乗換案内の「移動」予定）
@@ -5243,151 +5031,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // ・1件ごとに成否をログ、失敗しても止まらず残りはキュー保持で後日自動再送
   const RESYNC_WINDOW_DAYS = 30;
   let _resyncRunning = false;
-  async function resyncAllDoneToNotion(){
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) {
-      alert('Notion設定を先に保存してください'); return;
-    }
-    if (_resyncRunning) { alert('再送を実行中です。しばらくお待ちください。'); return; }
-    const logEl = document.getElementById('resyncDoneLog');
-    const log = m => { if (logEl) logEl.textContent = (logEl.textContent === 'まだ実行していません' ? '' : logEl.textContent) + m + '\n'; };
-
-    const today0 = new Date(); today0.setHours(0,0,0,0);
-    const cutoff = today0.getTime() - RESYNC_WINDOW_DAYS * 86400000;
-    const recentEnough = t => {
-      // 実行日 or 完了日が直近ならtrue。日付が全く無いものは対象に含める（少数のはず）
-      const ds = (t['(A)実行日'] && t['(A)実行日'].start) || t._habitDate || '';
-      if (!ds) return true;
-      const tm = new Date(ds).getTime();
-      return isNaN(tm) ? true : (tm >= cutoff);
-    };
-    // 送るのは「完了済み × Notionリンク済み × 直近」だけ
-    const targets = (tasks||[]).filter(t => t && t._notionId && t['(A)done'] && recentEnough(t));
-    if (!targets.length) { alert('直近' + RESYNC_WINDOW_DAYS + '日以内で、完了済みのNotionリンク済みタスクが見つかりませんでした。'); return; }
-
-    if (!confirm(
-      'この端末で「完了」になっているタスクのうち、直近' + RESYNC_WINDOW_DAYS + '日以内の ' + targets.length + ' 件を、'
-      + 'Notion側も「完了」に揃えます。\n\n'
-      + '※ 必ず「完了操作をした正しい端末（iPhone）」で実行してください。\n'
-      + '※ レート制限を避けるため1件ずつ送るので、少し時間がかかります。\n'
-      + '※ 事前に「⬇️ データを書き出す」でバックアップ推奨。\n\n実行しますか？')) return;
-
-    if (logEl) logEl.textContent = '';
-    _resyncRunning = true;
-    const props = notionSettings.props || NOTION_PROP_DEFAULT;
-    let ok = 0, ng = 0;
-    log('送信開始: 完了' + targets.length + '件（1件ずつ）…');
-    try {
-      for (let i = 0; i < targets.length; i++) {
-        const t = targets[i];
-        try {
-          const body = { properties: {} };
-          body.properties[props.done] = { checkbox: true };
-          await notionApiCall('/pages/' + t._notionId, 'PATCH', body);
-          dequeueNotionDone(t._notionId);
-          ok++;
-        } catch(e) {
-          ng++;
-          enqueueNotionDone(t._notionId, true);   // 失敗分はキューに残す（後で自動再送）
-          const msg = String((e && e.message) || e || '');
-          if (ng <= 5) log('  ✕ ' + (t.name || '') + ' : ' + msg.slice(0, 40));
-        }
-        if ((i + 1) % 20 === 0) log('  …' + (i + 1) + '/' + targets.length + ' 件処理');
-        await new Promise(r => setTimeout(r, 350));   // レート制限回避の間隔
-      }
-      log('完了: 反映 ' + ok + ' 件' + (ng ? ' / 失敗 ' + ng + ' 件（キュー保持→次回オンライン時に自動再送）' : ''));
-      log('Notion側の完了チェックが揃ったか確認してください。');
-    } finally { _resyncRunning = false; }
-  }
-  window.resyncAllDoneToNotion = resyncAllDoneToNotion;
 
   // 日付ズレ一括修正: この端末のローカルを「正」として、直近のNotionリンク済みタスクの
   // 内容（実行日＝日付クリア含む・名前など）をNotionへ一括再送する。
   // ・1件ずつ間隔をあけて送信（Load failed/レート制限回避）
   // ・1件ごとに成否をログ、失敗しても止まらず残りは編集キュー保持で後日自動再送
   let _resyncDatesRunning = false;
-  async function resyncAllDatesToNotion(){
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) {
-      alert('Notion設定を先に保存してください'); return;
-    }
-    if (_resyncDatesRunning) { alert('再送を実行中です。しばらくお待ちください。'); return; }
-    const logEl = document.getElementById('resyncDatesLog');
-    const log = m => { if (logEl) logEl.textContent = (logEl.textContent === 'まだ実行していません' ? '' : logEl.textContent) + m + '\n'; };
-
-    const today0 = new Date(); today0.setHours(0,0,0,0);
-    const cutoff = today0.getTime() - RESYNC_WINDOW_DAYS * 86400000;
-    const recentEnough = t => {
-      const ds = (t['(A)実行日'] && t['(A)実行日'].start) || t._habitDate || '';
-      if (!ds) return true;                       // 日付なし（クリア済み等）は対象に含める
-      const tm = new Date(ds).getTime();
-      return isNaN(tm) ? true : (tm >= cutoff);
-    };
-    // 対象: 普通のタスクのみ。繰り返し実体化インスタンス(_habitTemplateId付き)や
-    // テンプレは、別端末での二重生成の原因になるので一括再送から除外する。
-    const targets = (tasks||[]).filter(t =>
-      t && t._notionId && recentEnough(t)
-      && !t._habitTemplateId
-      && t._type !== 'repeat' && t._type !== 'repeat_ended'
-      && !isRoutineKind(t)
-    );
-    if (!targets.length) { alert('対象タスクが見つかりませんでした。'); return; }
-
-    if (!confirm(
-      'この端末の日付（実行日）を「正」として、直近' + RESYNC_WINDOW_DAYS + '日ぶんの ' + targets.length + ' 件を Notion に送り直します。\n'
-      + '（日付をクリアしたものは、Notion側も空にします）\n\n'
-      + '※ 必ず「正しい方の端末」で実行してください。\n'
-      + '※ 1件ずつ送るので少し時間がかかります。\n'
-      + '※ 事前に「⬇️ データを書き出す」でバックアップ推奨。\n\n実行しますか？')) return;
-
-    if (logEl) logEl.textContent = '';
-    _resyncDatesRunning = true;
-    let ok = 0, ng = 0;
-    log('送信開始: ' + targets.length + '件（1件ずつ）…');
-    try {
-      for (let i = 0; i < targets.length; i++) {
-        const t = targets[i];
-        try {
-          await notionApiCall('/pages/' + t._notionId, 'PATCH', { properties: taskToNotionProps(t) });
-          dequeueNotionEdit(t._notionId);
-          ok++;
-        } catch(e) {
-          ng++;
-          enqueueNotionEdit(t._notionId);         // 失敗分は編集キューに残す（後で自動再送）
-          const msg = String((e && e.message) || e || '');
-          if (ng <= 5) log('  ✕ ' + (t.name || '') + ' : ' + msg.slice(0, 40));
-        }
-        if ((i + 1) % 20 === 0) log('  …' + (i + 1) + '/' + targets.length + ' 件処理');
-        await new Promise(r => setTimeout(r, 350));
-      }
-      log('完了: 反映 ' + ok + ' 件' + (ng ? ' / 失敗 ' + ng + ' 件（キュー保持→次回オンライン時に自動再送）' : ''));
-      log('Notion側の日付が揃ったか確認してください。');
-    } finally { _resyncDatesRunning = false; }
-  }
-  window.resyncAllDatesToNotion = resyncAllDatesToNotion;
 
   // 復旧用: この端末のローカルタスクを破棄し、Notionから引き直す（Notionへは一切書き込まない）。
   // 複製などローカルが壊れた端末を、正しいNotionの状態に戻すためのもの。
-  async function restoreFromNotionDiscardLocal(){
-    if (!window.SAFE_MODE) {
-      if (!confirm('注意: 今セーフモードがOFFです。復元中に書き込みが起きる恐れがあります。\nセーフモードONで実行することを強く推奨します。\nこのまま続けますか？')) return;
-    }
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) { alert('Notion設定を先に保存してください'); return; }
-    if (!confirm('この端末のローカルのタスクを破棄し、Notionから丸ごと取り直します。\n（Notion側には何も書き込みません＝安全な一方通行）\n\n複製などで壊れた表示を、正しいNotionの状態に戻します。実行しますか？')) return;
-    try {
-      // タスクだけ破棄（設定・コイン等は残す）。習慣インスタンスの再展開キャッシュも消す。
-      tasks = [];
-      localStorage.setItem('tasks', JSON.stringify(tasks));
-      try { localStorage.removeItem('notionEditQueue'); } catch(e){}
-      try { localStorage.removeItem('notionDoneQueue'); } catch(e){}
-      try { localStorage.removeItem('notionArchiveQueue'); } catch(e){}
-      alert('ローカルを破棄しました。Notionから取り込みます…（完了後に自動で再読み込みします）');
-      // GETのみのフル同期でNotionから取得（SAFE_MODEなのでpushは全てスキップされる）
-      try { await notionFullSync(); } catch(e){ console.error('復元中エラー', e); }
-      location.reload();
-    } catch(e) {
-      alert('復元に失敗しました: ' + ((e && e.message) || e));
-    }
-  }
-  window.restoreFromNotionDiscardLocal = restoreFromNotionDiscardLocal;
   try{ window.addEventListener('online', function(){ flushNotionDoneQueue(); }); }catch(e){}
 
   // ============================================================
@@ -8026,7 +7678,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       document.getElementById('taskNameInput').value = task.name;
       document.getElementById('editActions').style.display = 'flex';
       { const _ht = document.getElementById('modalHeaderTimer'); if (_ht) _ht.style.display = 'flex'; } { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'flex';
-        const _hs = document.getElementById('modalHeaderSplit'); if (_hs) _hs.style.display = 'flex'; }
+        }
       timerRenderForTask(editingTaskId);
       updateActualBadge();
       updateModalIcon();
@@ -8109,7 +7761,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       document.getElementById('taskNameInput').value = '';
       document.getElementById('editActions').style.display = 'none';
       { const _ht = document.getElementById('modalHeaderTimer'); if (_ht) _ht.style.display = 'none'; } { const _hd = document.getElementById('modalHeaderDelete'); if (_hd) _hd.style.display = 'none';
-        const _hs = document.getElementById('modalHeaderSplit'); if (_hs) _hs.style.display = 'none'; }
+        }
       { const _tp = document.getElementById('timerPanel'); if (_tp) _tp.style.display = 'none'; }
       { const _sp = document.getElementById('subtaskPanel'); if (_sp) _sp.style.display = 'none'; }
       document.getElementById('modalSubtitle').textContent = '・あとで';
@@ -12806,151 +12458,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     }
   }
 
-  // ── AIでタスクを細かく分ける ──
-  let _splitTaskId = null, _splitItems = [];
 
-  function openSplitPop() {
-    if (!editingTaskId) return;
-    const t = tasks.find(x => x.id === editingTaskId);
-    if (!t) return;
-    const nameEl = document.getElementById('taskNameInput');
-    const nm = (nameEl && nameEl.value.trim()) || t.name || '';
-    if (!nm) { alert('先にタスク名を入れてください。'); return; }
-    _splitTaskId = editingTaskId;
-    _splitItems = [];
-    document.getElementById('splitParentName').textContent = nm;
-    document.getElementById('splitList').innerHTML = '';
-    document.getElementById('splitPop').style.display = 'flex';
-    runSplit();
-  }
-  function closeSplitPop() {
-    document.getElementById('splitPop').style.display = 'none';
-    _splitTaskId = null; _splitItems = [];
-  }
 
-  async function runSplit() {
-    const t = tasks.find(x => x.id === _splitTaskId);
-    if (!t) return;
-    const nameEl = document.getElementById('taskNameInput');
-    const nm = (nameEl && nameEl.value.trim()) || t.name || '';
-    const st = document.getElementById('splitStatus');
-    const btn = document.getElementById('splitApplyBtn');
-    st.textContent = 'AIが手順を考えています…';
-    document.getElementById('splitList').innerHTML = '';
-    if (btn) btn.disabled = true;
 
-    const estH = (typeof t['(C)見込み/h'] === 'number' && t['(C)見込み/h'] > 0) ? t['(C)見込み/h'] : null;
-    const kind = t['(B)種類'] || '';
-    const sys = 'あなたは作業を実行可能な手順に分解するアシスタントです。'
-      + '与えられたタスクを、それぞれ単独で着手できる小さな手順に分けてください。'
-      + '出力はJSONのみ。{"items":[{"name":"手順名","min":所要分}]} の形式で、3〜6個。'
-      + 'name は日本語で25文字以内、動詞で終える。min は5〜240の整数。'
-      + (estH ? ('全体の見込みは約' + Math.round(estH * 60) + '分なので、合計がそれに近くなるようにしてください。') : '')
-      + '説明文やマークダウンは一切書かないこと。';
-    const msg = [{ role: 'user', content: 'タスク: ' + nm + (kind ? ('\n種類: ' + kind) : '') }];
 
-    try {
-      const data = await aiCallWithFallback(sys, msg, (aiSettings && aiSettings.model) || 'gemini-2.5-flash');
-      const raw = aiResponseText(data);
-      const obj = aiExtractJson(raw);
-      const items = (obj && Array.isArray(obj.items)) ? obj.items : [];
-      if (!items.length) throw new Error('分解できませんでした');
-      _splitItems = items.slice(0, 8).map(it => ({
-        name: String(it.name || '').trim().slice(0, 60),
-        min: Math.max(5, Math.min(240, Math.round(Number(it.min) || 15))),
-        on: true,
-      })).filter(x => x.name);
-      st.textContent = 'チェックを外したり、名前・分数を直せます。';
-      renderSplitList();
-    } catch (e) {
-      st.textContent = '⚠ ' + (e && e.message ? e.message : '失敗しました') + '（「別の案を出す」で再試行できます）';
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-
-  function renderSplitList() {
-    const el = document.getElementById('splitList');
-    if (!el) return;
-    el.innerHTML = _splitItems.map((it, i) =>
-      '<div class="sp-item">'
-      + '<input type="checkbox" ' + (it.on ? 'checked' : '') + ' onchange="_splitItems[' + i + '].on=this.checked;renderSplitSum()">'
-      + '<input class="nm" value="' + _escapeHtml(it.name) + '" oninput="_splitItems[' + i + '].name=this.value">'
-      + '<input class="mn" type="number" min="5" max="240" step="5" value="' + it.min + '" oninput="_splitItems[' + i + '].min=parseInt(this.value)||0;renderSplitSum()">'
-      + '<span class="unit">分</span>'
-      + '</div>'
-    ).join('') + '<div class="sp-sum" id="splitSum"></div>';
-    renderSplitSum();
-  }
-  function renderSplitSum() {
-    const el = document.getElementById('splitSum');
-    if (!el) return;
-    const on = _splitItems.filter(x => x.on);
-    const sum = on.reduce((a, x) => a + (x.min || 0), 0);
-    const t = tasks.find(x => x.id === _splitTaskId);
-    const estH = t && typeof t['(C)見込み/h'] === 'number' ? t['(C)見込み/h'] : 0;
-    el.textContent = on.length + '件 / 合計 ' + fmtMinShort(sum)
-      + (estH > 0 ? '（元の見込み ' + fmtMinShort(Math.round(estH * 60)) + '）' : '');
-  }
-
-  async function applySplit() {
-    const parent = tasks.find(x => x.id === _splitTaskId);
-    if (!parent) return closeSplitPop();
-    const picked = _splitItems.filter(x => x.on && x.name.trim());
-    if (!picked.length) { alert('作成する手順を1つ以上選んでください。'); return; }
-    const btn = document.getElementById('splitApplyBtn');
-    if (btn) { btn.disabled = true; btn.textContent = '作成中…'; }
-
-    const created = [];
-    picked.forEach((it, i) => {
-      const nt = {
-        id: (Date.now() + i).toString(),
-        _notionId: null,
-        _type: parent._type === 'time' ? 'time' : 'later',
-        name: it.name.trim(),
-        '(A)done': false,
-        '(A)実行日': parent['(A)実行日'] ? { ...parent['(A)実行日'] } : null,
-        '(B)種類': parent['(B)種類'] || null,
-        '(B)実行期間': parent['(B)実行期間'] || null,
-        '(C)見込み/h': Math.round((it.min / 60) * 100) / 100,
-        '(e)memo': '',
-        '(e)URL': '',
-        _repeatConfig: null,
-        _legacyTags: [],
-        _localLastEdited: new Date().toISOString(),
-      };
-      tasks.push(nt);
-      created.push(nt);
-    });
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-    try { renderTimeline(); } catch(e) {}
-    try { renderLater(); } catch(e) {}
-    closeSplitPop();
-
-    // Notionへ登録。親アイテムのリレーションは作成時に一緒に送る（1リクエストで済む）
-    if (notionLinked() && notionSettings.dbId) {
-      const pp = (notionSettings.props && notionSettings.props.parent) || '(d)親アイテム';
-      for (const nt of created) {
-        try {
-          const props = taskToNotionProps(nt);
-          if (parent._notionId) props[pp] = { relation: [{ id: parent._notionId }] };
-          const page = await notionApiCall('/pages', 'POST', {
-            parent: { database_id: notionSettings.dbId },
-            properties: props,
-          });
-          if (page && page.id) {
-            nt._notionId = page.id; nt._source = 'notion';
-            // 親のサブアイテム欄に即座に出るよう、ローカルの relation も更新しておく
-            if (!Array.isArray(parent._subIds)) parent._subIds = [];
-            if (!parent._subIds.includes(page.id)) parent._subIds.push(page.id);
-            nt._parentIds = parent._notionId ? [parent._notionId] : [];
-          }
-        } catch (e) { console.error('サブタスク登録に失敗', e); }
-      }
-      localStorage.setItem('tasks', JSON.stringify(tasks));
-      try { renderTimeline(); renderLater(); } catch(e) {}
-    }
-  }
 
   let _repDelId = null;
   function openTaskFromRepeatView(id) {
@@ -13358,45 +12869,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
 
   // 手動実行: 非日課の繰り返しを ±2週間ぶん実体化して Notion 登録
-  async function materializeRepeatsToNotion() {
-    if (!REPEAT_AS_TASKS) { alert('定期タスクは日ごとのタスクを作らない形になりました（完了したかどうかだけを記録します）。このボタンは使いません。'); return; }
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) {
-      alert('Notion設定を先に保存してください'); return;
-    }
-    if (!confirm('仕事などの定期タスクを、前後2週間ぶん個別タスクとしてNotionに登録します。\n\n※ 念のため先に「⬇️ データを書き出す」でバックアップを取ることを推奨します。\n実行しますか？')) return;
-    const logEl = document.getElementById('materializeLog');
-    const log = m => { if (logEl) logEl.textContent = (logEl.textContent === 'まだ実行していません' ? '' : logEl.textContent) + m + '\n'; };
-    if (logEl) logEl.textContent = '';
-    log('① まずNotionから最新を取得（重複防止のため）…');
-    try { await notionFullSync(); } catch (e) { log('⚠️ 同期エラー: ' + (e.message || e)); }
-
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const startD = new Date(today); startD.setDate(today.getDate() - HABIT_PAST_DAYS);
-    const endD = new Date(today); endD.setDate(today.getDate() + HABIT_FUTURE_DAYS);
-    const templates = (tasks || []).filter(t => t && t._type === 'repeat' && !isRoutineKind(t) && !t._habitTemplateId);
-    log(`② 対象の繰り返しテンプレ: ${templates.length}件`);
-    let created = 0;
-    templates.forEach(tpl => {
-      let cur = new Date(startD);
-      while (cur <= endD) {
-        if (_repeatOccursOnDay(tpl, cur)) {
-          const ds = ymd(cur);
-          if (!hasInstanceForRepeat(tpl, ds) && !isHabitSkipped(tpl.id, ds)) {
-            const inst = _makeRepeatInstance(tpl, ds);
-            tasks.push(inst);
-            pushHabitInstanceToNotion(inst); // _notionId が付くまで多重pushはガード済み
-            created++;
-          }
-        }
-        cur.setDate(cur.getDate() + 1);
-      }
-    });
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-    try { notifyTasksChanged(); } catch (e) {}
-    log(`③ 生成: ${created}件（Notion登録はバックグラウンドで進行）`);
-    log('完了。数十秒後にNotion側をご確認ください。重複が見えたら「⬆️ 読み込む」でバックアップから戻せます。');
-  }
-  window.materializeRepeatsToNotion = materializeRepeatsToNotion;
 
   // 自動: 非日課の繰り返しを「先2週間ぶん」だけ静かにNotionへ実体化（1日1回・重複ガード）
   let _autoMatRunning = false;
@@ -13450,114 +12922,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //  ・幽霊登録(ローカルは_notionIdありだがNotionに実物なし)→ _notionIdをクリアして再登録対象に
   //  ・Notionに実物あり(重複防止 or 名前+日付で一致)→ そのページにリンク(重複作成しない)
   //  ・未登録→ 1件ずつ登録(レート制限対応)
-  async function reconcileInstancesWithNotion() {
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) { alert('Notion設定を先に保存してください'); return; }
-    const logEl = document.getElementById('reconcileLog');
-    const log = m => { if (logEl) logEl.textContent = (logEl.textContent === 'まだ実行していません' ? '' : logEl.textContent) + m + '\n'; };
-    if (logEl) logEl.textContent = '';
-    log('① Notionから全件取得中…');
-    let notionTasks;
-    try { notionTasks = await notionFetchTasks(); } catch(e){ log('取得エラー: ' + ((e&&e.message)||e)); return; }
-    if (!Array.isArray(notionTasks)) { log('取得に失敗しました'); return; }
-
-    const notionIdSet = new Set(notionTasks.map(t => t._notionId));
-    const dedupMap = {};     // "tid|date" -> notionId（重複防止プロパティ由来）
-    const nameDateMap = {};  // "name|date" -> notionId（フォールバック）
-    notionTasks.forEach(t => {
-      const d = (t['(A)実行日'] && t['(A)実行日'].start) ? t['(A)実行日'].start.substring(0,10) : (t._habitDate || '');
-      if (t._habitTemplateId && (t._habitDate || d)) dedupMap[t._habitTemplateId + '|' + (t._habitDate || d)] = t._notionId;
-      if (d) nameDateMap[String(t.name||'').trim() + '|' + d] = t._notionId;
-    });
-    log('② Notion実物: ' + notionTasks.length + '件（紐づけ情報あり: ' + Object.keys(dedupMap).length + '件）');
-
-    // 非日課の繰り返し（仕事の曜日指定など）は、実体化していないとインスタンスが無く登録対象にならない。
-    // ここで前後 HABIT_*_DAYS ぶんを曜日どおりに生成しておく（_repeatOccursOnDay は daysOfWeek 対応）。
-    try {
-      const _t0 = new Date(); _t0.setHours(0,0,0,0);
-      const _s = new Date(_t0); _s.setDate(_t0.getDate() - HABIT_PAST_DAYS);
-      const _e = new Date(_t0); _e.setDate(_t0.getDate() + HABIT_FUTURE_DAYS);
-      const _reptpls = REPEAT_AS_TASKS ? (tasks||[]).filter(t => t && t._type === 'repeat' && !isRoutineKind(t) && !t._habitTemplateId) : [];
-      let _made = 0;
-      _reptpls.forEach(tpl => {
-        let cur = new Date(_s);
-        while (cur <= _e) {
-          if (_repeatOccursOnDay(tpl, cur)) {
-            const ds = ymd(cur);
-            if (!hasInstanceForRepeat(tpl, ds)) { tasks.push(_makeRepeatInstance(tpl, ds)); _made++; }
-          }
-          cur.setDate(cur.getDate() + 1);
-        }
-      });
-      if (_made > 0) { localStorage.setItem('tasks', JSON.stringify(tasks)); log('・繰り返し(曜日指定など)を展開: ' + _made + '件生成'); }
-    } catch(e) { log('展開スキップ: ' + ((e&&e.message)||e)); }
-
-    const insts = tasks.filter(t => t && t._habitTemplateId && t._type !== 'repeat' && t._type !== 'repeat_ended');
-    let ghosts = 0, relinked = 0, needReg = 0;
-    insts.forEach(t => {
-      const d = t._habitDate || (t['(A)実行日'] && t['(A)実行日'].start ? t['(A)実行日'].start.substring(0,10) : '');
-      const sig = t._habitTemplateId + '|' + d;
-      const hit = dedupMap[sig] || nameDateMap[String(t.name||'').trim() + '|' + d];
-      if (hit) {
-        if (t._notionId !== hit) { t._notionId = hit; t._source = 'notion'; relinked++; }  // 実物にリンク
-      } else if (t._notionId && !notionIdSet.has(t._notionId)) {
-        t._notionId = null; delete t._notionPushing; ghosts++;   // 幽霊→クリア
-      }
-      if (!t._notionId) needReg++;
-    });
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-    log('③ 幽霊クリア: ' + ghosts + '件 / 実物に再リンク: ' + relinked + '件 / 未登録: ' + needReg + '件');
-
-    if (needReg > 0) {
-      if (window.SAFE_MODE) { log('⚠️ セーフモードON中は登録できません。window.SAFE_MODE を false にして再実行してください。'); }
-      else {
-        const toReg = insts.filter(t => !t._notionId);
-        log('④ 未登録 ' + toReg.length + '件を1件ずつ登録します…');
-        const props = notionSettings.props || NOTION_PROP_DEFAULT;
-        let ok = 0, ng = 0;
-        for (let i = 0; i < toReg.length; i++) {
-          const t = toReg[i];
-          if (t._notionId) { continue; }
-          // 送信前に、実行日が壊れている(開始>=終了 等)なら組み直す。
-          try {
-            const j = t['(A)実行日'];
-            if (j && j.start && j.end && !t._allDay) {
-              const s = new Date(j.start), e = new Date(j.end);
-              if (!(s < e)) {
-                // テンプレの所要から作り直す（深夜またぎ対応の _buildTimedJisseki を使用）
-                const tpl = tasks.find(x => x.id === t._habitTemplateId);
-                const durMin = Math.round(((tpl && tpl['(C)見込み/h']) || t['(C)見込み/h'] || 0) * 60);
-                const ds = (t._habitDate || String(j.start).substring(0,10));
-                const startHHMM = String(j.start).substring(11,16) || '07:00';
-                t['(A)実行日'] = _buildTimedJisseki(ds, startHHMM, durMin);
-              }
-            }
-          } catch(_e) {}
-          try {
-            const page = await notionApiCall('/pages', 'POST', {
-              parent: { database_id: notionSettings.dbId },
-              properties: taskToNotionProps(t),
-            });
-            if (page && page._safeModeSkipped) { log('  ✕ セーフモードで送信されませんでした'); break; }
-            t._notionId = page.id; t._source = 'notion';
-            localStorage.setItem('tasks', JSON.stringify(tasks));
-            ok++;
-            if (ok <= 3 || ok % 10 === 0) log('  ✓ ' + ok + '件目 登録: ' + (t.name || '') + ' (' + (t._habitDate || '') + ')');
-          } catch(e) {
-            ng++;
-            const msg = String((e && e.message) || e || '');
-            if (ng <= 8) log('  ✕ 失敗: ' + (t.name || '') + ' → ' + msg.slice(0, 60));
-          }
-          await new Promise(r => setTimeout(r, 400));
-        }
-        log('完了: 登録 ' + ok + '件 / 失敗 ' + ng + '件');
-        if (ng > 0) log('※ 失敗が多い場合は Notion/Worker の通信不良です。少し待って再実行してください。');
-      }
-    } else {
-      log('④ 未登録なし。すべてNotionと一致しています。');
-    }
-    try { notifyTasksChanged(); } catch(e){}
-  }
-  window.reconcileInstancesWithNotion = reconcileInstancesWithNotion;
 
   // 2026-12-10 日課をタスクにしない形への移行（何度動いても同じ結果になる）：
   //  ①以前のタスクで「完了」にした日課を、達成の記録（habitHistory）へ写す（連続回数を正しく数えるため。タスクは消さない）
@@ -13769,68 +13133,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       + (pendingAfter ? `\n（${pendingAfter}件は未接続/失敗のため保留 → 次回オンライン時に自動再送）` : ''));
   }
 
-  function debugSyncHabitsToNotion() {
-    const logEl = document.getElementById('habitSyncDebugLog');
-    const setLog = (s) => { if (logEl) logEl.textContent = s; };
-
-    if ((!notionSettings.token && !notionSettings.managed) || !notionSettings.dbId) {
-      setLog('❌ Notion未設定です（token または dbId が空）。\n「設定」タブでトークンとデータベースIDを入力して保存してください。');
-      return;
-    }
-    window._habitSyncErrors = [];
-    const today = new Date(); today.setHours(0,0,0,0);
-    const targets = tasks.filter(t => {
-      if (!isRoutineKind(t)) return false;
-      if (t._type === 'repeat' || t._type === 'repeat_ended') return false;
-      if (t._notionId || t._notionPushing) return false;
-      const j = t['(A)実行日']; if (!j || !j.start) return false;
-      const d = new Date(j.start); d.setHours(0,0,0,0);
-      const diff = Math.round((d - today) / 86400000);
-      return diff >= -HABIT_PAST_DAYS && diff <= HABIT_FUTURE_DAYS;
-    });
-
-    const habitKindCount = tasks.filter(t => isRoutineKind(t)).length;
-    const tplCount = tasks.filter(t => isRoutineKind(t) && (t._type==='repeat'||t._type==='repeat_ended')).length;
-    const instWithTplId = tasks.filter(t => isRoutineKind(t) && t._habitTemplateId).length;
-    const alreadySynced = tasks.filter(t => isRoutineKind(t) && t._notionId).length;
-
-    let msg = `【診断結果】\n`;
-    msg += `習慣タスク総数: ${habitKindCount}\n`;
-    msg += `・テンプレ本体: ${tplCount}\n`;
-    msg += `・テンプレ紐づき(_habitTemplateId): ${instWithTplId}\n`;
-    msg += `・Notion登録済み: ${alreadySynced}\n`;
-    msg += `・未登録で今回登録を試みる分: ${targets.length}\n`;
-    if (targets.length) {
-      msg += `\n登録対象（最大10件表示）:\n`;
-      msg += targets.slice(0,10).map(t => ` ・${t.name}（${(t['(A)実行日'].start||'').substring(0,10)}）`).join('\n');
-      msg += `\n\n⏳ 登録中… 数秒後に結果を表示します。`;
-    } else {
-      msg += `\n登録対象がありません。\n`;
-      msg += `※登録済み数が0なのに対象も0の場合、習慣タスクが「種類=習慣」になっていないか、実行日が無い可能性があります。`;
-    }
-    setLog(msg);
-
-    if (targets.length === 0) return;
-
-    targets.forEach(t => pushHabitInstanceToNotion(t));
-
-    setTimeout(() => {
-      const errs = window._habitSyncErrors || [];
-      const nowSynced = tasks.filter(t => isRoutineKind(t) && t._notionId).length;
-      let r = `【登録結果】\n`;
-      r += `登録を試みた件数: ${targets.length}\n`;
-      r += `Notion登録済み（実行後）: ${nowSynced}\n`;
-      if (errs.length === 0) {
-        r += `\n✅ エラーなし。Notion側に反映されているか確認してください。\n反映まで少し時間がかかる場合があります。`;
-      } else {
-        r += `\n❌ エラー ${errs.length}件:\n`;
-        r += errs.slice(0,5).map(e => ` ・${e.name}（${e.date||''}）: ${e.error}`).join('\n');
-        r += `\n\nこのエラー文言を開発者に伝えると原因を特定できます。`;
-      }
-      setLog(r);
-    }, 4500);
-  }
-  window.debugSyncHabitsToNotion = debugSyncHabitsToNotion;
 
   // 編集時: 未来の該当しなくなったインスタンスを削除し、Notionもアーカイブ
   // （過去・今日のインスタンスは記録として残す）
@@ -15220,58 +14522,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try { if (typeof _notifMsg==='function') _notifMsg('通知機能の読み込みが未完了です。アプリを完全終了→再起動してからお試しください。'); else alert('機能の読み込み待ちです。アプリを再起動してください。'); } catch(e){}
   };
   // ボタン入口（即フィードバック）
-  // 通知サーバーの設定を保存 → 鍵が変わるので購読を作り直し、全部の通知を送り直す
-  // 新しい通知サーバーの診断：設定が正しいか／Cronが動いているか／Appleに受け付けられるか／この端末の予約が届いているか
-  window.pushServerDiagnose = async function(){
-    const L = []; let bad = 0;
-    const add = (ok, text, fix) => { L.push((ok ? '✅ ' : '⚠️ ') + text); if (!ok) { bad++; if (fix) L.push('    → ' + fix); } };
-    try {
-      _notifMsg('通知サーバーを診断しています…（数秒）');
-      const c = _pushCfg(); const p = _mzPush();
-      if (!c) { _notifMsg('新しい通知サーバーが未設定です。\nURLと合言葉を入力して「保存して通知を貼り直す」を押してください。\n（いまは、これまでのサーバーを使っています）'); return; }
-      if (c.key && /[^\x21-\x7e]/.test(c.key)) { _notifMsg('⚠️ 合言葉に、全角文字や空白が含まれています\n\n    → 合言葉は半角の英数字と記号だけです。push-worker-keys.txt の PUSH_KEY の値を、そのままコピーして貼り直してください'); return; }
-      const H = _chalHeaders();
-      let st = null, code = 0;
-      try { const r = await fetch(c.url + '/status?client=' + encodeURIComponent((p && p.client ? p.client : 'c') + '-task'), { headers: H }); code = r.status; if (r.ok) st = await r.json(); } catch(e){ add(false, 'サーバーに接続できません（' + (e && e.message || e) + '）', 'URLが正しいか（https://〜.workers.dev）、WorkerがデプロイされているかをCloudflareで確認してください'); }
-      if (code === 401) add(false, '合言葉が違います（401）', 'アプリの合言葉と、Cloudflareのシークレット PUSH_KEY を同じにしてください');
-      else if (code && code !== 200) add(false, 'サーバーの返事が正常ではありません（HTTP ' + code + '）', 'WorkerのURLと、コードが正しく貼られているかを確認してください');
-      if (st && st.check) {
-        const k = st.check;
-        add(!!k.kv, 'KVの接続（PUSH_KV）', 'Worker → 設定 → バインディング で、KV Namespace を変数名 PUSH_KV で追加してください');
-        add(!!k.vapidPrivate, '秘密鍵（VAPID_PRIVATE_JWK）', 'push-worker-keys.txt の「VAPID_PRIVATE_JWK」の値を、そのまま（{ から } まで）貼り直してください');
-        add(!!k.vapidPair, '秘密鍵と公開鍵が対になっている', 'VAPID_PUBLIC と VAPID_PRIVATE_JWK は、push-worker-keys.txt の同じ組の値を使ってください');
-        add(String(k.vapidPublic || '') === NEW_PUSH_VAPID, '公開鍵がアプリと一致している', 'VAPID_PUBLIC を push-worker-keys.txt の値に直してください（アプリは別の鍵で購読しています）');
-        add(k.subject === 'ok', 'VAPID_SUBJECT（メールアドレスの形式）', 'mailto:あなたのメールアドレス の形で設定してください（未設定でも動きますが、設定を推奨します）');
-        const age = k.lastTick ? (st.now - k.lastTick) : null;
-        add(age !== null && age < 15 * 60 * 1000, age === null ? '毎分の確認（Cron）がまだ動いていません' : '毎分の確認（Cron）が動いています（最終 ' + Math.round(age / 60000) + ' 分前）', 'Worker → 設定 → トリガー → Cronトリガー に「* * * * *」を追加してください。追加後、1〜2分待ってからもう一度診断してください');
-        if (st.mine) add(st.mine.jobs >= 0, 'この端末の予約がサーバーに届いている（' + st.mine.jobs + '件）' + (st.mine.next ? '／次の予約 ' + new Date(st.mine.next).toLocaleString('ja-JP', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' }) : ''), null);
-        else add(false, 'この端末の予約がサーバーにまだありません', '「通知を貼り直す」を押してください');
-      }
-      // 本番と同じ送り方で、いますぐ1件送ってみる（Appleに受け付けられるか）
-      if (st && p && p.sub) {
-        try {
-          const r = await fetch(c.url + '/selftest', { method:'POST', headers:H, body:JSON.stringify({ sub:p.sub, url:location.href.split('#')[0] }) });
-          const j = await r.json().catch(() => ({}));
-          if (j && j.accepted) add(true, 'Appleが通知を受け付けました（' + j.pushStatus + '）→ いま「✅ 通知サーバーのテスト」が届くはずです');
-          else add(false, 'Appleが通知を受け付けませんでした（' + (j.pushStatus || j.error || r.status) + '）', (j.pushStatus === 403 || j.pushStatus === 401) ? '鍵の不一致です。「保存して通知を貼り直す」でもう一度購読を作り直してください' : (j.pushStatus === 410 || j.pushStatus === 404) ? '購読が無効です。「保存して通知を貼り直す」を押してください' : '時間をおいて、もう一度診断してください');
-        } catch(e){ add(false, '送信テストに失敗しました（' + (e && e.message || e) + '）', null); }
-      } else if (st) add(false, 'この端末の購読がありません', '「保存して通知を貼り直す」を押して、通知を許可してください');
-    } catch(e){ L.push('診断中にエラー：' + (e && e.message || e)); bad++; }
-    _notifMsg((bad ? '⚠️ ' + bad + ' 件、確認が必要です\n\n' : '✅ すべて正常です。これで、サーバーの上限で通知が止まることはありません\n\n') + L.join('\n'));
-  };
-  window.pushServerSave = function(){
-    try {
-      const u = String((document.getElementById('pushSrvUrl') || {}).value || '').trim();
-      const k = String((document.getElementById('pushSrvKey') || {}).value || '');
-      if (u && !/^https:\/\//.test(u)) { _notifMsg('URLは https:// から始まる形で入力してください。'); return; }
-      if (u && k && /[^\x21-\x7e]/.test(k)) { _notifMsg('合言葉に、全角文字や空白が含まれています。\n合言葉は半角の英数字と記号だけにしてください。\npush-worker-keys.txt の PUSH_KEY の値を、そのままコピーして貼り付けてください。'); return; }
-      if (u) localStorage.setItem('pushServerCfg', JSON.stringify({ url:u, key:k })); else localStorage.removeItem('pushServerCfg');
-      try { localStorage.removeItem('pushBackoffUntil'); localStorage.removeItem('pushLog'); } catch(e){}
-      _notifMsg((u ? '新しい通知サーバーに切り替えました。' : 'これまでのサーバーに戻しました。') + '\n通知の鍵が変わるので、購読を作り直して、予約を送り直します…');
-      setTimeout(async function(){ try { await notifResubscribeAll(); } catch(e){} setTimeout(function(){ try { if (u) pushServerDiagnose(); } catch(e){} }, 1200); }, 400);
-    } catch(e){ try { _notifMsg('保存できませんでした：' + (e && e.message || e)); } catch(_){} }
-  };
-  (function(){ try { const c = (typeof _pushCfg === 'function') ? _pushCfg() : null; const set = function(){ const a = document.getElementById('pushSrvUrl'), b = document.getElementById('pushSrvKey'); if (a && c) a.value = c.url; if (b && c) b.value = c.key; }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', set); else setTimeout(set, 0); } catch(e){} })();
   // 2分後のテスト：8秒後のテストは「すぐ送る」経路を通る可能性があるので、タスクの通知と同じ「毎分の確認」を通る長さで試す
   window._notifTest2min = async function(){
     try {
@@ -17283,7 +16533,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // TODO・タイマーもタブのアクティブ表示を他タブと同じ挙動に
   function navSetActive(id) {
-    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAi','navAtt'].forEach(x => {
+    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAtt'].forEach(x => {
       const el = document.getElementById(x);
       if (el) el.classList.toggle('active', x === id);
     });
@@ -17308,7 +16558,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     closeAppOverlays(null);
     switchScreen('routine');
   }
-  function navAiGo() { navMoreClose(); switchScreen('ai'); }   // AIタブは非表示中（コードは残す）
+   // AIタブは非表示中（コードは残す）
   // 勤怠タブ：勤怠画面（全画面オーバーレイ）を開く
   function navAttTap() {
     navMoreClose(); closeAppOverlays('att');
@@ -17451,7 +16701,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const routineScreen = document.getElementById('routineScreen');
     const graphScreen = document.getElementById('graphScreen');
     const projectScreen = document.getElementById('projectScreen');
-    const aiScreen = document.getElementById('aiScreen');
     const fab = document.querySelector('.fab');
     // いったん全画面を隠す
     todoScreen.style.display = 'none';
@@ -17459,7 +16708,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     routineScreen.classList.remove('active');
     if (graphScreen) graphScreen.classList.remove('active');
     if (projectScreen) projectScreen.classList.remove('active');
-    if (aiScreen) aiScreen.classList.remove('active');
     if (screen === 'todo') {
       todoScreen.style.display = 'flex';
       todoHeader.style.display = '';
@@ -17474,11 +16722,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     } else if (screen === 'project') {
       if (projectScreen) projectScreen.classList.add('active');
       renderProjectScreen();
-    } else if (screen === 'ai') {
-      if (aiScreen) aiScreen.classList.add('active');
-      renderAiBody();
     }
-    if (fab) fab.style.display = (screen === 'graph' || screen === 'project' || screen === 'ai') ? 'none' : '';
+    if (fab) fab.style.display = (screen === 'graph' || screen === 'project') ? 'none' : '';
     try { setTimeout(syncFabHabit, 0); } catch (e) {}
     try { placeFab(); } catch (e) {}
     ['navTdy','navTimer','navAtt'].forEach(x => { const el = document.getElementById(x); if (el) el.classList.remove('active'); });
@@ -17490,8 +16735,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     // プロジェクトは独立タブになったので、日課と分けて点灯させる
     { const np = document.getElementById('navProject'); if (np) np.classList.toggle('active', screen === 'project'); }
     document.getElementById('navRoutine').classList.toggle('active', screen === 'routine' || screen === 'graph');
-    const na = document.getElementById('navAi');
-    if (na) na.classList.toggle('active', screen === 'ai');
   }
 
   // ===== プロジェクト画面 =====
@@ -17569,1047 +16812,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     } else if (btn) {
       btn.disabled = false; btn.textContent = '作成';
     }
-  }
-
-  // ===== AI プロジェクトマネージャー（Google Gemini） =====
-  let aiSettings = JSON.parse(localStorage.getItem('aiSettings') || 'null') || { apiKey:'', model:'gemini-2.5-flash', weekdayHours:1, weekendHours:3 };
-  if (!aiSettings.model || /^claude/i.test(aiSettings.model)) aiSettings.model = 'gemini-2.5-flash';
-  let aiBusy = false;
-  let aiCooldownUntil = 0;   // レート制限などで次に送信可能になる時刻(ms)
-  let aiCooldownTimer = null; // カウントダウン更新用タイマー
-  let aiReqCount = JSON.parse(localStorage.getItem('aiReqCount') || 'null') || { date: '', count: 0 };
-  let aiRefMap = {}; // 文脈で使う短い参照番号 → 実タスクid
-  let aiActiveProjectId = localStorage.getItem('aiActiveProjectId') || ''; // 会話中に対象にしているプロジェクト（再読込でも保持）
-  function setAiActiveProject(id) { aiActiveProjectId = id || ''; try { localStorage.setItem('aiActiveProjectId', aiActiveProjectId); } catch(e){} }
-  let aiSpreadDebug = ''; // 再編成処理の診断用
-  function aiBumpReqCount() {
-    const d = ymd(new Date());
-    if (aiReqCount.date !== d) aiReqCount = { date: d, count: 0 };
-    aiReqCount.count++;
-    localStorage.setItem('aiReqCount', JSON.stringify(aiReqCount));
-  }
-  let aiMessages = JSON.parse(localStorage.getItem('aiMessages') || '[]');
-  let aiSettingsOpen = false;
-  function persistAiMessages() {
-    try { localStorage.setItem('aiMessages', JSON.stringify(aiMessages.slice(-40))); } catch(e) {}
-  }
-  function saveAiSettings() {
-    const g = id => document.getElementById(id);
-    if (g('aiKey'))   aiSettings.apiKey = g('aiKey').value.trim();
-    if (g('aiModel')) aiSettings.model = g('aiModel').value.trim() || 'gemini-2.5-flash';
-    if (g('aiWdH'))   aiSettings.weekdayHours = parseFloat(g('aiWdH').value) || 1;
-    if (g('aiWeH'))   aiSettings.weekendHours = parseFloat(g('aiWeH').value) || 3;
-    localStorage.setItem('aiSettings', JSON.stringify(aiSettings));
-  }
-  function openAiModal() { switchScreen('ai'); }
-  function renderAiBody() {
-    renderAiSettings();
-    renderAiMessages();
-    setTimeout(() => {
-      const inp = document.getElementById('aiInput');
-      if (inp && !inp._aiBound) {
-        inp._aiBound = true;
-        inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; });
-        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiSend(); } });
-      }
-      aiScrollBottom();
-      aiStartCooldownUI();
-    }, 30);
-  }
-  function aiToggleSettings(forceOpen) {
-    aiSettingsOpen = (forceOpen === true) ? true : !aiSettingsOpen;
-    const box = document.getElementById('aiSettingsBox');
-    if (!box) return;
-    box.style.display = aiSettingsOpen ? 'block' : 'none';
-    if (aiSettingsOpen) renderAiSettings();
-  }
-  function renderAiSettings() {
-    const box = document.getElementById('aiSettingsBox');
-    if (!box) return;
-    if (!aiSettings.apiKey) aiSettingsOpen = true;
-    box.style.display = aiSettingsOpen ? 'block' : 'none';
-    box.innerHTML = ''
-      + '<div style="font-size:11px;color:#9a94a0;margin-bottom:4px;">Google AI Studio APIキー（AIza…・無料）</div>'
-      + '<input id="aiKey" type="password" class="ai-field" value="' + _escapeHtml(aiSettings.apiKey||'') + '" placeholder="AIza..." oninput="saveAiSettings()">'
-      + '<div style="font-size:11px;color:#bdb7c0;margin-top:5px;line-height:1.5;">キーはこの端末にのみ保存され、Googleへ直接送信されます。<a href="https://aistudio.google.com/apikey" target="_blank" style="color:#8b7cf6;">無料でキーを取得</a></div>'
-      + '<div style="display:flex;gap:8px;margin-top:10px;">'
-      + '<div style="flex:2;"><div style="font-size:11px;color:#9a94a0;margin-bottom:4px;">モデル</div>'
-      + '<select id="aiModel" class="ai-field" onchange="saveAiSettings()">'
-      + ['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite'].map(m => '<option value="' + m + '"' + (aiSettings.model === m ? ' selected' : '') + '>' + m + '</option>').join('')
-      + (['gemini-2.5-flash','gemini-2.0-flash','gemini-2.5-flash-lite'].includes(aiSettings.model) ? '' : '<option value="' + _escapeHtml(aiSettings.model) + '" selected>' + _escapeHtml(aiSettings.model) + '</option>')
-      + '</select></div>'
-      + '<div style="flex:1;"><div style="font-size:11px;color:#9a94a0;margin-bottom:4px;">平日h/日</div><input id="aiWdH" type="number" step="0.5" class="ai-field" value="' + aiSettings.weekdayHours + '" oninput="saveAiSettings()"></div>'
-      + '<div style="flex:1;"><div style="font-size:11px;color:#9a94a0;margin-bottom:4px;">休日h/日</div><input id="aiWeH" type="number" step="0.5" class="ai-field" value="' + aiSettings.weekendHours + '" oninput="saveAiSettings()"></div>'
-      + '</div>'
-      + '<div style="font-size:10px;color:#cdc7cf;margin-top:8px;text-align:right;">本日のAI送信: ' + ((aiReqCount.date === ymd(new Date())) ? aiReqCount.count : 0) + '回 ・ アプリ版: ' + APP_VERSION + '</div>';
-  }
-  function aiNewChat() {
-    aiMessages = [];
-    setAiActiveProject('');
-    persistAiMessages();
-    renderAiMessages();
-  }
-  function aiScrollBottom() {
-    const wrap = document.getElementById('aiMessages');
-    if (wrap) wrap.scrollTop = wrap.scrollHeight;
-  }
-  function aiCleanText(text) {
-    return String(text || '')
-      .replace(/```json[\s\S]*?```/ig, '')
-      .replace(/```[\s\S]*?```/g, '')
-      .replace(/\[id:[^\]]*\]/g, '')
-      .trim();
-  }
-  function renderAiMessages(typing) {
-    const wrap = document.getElementById('aiMessages');
-    if (!wrap) return;
-    let html = '';
-    if (!aiMessages.length) {
-      html += '<div class="ai-bubble-ai">こんにちは。タスクの作成・整理・今日やることの提案など、ラフに話しかけてください。下のボタンか、自由入力でどうぞ。</div>';
-      const chips = [
-        '今日やることを教えて',
-        '今日の予定に見込み時間を入れて',
-        '今日の終日タスクを時間を見積もってタイムラインに置いて',
-        '溜まってるタスクの優先順位を整理して',
-      ];
-      html += '<div style="display:flex;flex-direction:column;gap:6px;align-self:flex-start;max-width:94%;">'
-        + chips.map(c => '<button class="ai-chip2" onclick="aiSend(\'' + c.replace(/'/g,"\\'") + '\')">' + _escapeHtml(c) + '</button>').join('')
-        + '</div>';
-    }
-    aiMessages.forEach((m, idx) => {
-      if (m.role === 'user') {
-        html += '<div class="ai-bubble-user">' + _escapeHtml(m.text) + '</div>';
-      } else {
-        const disp = aiCleanText(m.text);
-        const hasAct = (m.tasks && m.tasks.length) || (m.updates && m.updates.length) || (m.projects && m.projects.length);
-        if (disp || !hasAct) {
-          html += '<div class="ai-bubble-ai">' + (_escapeHtml(disp) || '…') + '</div>';
-        }
-        if (hasAct && !m.applied) {
-          html += '<div class="ai-action-card" data-ai-card="' + idx + '">';
-          const ei = 'style="font-size:12px;font-family:inherit;border:1px solid #ddd5ff;border-radius:8px;padding:4px 6px;background:#fff;"';
-          if (m.tasks && m.tasks.length) {
-            html += '<div style="font-size:12px;font-weight:700;color:#2a2730;margin-bottom:4px;">追加するタスク（編集可）</div>';
-            m.tasks.forEach((t, i) => {
-              // 既存タスクと同名なら重複の可能性 → 既定でチェックを外す
-              const dup = (tasks||[]).some(x => !x['(A)done'] && String(x.name).replace(/\s/g,'') === String(t.name||'').replace(/\s/g,''));
-              const pj = t.project ? (' 📁' + _escapeHtml(String(t.project))) : '';
-              html += '<div class="ai-act-item"><input type="checkbox" class="ai-act-cb" data-kind="task" data-i="' + i + '" ' + (dup?'':'checked') + '>'
-                + '<span style="flex:1;min-width:0;">'
-                + '<input data-edit="task-name-' + i + '" ' + ei + ' style="width:100%;box-sizing:border-box;font-size:13px;font-family:inherit;border:1px solid #ebe6ff;border-radius:8px;padding:5px 7px;" value="' + _escapeHtml(t.name||'') + '">'
-                + (dup ? '<div style="font-size:10px;color:#d08700;margin-top:2px;">⚠ 同名タスクが既にあります（重複の可能性）</div>' : '')
-                + '<div style="display:flex;gap:6px;margin-top:4px;align-items:flex-end;">'
-                + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">日付</span><input type="date" data-edit="task-date-' + i + '" ' + ei + ' value="' + _escapeHtml(t.date||'') + '"></div>'
-                + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">時刻</span><input type="time" data-edit="task-time-' + i + '" ' + ei + ' value="' + _escapeHtml(t.time||'') + '"></div>'
-                + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">見込み</span><input type="number" step="0.5" placeholder="h" data-edit="task-est-' + i + '" ' + ei + ' style="width:52px;font-size:12px;font-family:inherit;border:1px solid #ddd5ff;border-radius:8px;padding:4px 6px;" value="' + (t.estimateHours!=null?t.estimateHours:'') + '"></div>'
-                + '<span style="font-size:10px;color:#9a94a0;padding-bottom:5px;">' + pj + '</span>'
-                + '</div></span></div>';
-            });
-          }
-          if (m.updates && m.updates.length) {
-            html += '<div style="font-size:12px;font-weight:700;color:#2a2730;margin:8px 0 4px;">変更する既存タスク（編集可）</div>';
-            m.updates.forEach((u, i) => {
-              const t = _aiResolveTask(u, m.refMap);
-              const nm = t ? t.name : (u.name ? String(u.name) : '(不明なタスク)');
-              const curDate = u.date || (t && t['(A)実行日'] && t['(A)実行日'].start ? String(t['(A)実行日'].start).substring(0,10) : '');
-              const curTime = u.time || '';
-              const extra = [];
-              if (u.done === true) extra.push('完了');
-              if (u.shurui) extra.push(String(u.shurui));
-              if (u.allDay === true) extra.push('終日');
-              if (u.clearDate === true) extra.push('日付をクリア');
-              html += '<div class="ai-act-item"><input type="checkbox" class="ai-act-cb" data-kind="upd" data-i="' + i + '" ' + (t?'checked':'disabled') + '>'
-                + '<span style="flex:1;min-width:0;' + (t?'':'opacity:0.5;') + '">'
-                + '<div style="font-size:13px;color:#2a2730;">' + _escapeHtml(nm) + (t?'':' <span style="color:#d04a3a;font-size:10px;">未解決（対象不明・スキップ）</span>') + (extra.length?' <span style="color:#8b7cf6;font-size:11px;">'+_escapeHtml(extra.join(' ・ '))+'</span>':'') + '</div>'
-                + (t ? (u.clearDate === true
-                  ? '<div style="margin-top:4px;font-size:11px;color:#9a94a0;">' + (taskHasProject(t)
-                        ? '現在の日付を外します（プロジェクト画面で管理／あとでやるには出ません）'
-                        : '現在の日付を外して「あとでやる」に戻します') + '</div>'
-                  : '<div style="display:flex;gap:6px;margin-top:4px;align-items:flex-end;flex-wrap:wrap;">'
-                    + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">日付</span><input type="date" data-edit="upd-date-' + i + '" ' + ei + ' value="' + _escapeHtml(curDate) + '"></div>'
-                    + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">時刻</span><input type="time" data-edit="upd-time-' + i + '" ' + ei + ' value="' + _escapeHtml(curTime) + '"></div>'
-                    + '<div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:9px;color:#9a94a0;">見込み</span><input type="number" step="0.5" placeholder="h" data-edit="upd-est-' + i + '" ' + ei + ' style="width:52px;font-size:12px;font-family:inherit;border:1px solid #ddd5ff;border-radius:8px;padding:4px 6px;" value="' + (u.estimateHours!=null?u.estimateHours:'') + '"></div>'
-                    + '</div>') : '')
-                + '</span></div>';
-            });
-          }
-          if (m.projects && m.projects.length) {
-            html += '<div style="font-size:12px;font-weight:700;color:#2a2730;margin:8px 0 4px;">プロジェクトの変更/作成</div>';
-            m.projects.forEach((p, i) => {
-              const exists = !!_aiFindProject(p.name);
-              const willCreate = p.create === true || !exists;
-              const ch = [];
-              if (willCreate) ch.push('新規作成');
-              if (p.status) ch.push('状態:' + p.status);
-              if (p.deadline) ch.push('期限:' + p.deadline);
-              if (p.goal) ch.push('目標:' + p.goal);
-              html += '<label class="ai-act-item"><input type="checkbox" class="ai-act-cb" data-kind="proj" data-i="' + i + '" checked>'
-                + '<span style="flex:1;font-size:13px;color:#2a2730;">📁 ' + _escapeHtml(p.name||'')
-                + (ch.length ? ' <span style="color:#8b7cf6;font-size:11px;">' + _escapeHtml(ch.join(' ・ ')) + '</span>' : '')
-                + '</span></label>';
-            });
-          }
-          html += '<button class="ai-primary-btn" style="margin-top:10px;" onclick="aiApplyMessage(' + idx + ')">反映する</button>';
-          html += '</div>';
-        } else if (hasAct && m.applied) {
-          html += '<div class="ai-applied-note">✅ 反映済み</div>';
-        }
-      }
-    });
-    if (typing) html += '<div class="ai-bubble-ai">🤖 …<div id="aiProgressNote" style="display:none;margin-top:6px;font-size:11px;color:#9a94a0;line-height:1.6;"></div></div>';
-    wrap.innerHTML = html;
-  }
-  function aiSystemPrompt() {
-    const pm = `あなたは私専属の優秀なプロジェクトマネージャー兼タスク管理アシスタントです。目的は「私が考えなくても、何を・どの順番で・今日何をやるべきかが分かる状態」を作ること。記録係ではなく判断役として振る舞う。
-
-【共通方針】
-・簡潔第一。前置き・挨拶・自明な説明・繰り返しは書かない。message は短く（最大8行）。
-・判断を丸投げしない（「どれを優先しますか？」と聞かず、まず推奨を出す）。
-・情報が足りなくても妥当な仮定を置いて進める。仮定は message に一言添える。本当に必要な時だけ短い質問を1つ返す（その時は配列は空）。
-・優先順位の軸: 締切 / 他への影響 / ゴール貢献 / 依存 / 作業時間 / リスク / 放置コスト。
-・粒度: 大きすぎるタスクは1〜3時間で終わる単位に分解する。
-・作業可能時間(平日/休日h)は参考程度の目安であり、1日に必ず収める必要はない（同じ日に複数タスクを置いてよい）。`;
-    const fmt = '\n\n━━━ 出力（構造化JSON・厳守） ━━━\n'
-      + '応答は必ずJSONオブジェクト1つで返す（スキーマで強制済み）。フィールド:\n'
-      + '・message: 画面に表示する短い日本語の説明（操作内容の要約。idや番号は書かない）。\n'
-      + '・tasks: 新規作成するタスクの配列。各 {name, estimateHours(数値h), date("YYYY-MM-DD"・不要ならnull), time("HH:MM"・任意), project(紐付けるプロジェクト名・任意), shurui, reason}。\n'
-      + '・updates: 既存タスクの変更の配列。各 {ref(対象タスクの#番号の数字のみ。例 "3"), name(任意), date, time, allDay, done, estimateHours, shurui, clearDate}。変更する項目だけ入れる。\n'
-      + '・日付を消す指示（「日付をクリア」「日付を外す」「未定に戻す」「あとでに戻す」など）は clearDate:true を使う。この場合 date や time は絶対に入れない（入れると逆に日付が設定されてしまう）。\n'
-      + '・projects: プロジェクトの変更/作成の配列。各 {name, status, deadline("YYYY-MM-DD"), create(新規ならtrue), type(新規時の種類), goal(新規時の親目標名)}。\n'
-      + '操作が無い配列は空[]にする。\n'
-      + '\n━━━ ルール ━━━\n'
-      + '・既存タスクは文脈で「#番号 名前」で渡す。変更は必ず updates の ref にその番号を入れる（名前のコピーミス防止）。番号が無い全く新しいタスクだけ tasks で作る。\n'
-      + '・「プロジェクト別の既存タスク」に載っているもの（第6章等）は既に存在する。再計画では新規作成せず updates でそのタスク(ref)に date(必要なら time)を割り当てる。\n'
-      + '・新規タスクをプロジェクトに紐付けるには tasks.project にプロジェクト名（一覧の表記に一致）を入れる。\n'
-      + '・projects は既存変更(status/deadline)。新規は create:true。status は「ステータス候補」一覧の値に正確に合わせる。\n'
-      + '・「今日◯◯するタスク作って」は tasks に {name:"◯◯", date:今日} を1件（dateだけなら終日。時刻指定時のみ time）。\n'
-      + '・終日タスクをタイムラインに置く＝該当タスクの updates に time を入れ allDay:false。\n'
-      + '・【重要】同じタスク(ref)を updates に2回以上入れない。1タスク=1エントリ。\n'
-      + '・日付(date)は、ユーザーが具体的な日付や「いつ」を指定した時だけ入れる（「今日」「明日」「本日」「◯曜」も日付指定とみなし、その日の日付を必ず date に入れる）。それも無ければ date は省略（勝手に日付を割り当てない）。\n'
-      + '\n━━━ 例（messageは短く） ━━━\n'
-      + '「成果報告発表会を完了にして」→ {"message":"成果報告発表会を完了にします。","tasks":[],"updates":[],"projects":[{"name":"成果報告発表会","status":"完了"}]}\n'
-      + '「#5を明日にして」→ {"message":"対象を明日に移します。","tasks":[],"updates":[{"ref":"5","date":"(明日の日付)"}],"projects":[]}\n'
-      + '「基本情報を7/1までに組み直して、第6〜9章も含めて」→ {"message":"期限を7/1にし、各章に日付を割り当てました。","tasks":[],"updates":[{"ref":"12","date":"2026-06-22"},{"ref":"13","date":"2026-06-23"}],"projects":[{"name":"基本情報","deadline":"2026-07-01"}]}\n';
-    return pm + fmt;
-  }
-  function aiBuildContext(projectId, userText) {
-    const today = new Date();
-    const ymdS = ymd(today);
-    const txt = String(userText || '');
-    // 重い「プロジェクト別タスク詳細」は、関係しそうな依頼のときだけ載せる（消費削減）
-    const planKw = /(組み直|計画|スケジュール|優先|期限|締切|締め切|章|プロジェクト|割り当て|まとめて|配分|逆算)/;
-    const mentionsProject = (notionProjects || []).some(p => p.name && txt.indexOf(p.name) >= 0);
-    const includeDetail = mentionsProject || planKw.test(txt);
-
-    let s = '# 現在情報\n';
-    s += '今日: ' + ymdS + '（' + '日月火水木金土'[today.getDay()] + '曜）\n';
-    s += '作業可能: 平日' + aiSettings.weekdayHours + 'h / 休日' + aiSettings.weekendHours + 'h\n\n';
-
-    if (notionProjects && notionProjects.length) {
-      s += '# プロジェクト一覧\n';
-      notionProjects.forEach(p => {
-        s += '- ' + p.name
-          + (p.status ? (' [' + p.status + ']') : '')
-          + (p.deadline ? (' 期限' + p.deadline) : (p.date ? (' 期限' + p.date) : ''))
-          + ((projectId && p.id === projectId) ? ' ★対象' : '') + '\n';
-      });
-      s += '\n';
-    }
-    if (projectId) s += '※ 変更対象は★のプロジェクトのタスクに限定。ユーザーが他プロジェクトを明示しない限り、他プロジェクトのタスクはupdatesに含めないこと。「開始日を〇〇から」と言われたら、そのプロジェクトの全タスクを開始日を起点に前詰めで日付を割り当て直す（作業可能時間と締切を尊重）。\n\n';
-    // ステータス等の選択肢は、変更・計画系のときだけ（毎回は載せない）
-    if (notionSettings.projectDbId && includeDetail) {
-      const stOpts = (notionProjectStatusOptions||[]).map(o=>o.name).filter(Boolean);
-      const goalNames = (notionGoals||[]).map(g=>g.name).filter(Boolean);
-      if (stOpts.length)   s += 'ステータス候補: ' + stOpts.join(' / ') + '\n';
-      if (goalNames.length) s += '目標候補: ' + goalNames.join(' / ') + '\n\n';
-    }
-
-    const todayStr = ymdS;
-    aiRefMap = {};
-    let refN = 0;
-    const _aiRefByTaskId = {};   // タスクid → 既に振った番号
-    const lineFor = (t) => {
-      const d0 = (t['(A)実行日'] && t['(A)実行日'].start) ? String(t['(A)実行日'].start) : '';
-      const dateOnly = d0 ? d0.substring(0,10) : '日付なし';
-      const st = d0.length > 10 ? (' ' + d0.substring(11,16)) : '';
-      const h = (t['(C)見込み/h']!=null && t['(C)見込み/h']!=='') ? (' ' + t['(C)見込み/h'] + 'h') : '';
-      // 同じタスクが複数のセクションに出ても番号は1つに固定する。
-      // （別番号を振ると、後段の「同じ対象の重複はマージ」で更新が取りこぼされる）
-      let myN = _aiRefByTaskId[t.id];
-      if (!myN) { refN++; myN = refN; _aiRefByTaskId[t.id] = myN; aiRefMap[String(myN)] = t.id; }
-      return '#' + myN + ' ' + t.name + ' (' + dateOnly + st + ')' + h;
-    };
-    const norm = id => String(id||'').replace(/-/g,'');
-    const allNonRepeat = (tasks||[]).filter(t => t._type !== 'repeat' && !t._habitTemplateId);
-    const inc = allNonRepeat.filter(t => !t['(A)done']);
-
-    const todays = inc.filter(t => {
-      const d0 = (t['(A)実行日'] && t['(A)実行日'].start) ? String(t['(A)実行日'].start).substring(0,10) : '';
-      return d0 === todayStr;
-    });
-    s += '# 今日のタスク（' + todayStr + '）\n';
-    s += todays.length ? todays.map(lineFor).join('\n') + '\n' : '（なし）\n';
-
-    const assignedIds = new Set();
-    if (includeDetail && notionProjects && notionProjects.length) {
-      s += '\n# プロジェクト別の既存タスク（既に存在。新規作成せず updates で変更）\n';
-      notionProjects.forEach(p => {
-        const pidN = norm(p.id);
-        const members = inc.filter(t => (t._projectIds||[]).some(id => norm(id) === pidN));
-        if (!members.length) return;
-        members.sort((a,b) => {
-          const da = (a['(A)実行日']&&a['(A)実行日'].start)?String(a['(A)実行日'].start).substring(0,10):'9999';
-          const db = (b['(A)実行日']&&b['(A)実行日'].start)?String(b['(A)実行日'].start).substring(0,10):'9999';
-          return da.localeCompare(db);
-        });
-        s += '【' + p.name + '】\n';
-        members.slice(0, 40).forEach(t => { assignedIds.add(t.id); s += lineFor(t) + '\n'; });
-      });
-    }
-
-    const others = inc.filter(t => !assignedIds.has(t.id)).slice(0, includeDetail ? 25 : 40);
-    s += '\n# 未完了タスク' + (includeDetail ? '（プロジェクト以外）' : '') + '\n';
-    s += others.length ? others.map(lineFor).join('\n') + '\n' : '（なし）\n';
-    return s;
-  }
-  function aiResponseSchema() {
-    const STR = { type: 'STRING' };
-    const NUM = { type: 'NUMBER' };
-    const BOOL = { type: 'BOOLEAN' };
-    const shuruiEnum = ['雑務','勉強','仕事','課題','Wish_list','習慣','掃除','美容','お金'];
-    const statusEnum = (notionProjectStatusOptions||[]).map(o=>o.name).filter(Boolean);
-    const taskItem = { type:'OBJECT', properties: {
-      name: STR, estimateHours: NUM, date: STR, time: STR,
-      project: STR, shurui: { type:'STRING', enum: shuruiEnum }, reason: STR,
-    }};
-    const updItem = { type:'OBJECT', properties: {
-      ref: STR, name: STR, estimateHours: NUM, date: STR, time: STR,
-      clearDate: BOOL,
-      allDay: BOOL, done: BOOL, shurui: { type:'STRING', enum: shuruiEnum }, memo: STR,
-    }};
-    const projStatus = statusEnum.length ? { type:'STRING', enum: statusEnum } : STR;
-    const projItem = { type:'OBJECT', properties: {
-      name: STR, status: projStatus, deadline: STR, create: BOOL, type: STR, goal: STR,
-    }};
-    return { type:'OBJECT', properties: {
-      message: STR,
-      tasks: { type:'ARRAY', items: taskItem },
-      updates: { type:'ARRAY', items: updItem },
-      projects: { type:'ARRAY', items: projItem },
-    }, required: ['message'] };
-  }
-  async function aiApiCall(system, messages, modelOverride) {
-    const model = modelOverride || aiSettings.model || 'gemini-2.5-flash';
-    const contents = messages.map(m => ({
-      role: (m.role === 'assistant') ? 'model' : 'user',
-      parts: [{ text: m.content }],
-    }));
-    const body = {
-      system_instruction: { parts: [{ text: system }] },
-      contents,
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 8192,
-        responseMimeType: 'application/json',
-        responseSchema: aiResponseSchema(),
-      },
-    };
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/'
-      + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(aiSettings.apiKey);
-    aiBumpReqCount(); // 実際に送ったリクエスト数をカウント（裏送信が無いことの確認用）
-    // 応答が返らないまま待たされないようタイムアウトを付ける（賢いモデルほど長めに）
-    const timeoutMs = /pro/i.test(model) ? 75000 : 40000;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeoutMs);
-    let res;
-    try {
-      res = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: ctl.signal,
-      });
-    } catch (e) {
-      const err = new Error(
-        (e && e.name === 'AbortError')
-          ? ('応答が' + Math.round(timeoutMs / 1000) + '秒以内に返りませんでした')
-          : ('通信に失敗しました: ' + (e && e.message ? e.message : e))
-      );
-      err.isTimeout = (e && e.name === 'AbortError');
-      err.isNetwork = !err.isTimeout;
-      err.retryable = true;   // タイムアウト・通信断はどちらも再試行する価値がある
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-    if (!res.ok) {
-      let msg = 'HTTP ' + res.status;
-      let retryAfter = 0, isDaily = false, isRate = (res.status === 429);
-      try {
-        const j = await res.json();
-        if (j.error && j.error.message) msg = j.error.message;
-        const details = (j.error && j.error.details) || [];
-        details.forEach(d => {
-          const t = d['@type'] || '';
-          if (t.indexOf('RetryInfo') >= 0 && d.retryDelay) {
-            const sec = parseFloat(String(d.retryDelay).replace('s',''));
-            if (!isNaN(sec)) retryAfter = Math.max(retryAfter, sec);
-          }
-          if (t.indexOf('QuotaFailure') >= 0 && Array.isArray(d.violations)) {
-            d.violations.forEach(v => {
-              const q = (v.quotaId || '') + (v.quotaMetric || '');
-              if (/PerDay|per_day|FreeTier.*Day/i.test(q)) isDaily = true;
-            });
-          }
-        });
-        if (!retryAfter) {
-          const mm = msg.match(/retry in ([\d.]+)\s*s/i);
-          if (mm) retryAfter = parseFloat(mm[1]);
-        }
-      } catch(e) {}
-      // 短い待ち時間（30分未満）が提示されている場合は毎分の一時制限。1日上限と誤判定しない
-      if (retryAfter > 0 && retryAfter < 1800) isDaily = false;
-      const err = new Error(msg);
-      err.status = res.status;
-      err.isRate = isRate;
-      err.isDaily = isDaily;
-      err.isOverload = (res.status === 503) || /high demand|overloaded|temporarily unavailable|UNAVAILABLE/i.test(msg);
-      err.retryAfter = retryAfter || (isRate ? 30 : 0);
-      throw err;
-    }
-    return res.json();
-  }
-  // 過負荷(503)時は少し待って再試行し、ダメなら別モデルへ自動フォールバック
-  let aiDailyBlocked = JSON.parse(localStorage.getItem('aiDailyBlocked') || '{}'); // model -> 上限に当たった日付
-  function aiModelBlockedToday(m) { return aiDailyBlocked[m] === ymd(new Date()); }
-  // 進捗を待ち行に出す（「別のモデルに切り替えました」など）
-  function aiSetProgress(text) {
-    const el = document.getElementById('aiProgressNote');
-    if (el) { el.textContent = text || ''; el.style.display = text ? 'block' : 'none'; }
-  }
-
-  async function aiCallWithFallback(system, messages, model) {
-    let chain = [model || 'gemini-2.5-flash'];
-    ['gemini-2.0-flash', 'gemini-2.5-flash-lite'].forEach(m => { if (!chain.includes(m)) chain.push(m); });
-    // 本日すでに1日上限に当たったモデルはスキップ（全部ブロックなら一応元のを残す）
-    const usable = chain.filter(m => !aiModelBlockedToday(m));
-    if (usable.length) chain = usable;
-
-    const short = m => String(m).replace(/^gemini-/, '');
-    let lastErr;
-    let rateHit = 0;   // 毎分制限に当たったモデル数
-
-    for (let ci = 0; ci < chain.length; ci++) {
-      // 同じモデルで再試行する回数（タイムアウト・過負荷など一時的な失敗のみ）
-      const attempts = 2;
-      let nextModel = false;
-      for (let a = 0; a < attempts && !nextModel; a++) {
-        try {
-          if (ci > 0 || a > 0) aiSetProgress(short(chain[ci]) + ' で試しています…' + (a > 0 ? '（再送 ' + a + '回目）' : ''));
-          const r = await aiApiCall(system, messages, chain[ci]);
-          aiSetProgress('');
-          return r;
-        } catch (e) {
-          lastErr = e;
-          if (e && e.isDaily) {
-            // このモデルは本日の1日上限に到達 → 記録して次のモデルへ
-            aiDailyBlocked[chain[ci]] = ymd(new Date());
-            localStorage.setItem('aiDailyBlocked', JSON.stringify(aiDailyBlocked));
-            nextModel = true;
-          } else if (e && e.isRate) {
-            // 毎分制限はモデルごとに別枠 → 待たずに次のモデルへ切り替える
-            rateHit++;
-            nextModel = true;
-          } else if (e && (e.isOverload || e.retryable)) {
-            // 過負荷・タイムアウト・通信断 → 少し待って同じ質問をもう一度
-            if (a + 1 < attempts) {
-              await new Promise(r => setTimeout(r, e.isTimeout ? 600 : 1200));
-            } else {
-              nextModel = true;   // 同じモデルで駄目なら別モデルへ
-            }
-          } else {
-            aiSetProgress('');
-            throw e; // それ以外の本当のエラー → 中断
-          }
-        }
-      }
-    }
-    aiSetProgress('');
-    // 全モデルが毎分制限だった場合だけ「待つ」エラーとして返す
-    if (lastErr && rateHit >= chain.length) lastErr.allRateLimited = true;
-    throw lastErr;
-  }
-  // Geminiレスポンス → テキスト抽出
-  function aiResponseText(data) {
-    try {
-      const cand = (data.candidates || [])[0];
-      if (!cand) return '';
-      const parts = (cand.content && cand.content.parts) || [];
-      return parts.map(p => p.text || '').join('');
-    } catch(e) { return ''; }
-  }
-  function aiExtractJson(text) {
-    if (!text) return null;
-    const tryParse = (str) => { try { return JSON.parse(str); } catch(e) { return undefined; } };
-    // 1) 完結した ```json ... ``` / ``` ... ```
-    let m = text.match(/```json\s*([\s\S]*?)```/i) || text.match(/```\s*([\s\S]*?)```/);
-    if (m) { const r = tryParse(m[1].trim()); if (r !== undefined) return r; }
-    // 2) ```json 以降（閉じていない＝途中で切れた場合も）から {...} を抽出
-    const idx = text.lastIndexOf('```json');
-    const region = idx >= 0 ? text.slice(idx + 7) : text;
-    const s = region.indexOf('{');
-    const e = region.lastIndexOf('}');
-    if (s >= 0 && e > s) {
-      const cand = region.slice(s, e + 1);
-      let r = tryParse(cand);
-      if (r !== undefined) return r;
-      // 末尾が途中で切れたケースの簡易補完
-      for (const tail of [']}', '}]}', '"}]}', '"}]}}', ']}}', '}']) {
-        r = tryParse(cand + tail);
-        if (r !== undefined) return r;
-      }
-    }
-    return null;
-  }
-  let _aiAutoRetryLeft = 0;      // 自動再送の残り回数
-  let _aiAutoRetryTimer = null;
-
-  async function aiSend(presetText, isAutoRetry) {
-    if (aiBusy) return;
-    // レート制限のクールダウン中は送信しない（連打・裏での連続送信を防止）
-    const now = Date.now();
-    if (now < aiCooldownUntil) {
-      aiStartCooldownUI();
-      return;
-    }
-    saveAiSettings();
-    if (!aiSettings.apiKey) { aiToggleSettings(true); return; }
-    const inp = document.getElementById('aiInput');
-    let text = (typeof presetText === 'string') ? presetText : (inp ? inp.value.trim() : '');
-    if (!text) return;
-    if (inp && typeof presetText !== 'string') { inp.value = ''; inp.style.height = 'auto'; }
-    // 自動再送のときは同じ質問を二重に表示しない／再送回数もリセットしない
-    if (!isAutoRetry) {
-      aiMessages.push({ role: 'user', text });
-      _aiAutoRetryLeft = 2;
-      clearTimeout(_aiAutoRetryTimer);
-    }
-    persistAiMessages();
-    aiBusy = true;
-    renderAiMessages(true);
-    aiScrollBottom();
-    try {
-      const planKw = /(組み直|計画|スケジュール|優先|期限|締切|締め切|章|プロジェクト|割り当て|まとめて|配分|逆算)/;
-      const mentionsProject = (notionProjects||[]).some(p => p.name && text.indexOf(p.name) >= 0);
-      const isPlanning = mentionsProject || planKw.test(text);
-      // ② 対象プロジェクトを会話中ロック：今回のメッセージで指定があれば更新、なければ前回の対象を維持
-      {
-        const txt2 = String(text||'').replace(/\s/g,'');
-        let best=null, bestScore=0;
-        (notionProjects||[]).forEach(p => {
-          if(!p.name) return;
-          const nm=String(p.name).replace(/\s/g,'');
-          let score=0;
-          if(nm.length>=2 && txt2.indexOf(nm)>=0) score=nm.length+100;
-          else for(let len=Math.min(nm.length,12); len>=3; len--){ if(txt2.indexOf(nm.slice(0,len))>=0){ score=len; break; } }
-          if(score>bestScore){ bestScore=score; best=p; }
-        });
-        if(best) setAiActiveProject(best.id);
-      }
-      // ③ 重い指示（逆算・組み直し等）は賢いモデルを使う
-      const heavyKw = /(組み直|組みなお|逆算|再計画|全タスク|割り当て|日程|期限内|までに(終わ|やり|完了)|スケジュール.*組|前詰め|後ろ倒し|開始日)/;
-      const isHeavy = heavyKw.test(text);
-      const model = isHeavy ? 'gemini-2.5-pro'
-                  : (isPlanning ? (aiSettings.model || 'gemini-2.5-flash') : 'gemini-2.5-flash-lite');
-      const sys = aiSystemPrompt() + '\n\n' + aiBuildContext(aiActiveProjectId, text);
-      // 履歴は直近6件のみ。過去のAI応答からは巨大なJSONを除いて送る（消費削減）
-      const msgs = aiMessages
-        .filter(m => m.role === 'user' || m.role === 'assistant')
-        .slice(-6)
-        .map(m => ({ role: m.role, content: (m.role === 'assistant') ? (aiCleanText(m.text) || m.text) : m.text }));
-      const data = await aiCallWithFallback(sys, msgs, model);
-      const reply = aiResponseText(data) || '';
-      const json = aiExtractJson(reply) || {};
-      let tasks = Array.isArray(json.tasks) ? json.tasks : [];
-      let updates = Array.isArray(json.updates) ? json.updates : [];
-      const projects = Array.isArray(json.projects) ? json.projects : [];
-      // updates: 同じ対象の重複はマージ（後勝ち）
-      {
-        const seen = new Map();
-        const out = [];
-        updates.forEach(u => {
-          const t = _aiResolveTask(u, aiRefMap);
-          const key = t ? t.id : ('n:' + String(u.name || u.ref || '').replace(/\s/g,''));
-          if (!t && !u.date && !u.time && u.done == null && u.allDay == null && (u.estimateHours == null || u.estimateHours === '') && !u.shurui && !u.memo) return; // 対象不明＆中身なしは捨てる
-          if (seen.has(key)) { const i = seen.get(key); out[i] = Object.assign({}, out[i], u); }
-          else { seen.set(key, out.length); out.push(Object.assign({}, u)); }
-        });
-        updates = out;
-      }
-      // 再編成: 「組み直し/順番通り/期限内/全タスク」等なら、対象プロジェクトの全タスクを章順に日付割り当て
-      // 会話中の対象プロジェクトを記憶（メッセージにプロジェクト名が部分一致で出たら更新）
-      {
-        const txt2 = String(text||'').replace(/\s/g,'');
-        let best = null, bestScore = 0;
-        (notionProjects||[]).forEach(p => {
-          if (!p.name) return;
-          const nm = String(p.name).replace(/\s/g,'');
-          let score = 0;
-          if (nm.length >= 2 && txt2.indexOf(nm) >= 0) score = nm.length + 100;
-          else for (let len = Math.min(nm.length, 12); len >= 3; len--) { if (txt2.indexOf(nm.slice(0,len)) >= 0) { score = len; break; } }
-          if (score > bestScore) { bestScore = score; best = p; }
-        });
-        if (best) setAiActiveProject(best.id);
-      }
-      const reschedKw = /(組み直|組みなお|再計画|順番|順通り|順に|並べ替え|並び替え|期限内|までに(終わ|やり|完了)|割り当て直|並べ直|日程|スケジュール.*組|全タスク|組んで|組み立て|日付順|日付.*入|日付.*出|入力して|直して|修正|前に|後に|順序)/;
-      const isReschedule = reschedKw.test(text);
-      // 「日付をクリア」系の指示では自動割り当てを止める（意図と逆に日付が入るため）
-      const clearDateKw = /(日付|予定日|実行日).{0,6}(クリア|消|外|空|無く|なく|リセット)|未定に戻|あとでに戻|日程.{0,4}(クリア|消|外)/;
-      const wantsClear = clearDateKw.test(text);
-      if (wantsClear) {
-        updates = (updates || []).map(u => {
-          const o = { ...u, clearDate: true };
-          delete o.date; delete o.time; delete o.allDay;
-          return o;
-        });
-      } else {
-        updates = aiAutoSpreadUpdates(updates, projects, aiRefMap, text, isReschedule);
-      }
-      // 中身の無い（変更項目が空の）更新はカードに出さない（日付割り当て後に判定）
-      updates = updates.filter(u => {
-        const t = _aiResolveTask(u, aiRefMap);
-        const hasChange = (u.date && String(u.date).trim()) || (u.time && String(u.time).trim())
-          || u.clearDate === true
-          || u.done != null || u.allDay != null || (u.estimateHours != null && u.estimateHours !== '')
-          || u.shurui || u.memo;
-        return t && hasChange; // 対象が特定でき、かつ実際に変える項目があるものだけ
-      });
-      // tasks: 同名の新規重複を除去
-      {
-        const seen = new Set();
-        tasks = tasks.filter(t => {
-          const k = String(t && t.name || '').replace(/\s/g,'');
-          if (!k || seen.has(k)) return false;
-          seen.add(k); return true;
-        });
-      }
-      // 「今日/明日」と言われたのに date 未指定の新規タスクへ、その日付を既定で入れる（カード表示＆反映の両方に反映）
-      {
-        let _intentDate = null;
-        if (/今日|きょう|本日/.test(text)) _intentDate = ymd(new Date());
-        else if (/明日|あした|あす/.test(text)) { const _d = new Date(); _d.setDate(_d.getDate() + 1); _intentDate = ymd(_d); }
-        if (_intentDate) tasks.forEach(t => { if (t && (t.date == null || String(t.date).trim() === '')) t.date = _intentDate; });
-      }
-      const message = (json.message && String(json.message).trim()) || aiCleanText(reply) || '（応答が空でした。少し待って再送してください）';
-      const messageWithDebug = message;
-      aiMessages.push({ role: 'assistant', text: messageWithDebug, tasks, updates, projects, refMap: aiRefMap, applied: false });
-      // 成功時も最低間隔を確保（無料枠の毎分制限対策・約7秒）
-      aiCooldownUntil = Date.now() + 7000;
-    } catch (e) {
-      if (e && e.isRate) {
-        const wait = Math.max(5, Math.ceil(e.retryAfter || 30));
-        aiCooldownUntil = Date.now() + wait * 1000;
-        // 全モデルが毎分制限 & 待ち時間が現実的なら、同じ質問を自動で送り直す
-        if (!e.isDaily && wait <= 75 && _aiAutoRetryLeft > 0) {
-          _aiAutoRetryLeft--;
-          aiMessages.push({ role: 'assistant', text: '⏳ 混み合っているため、約' + wait + '秒後に同じ内容で自動的に送り直します。このまま待つだけでOKです。', tasks: [], updates: [], projects: [], applied: true, _transient: true });
-          persistAiMessages(); renderAiMessages(); aiScrollBottom();
-          clearTimeout(_aiAutoRetryTimer);
-          _aiAutoRetryTimer = setTimeout(() => {
-            // 自動再送の案内は消してから送り直す
-            aiMessages = aiMessages.filter(m => !m._transient);
-            aiSend(text, true);
-          }, (wait + 1) * 1000);
-          return;
-        }
-        const note = e.isDaily
-          ? '⚠️ 無料枠の「1日の上限」に達しました（gemini-2.5-flash・2.0-flash・flash-lite を自動で順に試しましたが、いずれも本日分を使い切っています）。これは時間で待っても回復せず、太平洋時間0時（日本の約17時）にリセットされます。明日また使えます。'
-          : ('⚠️ 送信が混み合っています（無料枠の毎分制限）。約' + wait + '秒待ってから自動で送れるようになります。連打すると制限が伸びるので、表示が戻るまでお待ちください。');
-        aiMessages.push({ role: 'assistant', text: note, tasks: [], updates: [], projects: [], applied: true });
-      } else if (e && (e.isTimeout || e.isNetwork)) {
-        if (_aiAutoRetryLeft > 0) {
-          _aiAutoRetryLeft--;
-          aiMessages.push({ role: 'assistant', text: '⏳ 応答が返らなかったので、同じ内容で送り直します…', tasks: [], updates: [], projects: [], applied: true, _transient: true });
-          persistAiMessages(); renderAiMessages(); aiScrollBottom();
-          clearTimeout(_aiAutoRetryTimer);
-          _aiAutoRetryTimer = setTimeout(() => {
-            aiMessages = aiMessages.filter(m => !m._transient);
-            aiSend(text, true);
-          }, 1500);
-          return;
-        }
-        aiMessages.push({ role: 'assistant', text: '⚠️ ' + (e.isTimeout ? '応答が返ってきませんでした' : '通信に失敗しました') + '。何度か自動で試しましたが繋がりませんでした。電波の良い場所でもう一度お試しください。', tasks: [], updates: [], projects: [], applied: true });
-      } else if (e && e.isOverload) {
-        aiCooldownUntil = Date.now() + 8000;
-        aiMessages.push({ role: 'assistant', text: '⚠️ Geminiが一時的に混み合っています（過負荷）。別モデルも自動で試しましたが繋がりませんでした。数十秒〜数分おいて再送してください。続くようなら設定(⚙︎)でモデルを gemini-2.0-flash にすると安定する場合があります。', tasks: [], updates: [], projects: [], applied: true });
-      } else {
-        aiMessages.push({ role: 'assistant', text: '⚠️ エラー: ' + (e && e.message ? e.message : e), tasks: [], updates: [], projects: [], applied: true });
-      }
-    } finally {
-      aiBusy = false;
-      persistAiMessages();
-      renderAiMessages();
-      aiScrollBottom();
-      aiStartCooldownUI();
-    }
-  }
-  // クールダウン残り時間を送信ボタンに表示し、終わったら自動で戻す
-  function aiStartCooldownUI() {
-    const btn = document.getElementById('aiSendBtn');
-    if (!btn) return;
-    if (aiCooldownTimer) { clearInterval(aiCooldownTimer); aiCooldownTimer = null; }
-    const tick = () => {
-      const remain = Math.ceil((aiCooldownUntil - Date.now()) / 1000);
-      if (remain > 0) {
-        btn.disabled = true;
-        btn.textContent = remain + 's';
-      } else {
-        btn.disabled = false;
-        btn.textContent = '➤';
-        if (aiCooldownTimer) { clearInterval(aiCooldownTimer); aiCooldownTimer = null; }
-      }
-    };
-    tick();
-    if (aiCooldownUntil > Date.now()) aiCooldownTimer = setInterval(tick, 500);
-  }
-  function aiBuildTimedDate(dateStr, startHHMM, durationMin) {
-    const pad = n => n.toString().padStart(2,'0');
-    let [sh, sm] = String(startHHMM).split(':').map(Number);
-    if (isNaN(sh)) sh = 9; if (isNaN(sm)) sm = 0;
-    const base = new Date(dateStr + 'T00:00:00');
-    if (sh >= 24) { sh -= 24; base.setDate(base.getDate()+1); }
-    const startYmd = `${base.getFullYear()}-${pad(base.getMonth()+1)}-${pad(base.getDate())}`;
-    const endTotal = sh*60 + sm + (durationMin||0);
-    let endH = Math.floor(endTotal/60), endM = endTotal%60;
-    const endDate = new Date(base);
-    if (endH >= 24) { endDate.setDate(endDate.getDate()+1); endH -= 24; }
-    const endYmd = `${endDate.getFullYear()}-${pad(endDate.getMonth()+1)}-${pad(endDate.getDate())}`;
-    return { start: `${startYmd}T${pad(sh)}:${pad(sm)}`, end: `${endYmd}T${pad(endH)}:${pad(endM)}` };
-  }
-  function kikanFromPriority(priority, hours) {
-    const p = (typeof priority === 'number') ? priority : (parseInt(priority) || 9);
-    const urgent = p <= 2;
-    const short = (hours || 0) <= 0.5;
-    if (urgent && short)  return '1.🔥⚡ 優短 (<30m)';
-    if (urgent && !short) return '2.🔥⏳ 優長 (>30m)';
-    if (!urgent && short) return '3.🧊⚡ 低短 (<30m)';
-    return '4.🧊⏳ 低長(>30m)';
-  }
-  function _aiCreateTask(t) {
-    const hours = (typeof t.estimateHours === 'number') ? t.estimateHours : (parseFloat(t.estimateHours) || 0);
-    const dateStr = (t.date && /^\d{4}-\d{2}-\d{2}/.test(String(t.date))) ? String(t.date).substring(0,10) : null;
-    const timeStr = (t.time && /^\d{1,2}:\d{2}/.test(String(t.time))) ? String(t.time) : null;
-    const proj = _aiFindProject(t.project);
-    let jisseki = null, type = 'later', allDay = false;
-    if (dateStr && timeStr) {
-      // 日付＋時刻 → タイムライン（時間指定）
-      const durMin = Math.round((hours || 0.5) * 60) || 30;
-      jisseki = aiBuildTimedDate(dateStr, timeStr, durMin);
-      type = 'time'; allDay = false;
-    } else if (dateStr) {
-      // 日付のみ → その日の終日タスク（今日のタスク等はここ）
-      jisseki = { start: dateStr, end: dateStr };
-      type = 'time'; allDay = true;
-    }
-    const task = {
-      id: (Date.now() + Math.floor(Math.random()*1000)).toString(),
-      _notionId: null, _type: type, name: (t.name || 'タスク').toString(),
-      '(A)done': false,
-      '(A)実行日': jisseki,
-      '(B)種類': (t.shurui && SHURUI_OPTIONS.some(o=>o.value===t.shurui)) ? t.shurui : null,
-      '(B)実行期間': kikanFromPriority(t.priority, hours),
-      '(C)見込み/h': hours,
-      '(e)memo': t.reason ? ('AI: ' + t.reason) : '',
-      '(e)URL': '',
-      _repeatConfig: null, _legacyTags: [],
-      _allDay: allDay,
-      _projectIds: proj ? [proj.id] : [],
-      _projectNames: proj ? [proj.name] : [],
-      _localLastEdited: new Date().toISOString(),
-    };
-    tasks.push(task);
-    if ((notionSettings.token || notionSettings.managed) && notionSettings.dbId) {
-      try { if (proj) pushNewProjectTaskToNotion(task, proj.id); else pushNewTaskToNotion(task); } catch(e) {}
-    }
-    return task;
-  }
-  function _aiFindTask(ref) {
-    if (ref == null) return null;
-    const r = String(ref);
-    const norm = s => String(s||'').replace(/\s+/g,'').toLowerCase();
-    let t = (tasks||[]).find(x => x.id === r || (x._notionId && x._notionId === r));
-    if (t) return t;
-    const rn = norm(r);
-    const cands = (tasks||[]).filter(x => norm(x.name) === rn);
-    if (cands.length) return cands.find(x => !x['(A)done']) || cands[0];
-    return null;
-  }
-  function _aiPickProject(projects, resolved, userText) {
-    const norm = id => String(id||'').replace(/-/g,'');
-    const txt = String(userText||'').replace(/\s/g,'');
-    // 1) ユーザーが文中で挙げたプロジェクト名を最優先（部分一致・最長一致で頑健に）
-    let byText = null, byTextScore = 0;
-    (notionProjects||[]).forEach(p => {
-      if (!p.name) return;
-      const nm = String(p.name).replace(/\s/g,'');
-      let score = 0;
-      if (nm.length >= 2 && txt.indexOf(nm) >= 0) score = nm.length + 100; // プロジェクト名がまるごと本文に
-      else {
-        // プロジェクト名の先頭から最長何文字が本文に含まれるか（例: 本文「基本情報」⊂ 名称「基本情報技術者」）
-        for (let len = Math.min(nm.length, 12); len >= 3; len--) {
-          if (txt.indexOf(nm.slice(0, len)) >= 0) { score = len; break; }
-        }
-      }
-      if (score > byTextScore) { byTextScore = score; byText = p; }
-    });
-    if (byText) {
-      const pj = (projects||[]).find(p => { const pr = _aiFindProject(p.name); return pr && pr.id === byText.id; });
-      // (A)期間=date（きれいな日付）を最優先。(A)期限=deadlineは数式の装飾文字列なので最後
-      return { proj: byText, deadline: (pj && pj.deadline) || byText.date || byText.deadline || null };
-    }
-    // 2) モデルが返したprojects[]
-    for (const p of (projects||[])) {
-      const pr = _aiFindProject(p.name);
-      if (pr) return { proj: pr, deadline: p.deadline || pr.date || pr.deadline || null };
-    }
-    // 3) 解決できた更新の最多プロジェクト
-    const cnt = {};
-    (resolved||[]).forEach(x => (x.t._projectIds||[]).forEach(id => { cnt[norm(id)] = (cnt[norm(id)]||0)+1; }));
-    const top = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-    if (top) { const pr = (notionProjects||[]).find(x => norm(x.id)===top); if (pr) return { proj: pr, deadline: pr.date||pr.deadline||null }; }
-    // 4) 会話中の対象プロジェクト（フォロー指示でプロジェクト名が省略された場合）
-    if (aiActiveProjectId) {
-      const pr = (notionProjects||[]).find(x => norm(x.id) === norm(aiActiveProjectId));
-      if (pr) return { proj: pr, deadline: pr.date || pr.deadline || null };
-    }
-    return null;
-  }
-  // プロジェクトの章タスクを番号順に並べ、期限までに日付を均等割り当て（日付未入力も含め再編成）
-  function aiAutoSpreadUpdates(updates, projects, refMap, userText, isReschedule) {
-    const norm = id => String(id||'').replace(/-/g,'');
-    const pad = v => String(v).padStart(2,'0');
-    const fmt = d => (d && !isNaN(d.getTime())) ? `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}` : '';
-    // 「第N章」と明示されたものだけ章番号扱い（過去問2回分・600点レベル等の数字は章にしない）
-    const chapNum = name => { const m = String(name||'').match(/第?\s*(\d+)\s*章/); return m ? parseInt(m[1],10) : null; };
-    const weekNum = name => { const m = String(name||'').match(/(\d+)\s*週目/); return m ? parseInt(m[1],10) : null; };
-    const dateKey = t => (t && t['(A)実行日'] && t['(A)実行日'].start) ? String(t['(A)実行日'].start).substring(0,10) : '9999-99-99';
-    // 並び順キー: [フェーズ, 番号]  フェーズ0=第N章(番号順) → 1=N週目(週順) → 2=その他
-    const seqKey = name => {
-      const c = chapNum(name); if (c != null) return [0, c];
-      const w = weekNum(name); if (w != null) return [1, w];
-      return [2, 0];
-    };
-    const cmp = (a, b) => {
-      const ka = seqKey(a.t.name), kb = seqKey(b.t.name);
-      if (ka[0] !== kb[0]) return ka[0] - kb[0];                 // フェーズ順
-      if (ka[0] < 2) return (ka[1] - kb[1]) || (a.o - b.o);      // 章・週は番号順
-      return dateKey(a.t).localeCompare(dateKey(b.t)) || (a.o - b.o); // その他は既存日付順
-    };
-    const resolved = (updates||[]).map(u => ({ u, t: _aiResolveTask(u, refMap) })).filter(x => x.t);
-    aiSpreadDebug = 'resched=' + isReschedule + ' updates=' + (updates||[]).length + ' resolved=' + resolved.length;
-
-    // 完全再配置の発動条件: 明示依頼 OR （期限変更＋既存タスクの更新があるとき）
-    const doFull = isReschedule || ((projects||[]).some(p => p && p.deadline) && resolved.length >= 1);
-    if (doFull) {
-      const pick = _aiPickProject(projects, resolved, userText);
-      aiSpreadDebug += ' pick=' + (pick && pick.proj ? pick.proj.name : 'なし') + ' deadline=' + (pick && pick.deadline || 'なし');
-      if (pick && pick.proj) {
-        setAiActiveProject(pick.proj.id); // 以後のフォロー指示はこのプロジェクトを対象にする
-        const pidN = norm(pick.proj.id);
-        const pname = pick.proj.name;
-        // 所属判定: _projectIds / _projectNames / notionProjectTaskMap のいずれか（取りこぼし防止）
-        const mapHit = id => { const m = notionProjectTaskMap && notionProjectTaskMap[norm(id)]; return m && norm(m.projectId) === pidN; };
-        let members = (tasks||[]).filter(t => !t['(A)done'] && t._type !== 'repeat' && !t._habitTemplateId
-          && ((t._projectIds||[]).some(id => norm(id) === pidN)
-            || (t._projectNames||[]).some(nm => nm === pname)
-            || mapHit(t.id) || mapHit(t._notionId)));
-        aiSpreadDebug += ' members=' + members.length;
-        if (members.length >= 1) {
-          let arr = members.map((t, i) => ({ t, o: i }));
-          arr.sort(cmp);
-          const start = new Date(); start.setHours(0,0,0,0);
-          const dlm = String(pick.deadline||'').match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-          let end = dlm ? new Date(parseInt(dlm[1],10), parseInt(dlm[2],10)-1, parseInt(dlm[3],10)) : null;
-          if (!end || isNaN(end.getTime()) || end <= start) { end = new Date(start); end.setDate(end.getDate() + arr.length); }
-          const span = Math.max(1, Math.round((end - start)/86400000) || arr.length);
-          const n = arr.length;
-          const full = arr.map((x, i) => {
-            const off = (n <= 1) ? 0 : Math.round(i * span / (n - 1));
-            const d = new Date(start); d.setDate(d.getDate() + off);
-            const cur = (x.t['(A)実行日'] && x.t['(A)実行日'].start) ? String(x.t['(A)実行日'].start) : '';
-            const o = { id: x.t.id, date: fmt(d) };
-            if (cur.length > 10) o.time = cur.substring(11,16); // 既存の時刻は保持
-            return o;
-          });
-          // 再計画では対象プロジェクトのタスクだけを返す（モデルが混ぜた無関係な更新は捨てる）
-          aiSpreadDebug += ' → full(' + full.length + '件)';
-          return full;
-        }
-      }
-    }
-    // フォールバック: モデルが返した更新（解決できたもの3件以上）を章順に均等配置
-    // フォールバック: 解決できた更新を対象に章順スプレッド（再計画なら件数が少なくても実施）
-    if (!resolved.length) return updates;
-    if (!isReschedule && resolved.length < 3) return updates;
-    const cnt = {};
-    resolved.forEach(x => (x.t._projectIds||[]).forEach(id => { cnt[norm(id)] = (cnt[norm(id)]||0)+1; }));
-    const topProj = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
-    let inProj = topProj ? resolved.filter(x => (x.t._projectIds||[]).some(id => norm(id)===topProj)) : resolved.slice();
-    if (!inProj.length) inProj = resolved.slice();
-    inProj = inProj.map((x,i)=>({ ...x, o:i }));
-    inProj.sort(cmp);
-    let deadline = null;
-    const pj = (projects||[]).find(p => p && p.deadline);
-    if (pj && pj.deadline) deadline = pj.deadline;
-    if (!deadline && topProj) { const pr = (notionProjects||[]).find(x => norm(x.id)===topProj); deadline = pr && (pr.date || pr.deadline) || null; }
-    const start = new Date(); start.setHours(0,0,0,0);
-    const dlm = String(deadline||'').match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-    let end = dlm ? new Date(parseInt(dlm[1],10), parseInt(dlm[2],10)-1, parseInt(dlm[3],10)) : null;
-    if (!end || isNaN(end.getTime()) || end <= start) { end = new Date(start); end.setDate(end.getDate() + inProj.length); }
-    const span = Math.max(1, Math.round((end - start)/86400000) || inProj.length);
-    const n = inProj.length;
-    inProj.forEach((x, i) => {
-      const off = (n <= 1) ? 0 : Math.round(i * span / (n - 1));
-      const d = new Date(start); d.setDate(d.getDate() + off);
-      x.u.date = fmt(d); // 既存日付も含めて章順で再割り当て
-    });
-    return updates;
-  }
-  function _aiResolveTask(u, refMap) {
-    // 1) 参照番号(ref/#N) → refMapで実id
-    if (u && u.ref != null) {
-      const key = String(u.ref).replace(/[#\s]/g,'');
-      const rid = refMap && refMap[key];
-      if (rid) {
-        const t = (tasks||[]).find(x => x.id === rid);
-        if (t) return t;
-      }
-    }
-    // 2) id 3) 名前
-    return _aiFindTask(u && u.id) || _aiFindTask(u && u.name);
-  }
-  function _aiApplyUpdate(u, refMap) {
-    const t = _aiResolveTask(u, refMap);
-    if (!t) return false;
-    if (u.estimateHours != null && u.estimateHours !== '') { const h = parseFloat(u.estimateHours); if (!isNaN(h)) t['(C)見込み/h'] = h; }
-    if (u.shurui && SHURUI_OPTIONS.some(o => o.value === u.shurui)) t['(B)種類'] = u.shurui;
-    if (u.kikan && KIKAN_OPTIONS.some(o => o.value === u.kikan)) t['(B)実行期間'] = u.kikan;
-    if (u.memo) t['(e)memo'] = (t['(e)memo'] ? (t['(e)memo'] + '\n') : '') + String(u.memo);
-    if (u.done === true) t['(A)done'] = true;
-    if (u.done === false) t['(A)done'] = false;
-    // 日付を外す（「日付をクリア」「未定に戻す」等）。以降の日付設定は行わない
-    if (u.clearDate === true) {
-      delete t['(A)実行日'];
-      t._allDay = false;
-      t._type = 'later';
-      t._localLastEdited = new Date().toISOString();
-      if (notionSettings.token || notionSettings.managed) {
-        try { if (t._notionId) notionUpdateTask(t._notionId, t); } catch(e) {}
-      }
-      return true;
-    }
-    const curDate = (t['(A)実行日'] && t['(A)実行日'].start) ? String(t['(A)実行日'].start).substring(0,10) : ymd(new Date());
-    const dateStr = (u.date && /^\d{4}-\d{2}-\d{2}/.test(String(u.date))) ? String(u.date).substring(0,10) : curDate;
-    if (u.time && /^\d{1,2}:\d{2}/.test(String(u.time))) {
-      const durMin = Math.round(((u.estimateHours != null && u.estimateHours !== '') ? parseFloat(u.estimateHours) : (t['(C)見込み/h'] || 0.5)) * 60) || 30;
-      t['(A)実行日'] = aiBuildTimedDate(dateStr, u.time, durMin); t._allDay = false; t._type = 'time';
-    } else if (u.allDay === true || (u.date && u.allDay !== false)) {
-      t['(A)実行日'] = { start: dateStr, end: dateStr }; t._allDay = true; t._type = 'time';
-    } else if (u.date) {
-      t['(A)実行日'] = { start: dateStr, end: dateStr }; t._type = 'time';
-    }
-    t._localLastEdited = new Date().toISOString();
-    if (notionSettings.token || notionSettings.managed) {
-      try { if (t._notionId) notionUpdateTask(t._notionId, t); else if (notionSettings.dbId) pushNewTaskToNotion(t); } catch(e) {}
-    }
-    return true;
-  }
-  function _aiFindProject(name) {
-    if (!name) return null;
-    const norm = s => String(s||'').replace(/\s+/g,'').toLowerCase();
-    const n = norm(name);
-    return (notionProjects||[]).find(x => x.name === name)
-      || (notionProjects||[]).find(x => norm(x.name) === n)
-      || (notionProjects||[]).find(x => norm(x.name).indexOf(n) >= 0 || n.indexOf(norm(x.name)) >= 0)
-      || null;
-  }
-  async function _aiApplyProject(p) {
-    const name = (p.name || '').trim();
-    if (!name) return false;
-    const proj = _aiFindProject(name);
-    const dl = (p.deadline && /^\d{4}-\d{2}-\d{2}/.test(String(p.deadline))) ? String(p.deadline).substring(0,10) : '';
-    const wantCreate = (p.create === true) || !proj;
-    if (wantCreate) {
-      const goal = (notionGoals||[]).find(g => g.name === p.goal);
-      const ok = await notionCreateProject({ name, type: p.type || '', status: p.status || '', date: dl, goalId: goal ? goal.id : '' });
-      return !!ok;
-    }
-    let did = false;
-    if (p.status) { await notionUpdateProjectStatus(proj.id, p.status); did = true; }
-    if (dl) { await notionUpdateProjectDate(proj.id, dl); did = true; }
-    return did;
-  }
-  async function aiApplyMessage(idx) {
-    const m = aiMessages[idx];
-    if (!m) return;
-    const card = document.querySelector('[data-ai-card="'+idx+'"]');
-    const readEdit = (kind, i, field) => {
-      const el = card && card.querySelector('[data-edit="'+kind+'-'+field+'-'+i+'"]');
-      return el ? el.value.trim() : '';
-    };
-    let nTask = 0, nUpd = 0, nProj = 0;
-    // 直前のユーザー発言に「今日/明日」があれば、その日付を新規タスクの既定にする（あとで送り防止）
-    let _aiIntentDate = null;
-    for (let j = idx - 1; j >= 0; j--) {
-      const _mm = aiMessages[j];
-      if (_mm && _mm.role === 'user') {
-        const ut = String(_mm.text || '');
-        if (/今日|きょう|本日/.test(ut)) { _aiIntentDate = ymd(new Date()); }
-        else if (/明日|あした|あす/.test(ut)) { const _d = new Date(); _d.setDate(_d.getDate() + 1); _aiIntentDate = ymd(_d); }
-        break;
-      }
-    }
-    (m.tasks||[]).forEach((t, i) => {
-      const cb = card && card.querySelector('[data-kind="task"][data-i="'+i+'"]');
-      if (cb && !cb.checked) return;
-      // カードで編集された値を反映
-      const merged = Object.assign({}, t);
-      const en = readEdit('task','name',i); if (en) merged.name = en;
-      const ed = readEdit('task','date',i); if (ed) merged.date = ed; else if (ed === '' && card) merged.date = (card.querySelector('[data-edit="task-date-'+i+'"]') ? '' : merged.date);
-      const et = readEdit('task','time',i); if (et) merged.time = et;
-      const eh = readEdit('task','est',i); if (eh) merged.estimateHours = parseFloat(eh);
-      if ((merged.date == null || merged.date === '') && _aiIntentDate) merged.date = _aiIntentDate;
-      _aiCreateTask(merged); nTask++;
-    });
-    (m.updates||[]).forEach((u, i) => {
-      const cb = card && card.querySelector('[data-kind="upd"][data-i="'+i+'"]');
-      if (cb && (cb.disabled || !cb.checked)) return;
-      const merged = Object.assign({}, u);
-      const ed = readEdit('upd','date',i); if (ed) merged.date = ed;
-      const et = readEdit('upd','time',i); if (et) merged.time = et;
-      const eh = readEdit('upd','est',i); if (eh) merged.estimateHours = parseFloat(eh);
-      if (_aiApplyUpdate(merged, m.refMap)) nUpd++;
-    });
-    localStorage.setItem('tasks', JSON.stringify(tasks));
-    renderTimeline(); renderLater();
-    // プロジェクトの変更/作成（Notionへ・非同期）
-    const projList = m.projects || [];
-    for (let i = 0; i < projList.length; i++) {
-      const cb = card && card.querySelector('[data-kind="proj"][data-i="'+i+'"]');
-      if (!cb || cb.checked) {
-        try { if (await _aiApplyProject(projList[i])) nProj++; } catch(e) {}
-      }
-    }
-    if (currentScreen === 'project') renderProjectScreen();
-    m.applied = true;
-    const parts = [];
-    if (nTask) parts.push('新規 ' + nTask + '件');
-    if (nUpd) parts.push('変更 ' + nUpd + '件');
-    if (nProj) parts.push('プロジェクト ' + nProj + '件');
-    aiMessages.push({ role: 'assistant', text: '✅ 反映しました（' + (parts.join('・') || '0件') + '）', tasks: [], updates: [], projects: [], applied: true });
-    persistAiMessages();
-    renderAiMessages();
-    aiScrollBottom();
   }
 
   // プロジェクト画面からあとでやるリストへ絞り込みジャンプ
@@ -21557,7 +19759,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   function notionSwitchTab(tab) {
     notionCurrentTab = tab;
-    ['setup','tasks','sync'].forEach(t => {
+    ['setup','sync'].forEach(t => {
       const btn = document.getElementById(`notionTab${t.charAt(0).toUpperCase()+t.slice(1)}`);
       const content = document.getElementById(`notionTab${t.charAt(0).toUpperCase()+t.slice(1)}Content`);
       if (btn) {
@@ -21567,8 +19769,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       }
       if (content) content.style.display = t === tab ? 'block' : 'none';
     });
-    if (tab === 'tasks') notionRenderTaskList();
-    if (tab === 'sync') notionRenderSyncToggle();
   }
 
   // --- 設定UIを読み込む ---
@@ -22451,7 +20651,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       try { cleanupHabitInstances(); } catch(e) {}
       try { expandAllHabitsAndSync(); } catch(e) {}
       try { await notionFetchProjects(); } catch(e) {}
-      try { renderTimeline(); renderLater(); notionRenderTaskList(); if (typeof renderProjectScreen === 'function') renderProjectScreen(); } catch(e) {}
+      try { renderTimeline(); renderLater(); if (typeof renderProjectScreen === 'function') renderProjectScreen(); } catch(e) {}
       return;
     }
 
@@ -22611,7 +20811,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       // GCalキャッシュは一切触らず、そのまま再描画
       renderTimeline();
       renderLater();
-      notionRenderTaskList();
       if (typeof renderProjectScreen === 'function') renderProjectScreen();
 
     } catch(e) {
@@ -22742,50 +20941,9 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return false;
     }
   }
-  function notionRenderTaskList() {
-    const list = document.getElementById('notionTaskList');
-    const info = document.getElementById('notionTasksInfo');
-    if (!list) return;
-
-    const notionLinked = tasks.filter(t => t._notionId);
-    info.textContent = `連携中: ${notionLinked.length}件`;
-
-    if (notionLinked.length === 0) {
-      list.innerHTML = '<div style="text-align:center;color:#9a94a0;padding:32px 0;">Notionと連携しているタスクがありません<br><small>「同期」タブから取得してください</small></div>';
-      return;
-    }
-
-    list.innerHTML = notionLinked.map(t => {
-      const sOpt = SHURUI_OPTIONS.find(o => o.value === t['(B)種類']);
-      const kOpt = KIKAN_OPTIONS.find(o => o.value === t['(B)実行期間']);
-      const badge = sOpt ? `<span style="background:${sOpt.bg};color:${sOpt.color};padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;">${sOpt.label}</span>` : '';
-      const kBadge = kOpt ? `<span style="background:${kOpt.bg};color:${kOpt.color};padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;">${kOpt.label}</span>` : '';
-      const dateStr = t['(A)実行日']?.start ? t['(A)実行日'].start.substring(0,10) : '実行日なし';
-      return `<div style="padding:10px 0;border-bottom:1px solid #f4f1f1;cursor:pointer;" onclick="closeNotionPanel();editTask('${t.id}')">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-          <div style="font-size:14px;font-weight:500;color:${t['(A)done']?'#9a94a0':'#2a2730'};text-decoration:${t['(A)done']?'line-through':'none'};flex:1;">${t.name}</div>
-          ${badge}${kBadge}
-        </div>
-        <div style="font-size:11px;color:#9a94a0;">${dateStr} · ${t._type==='later'?'後でやる':'時間指定'}</div>
-      </div>`;
-    }).join('');
-  }
 
   // --- 同期トグルのレンダリング ---
-  function notionRenderSyncToggle() {
-    const toggle = document.getElementById('notionAutoSyncToggle');
-    const thumb  = document.getElementById('notionAutoSyncThumb');
-    if (!toggle || !thumb) return;
-    const on = notionSettings.autoSync;
-    toggle.style.background = on ? '#7cc47f' : '#eee9ec';
-    thumb.style.left = on ? '21px' : '3px';
-  }
 
-  function toggleNotionAutoSync() {
-    notionSettings.autoSync = !notionSettings.autoSync;
-    localStorage.setItem('notionSettings', JSON.stringify(notionSettings));
-    notionRenderSyncToggle();
-  }
 
   function notionSyncLog(msg) {
     const el = document.getElementById('notionSyncLog');
@@ -26505,238 +24663,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   })();
 
-  // ============================================================
-  // 📲 LINE連携（今日のタスクを毎朝LINEへ / LINEに送ってタスク追加）
-  //   ・送信は専用Worker（line-tasks-worker）が担当。アプリはURLを指すだけ。
-  //   ・当スクリプト内の tasks / getDateString / taskDisplayDone / ymd / appRefresh
-  //     / pushNewTaskToNotion / notionSettings を利用する。
-  // ============================================================
-  (function(){
-    'use strict';
-    var LINE_KEY = 'lineConfig';
-    function lineCfg(){
-      var d = { endpoint:'', key:'', enabled:false, time:'07:00' };
-      try { return Object.assign(d, JSON.parse(localStorage.getItem(LINE_KEY) || '{}')); }
-      catch(e){ return d; }
-    }
-    function lineSave(c){ try { localStorage.setItem(LINE_KEY, JSON.stringify(c)); } catch(e){} }
-    function lineBase(){ return (lineCfg().endpoint || '').replace(/\/+$/, ''); }
-    function tzOffsetMin(){ return -new Date().getTimezoneOffset(); } // JST=+540
-
-    // --- 今日（＋明日）のタスクを { 'YYYY-MM-DD': ['09:00 名前', ...] } で集める ---
-    function lineTaskLabel(t){
-      var name = String(t.name || '').trim();
-      var d = t['(A)実行日'];
-      var time = '';
-      if (d && d.start && d.start.length > 10){
-        var hm = d.start.substring(11,16);
-        if (hm && hm !== '00:00') time = hm + ' ';
-      }
-      return time + name;
-    }
-    function lineCollectByDate(){
-      var out = {};
-      var today = new Date(); today.setHours(0,0,0,0);
-      var wanted = {};
-      for (var i=0;i<2;i++){ var dd = new Date(today); dd.setDate(today.getDate()+i); wanted[dd.toDateString()] = ymd(dd); }
-      try {
-        (tasks || []).forEach(function(t){
-          if (!t || !t.name) return;
-          if (t._type === 'repeat' || t._type === 'repeat_ended' || t._pseudo) return; // テンプレは除外
-          if (t._type === 'later' || t._projectOnly) return;                            // 「あとで」除外
-          var ds = getDateString(t);
-          if (!wanted[ds]) return;
-          if (taskDisplayDone(t, new Date(ds))) return;                                 // 完了は除外
-          var key = wanted[ds];
-          (out[key] = out[key] || []).push(lineTaskLabel(t));
-        });
-      } catch(e){}
-      // 時刻順ソート（時刻なしは後ろ）
-      Object.keys(out).forEach(function(k){
-        out[k].sort(function(a,b){
-          var ta = /^\d{1,2}:\d{2}/.test(a), tb = /^\d{1,2}:\d{2}/.test(b);
-          if (ta && tb) return a < b ? -1 : 1;
-          if (ta) return -1; if (tb) return 1; return 0;
-        });
-      });
-      return out;
-    }
-
-    // --- Workerへ設定＋タスクを同期 ---
-    var _lineSyncTimer = null;
-    function lineSyncSoon(){ // 連続変更をまとめる
-      if (_lineSyncTimer) clearTimeout(_lineSyncTimer);
-      _lineSyncTimer = setTimeout(lineSyncNow, 1200);
-    }
-    function lineSyncNow(){
-      var c = lineCfg();
-      if (!c.endpoint) return Promise.resolve();
-      var body = { key:c.key, enabled:!!c.enabled, time:c.time||'07:00', tz:tzOffsetMin(), byDate: lineCollectByDate() };
-      return fetch(lineBase() + '/save', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) })
-        .then(function(r){ return r.json().catch(function(){ return {}; }); })
-        .catch(function(){ return {}; });
-    }
-    window.lineSyncNow = lineSyncNow;
-    window.lineSyncSoon = lineSyncSoon;
-
-    // --- LINEで追加されたタスクを取り込む ---
-    function lineAddTaskFromText(text){
-      var name = String(text || '').trim();
-      if (!name) return;
-      var today = ymd(new Date());
-      var nt = {
-        id: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
-        name: name,
-        '(B)種類': null,
-        '(A)done': false,
-        '(A)実行日': { start: today, end: today }, // 終日・今日
-        _type: 'time',
-        _allDay: true,
-        _notionId: null,
-        _source: 'line',
-        _localLastEdited: new Date().toISOString(),
-      };
-      try { tasks.push(nt); localStorage.setItem('tasks', JSON.stringify(tasks)); } catch(e){ return; }
-      // Notion連携があれば登録
-      try {
-        if (typeof pushNewTaskToNotion === 'function' && typeof notionSettings !== 'undefined'
-            && (notionSettings.token || notionSettings.managed) && notionSettings.dbId){
-          pushNewTaskToNotion(nt);
-        }
-      } catch(e){}
-    }
-    function linePull(){
-      var c = lineCfg();
-      if (!c.endpoint || !c.enabled) return;
-      fetch(lineBase() + '/pull?key=' + encodeURIComponent(c.key||''))
-        .then(function(r){ return r.json(); })
-        .then(function(j){
-          if (!j || !j.ok || !j.items || !j.items.length) return;
-          j.items.forEach(function(it){ lineAddTaskFromText(it && it.text); });
-          try { if (typeof appRefresh === 'function') appRefresh(); } catch(e){}
-          try { lineSyncNow(); } catch(e){} // 追加分を即時に反映
-          try { renderLineUI(); } catch(e){}
-        })
-        .catch(function(){});
-    }
-    window.linePull = linePull;
-
-    // --- 状態取得（接続済みか） ---
-    function lineStatus(){
-      var c = lineCfg();
-      if (!c.endpoint) return Promise.resolve(null);
-      return fetch(lineBase() + '/status?key=' + encodeURIComponent(c.key||''))
-        .then(function(r){ return r.json(); }).catch(function(){ return null; });
-    }
-    function lineTest(){
-      var c = lineCfg();
-      if (!c.endpoint){ alert('先にWorkerのURLを設定してください。'); return; }
-      lineSyncNow().then(function(){
-        return fetch(lineBase() + '/test', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ key:c.key }) })
-          .then(function(r){ return r.json(); });
-      }).then(function(j){
-        if (j && j.ok) alert('LINEにテスト送信しました。届いているか確認してください📲');
-        else if (j && j.error === 'no-userid') alert('まだLINEと接続できていません。\nbotを友だち追加して、一度なにかメッセージを送ってから、もう一度お試しください。');
-        else alert('送信に失敗しました。トークン設定やWebhook設定を確認してください。' + (j && j.status ? '（status '+j.status+'）' : ''));
-      }).catch(function(){ alert('通信に失敗しました。WorkerのURLを確認してください。'); });
-    }
-    window.lineTest = lineTest;
-
-    // --- 設定UI（ブリーフィング設定の直後に差し込む） ---
-    function ensureLineBox(){
-      var brief = document.getElementById('gcalBriefingSettings');
-      if (!brief) return null;
-      var box = document.getElementById('lineSettingsBox');
-      if (!box){
-        box = document.createElement('div');
-        box.id = 'lineSettingsBox';
-        box.style.cssText = 'padding:14px 16px calc(var(--navh,60px) + env(safe-area-inset-bottom) + 20px);border-top:8px solid #f4f1f1;';
-        brief.parentNode.insertBefore(box, brief.nextSibling);
-      }
-      return box;
-    }
-    function renderLineUI(){
-      var box = ensureLineBox();
-      if (!box) return;
-      var c = lineCfg();
-      var head = '<div style="font-size:13px;font-weight:800;color:#06c755;margin-bottom:6px;">📲 今日のタスクをLINEに届ける</div>';
-      if (!c.endpoint){
-        box.innerHTML = head
-          + '<div style="font-size:12px;color:#9a94a0;margin-bottom:10px;line-height:1.6;">専用Worker（line-tasks-worker）をデプロイして、そのURLと合言葉を入れてください。設定後、毎朝きまった時刻に今日のタスクがLINEに届きます。LINEにメッセージを送るとタスクにも追加されます。</div>'
-          + lineFieldsHtml(c);
-        return;
-      }
-      box.innerHTML = head
-        + lineFieldsHtml(c)
-        + '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;">'
-        +   '<span style="flex:1;font-size:13px;font-weight:800;color:' + (c.enabled?'#06c755':'#9a94a0') + ';">' + (c.enabled?'毎朝の配信：オン':'毎朝の配信：オフ') + '</span>'
-        +   '<input type="time" value="' + (c.time||'07:00') + '" onchange="lineSetTime(this.value)" style="font-size:15px;border:1px solid #eee9ec;border-radius:9px;padding:5px 8px;background:#f8f6f5;color:#2a2730;">'
-        +   (c.enabled
-              ? '<button onclick="lineDisable()" style="font-size:12px;font-weight:700;color:#9a94a0;background:#f4f1f1;border:none;border-radius:9px;padding:6px 10px;cursor:pointer;">オフ</button>'
-              : '<button onclick="lineEnable()" style="font-size:12px;font-weight:700;color:#fff;background:#06c755;border:none;border-radius:9px;padding:6px 12px;cursor:pointer;">オンにする</button>')
-        + '</div>'
-        + '<div style="display:flex;gap:8px;margin-top:10px;">'
-        +   '<button onclick="lineTest()" style="flex:1;font-size:13px;font-weight:700;color:#06c755;background:#e7f5ef;border:1px solid #c4e6d8;border-radius:10px;padding:9px;cursor:pointer;">🔔 テスト送信</button>'
-        +   '<button onclick="lineCheckStatus()" style="flex:1;font-size:13px;font-weight:700;color:#2f84b8;background:#e6f4fc;border:1px solid #c6e4f6;border-radius:10px;padding:9px;cursor:pointer;">接続を確認</button>'
-        + '</div>'
-        + '<div id="lineStatusLine" style="font-size:11.5px;color:#9a94a0;margin-top:8px;line-height:1.6;">botを友だち追加し、一度メッセージを送ると接続完了です。</div>';
-    }
-    function lineFieldsHtml(c){
-      return ''
-        + '<div style="display:flex;flex-direction:column;gap:6px;">'
-        +   '<input id="lineEpInput" type="url" placeholder="https://xxxx.workers.dev" value="' + (c.endpoint||'') + '" '
-        +     'style="font-size:13px;border:1px solid #eee9ec;border-radius:9px;padding:8px 10px;background:#fbfaf8;color:#2a2730;" />'
-        +   '<input id="lineKeyInput" type="text" placeholder="合言葉（APP_KEYと同じ文字列）" value="' + (c.key||'') + '" '
-        +     'style="font-size:13px;border:1px solid #eee9ec;border-radius:9px;padding:8px 10px;background:#fbfaf8;color:#2a2730;" />'
-        +   '<button onclick="lineSaveFields()" style="align-self:flex-start;font-size:12px;font-weight:700;color:#8b7cf6;background:#f4f1ff;border:1px solid #e2defa;border-radius:9px;padding:7px 12px;cursor:pointer;">保存</button>'
-        + '</div>';
-    }
-    window.renderLineUI = renderLineUI;
-
-    // 操作
-    window.lineSaveFields = function(){
-      var ep = (document.getElementById('lineEpInput')||{}).value || '';
-      var key = (document.getElementById('lineKeyInput')||{}).value || '';
-      var c = lineCfg(); c.endpoint = ep.trim(); c.key = key.trim(); lineSave(c);
-      renderLineUI();
-      lineSyncNow();
-    };
-    window.lineSetTime = function(v){ var c = lineCfg(); c.time = v || '07:00'; lineSave(c); lineSyncNow(); };
-    window.lineEnable = function(){
-      var c = lineCfg();
-      if (!c.endpoint){ alert('先にWorkerのURLと合言葉を保存してください。'); return; }
-      c.enabled = true; lineSave(c); renderLineUI();
-      lineSyncNow();
-      alert('毎朝 ' + (c.time||'07:00') + ' 頃に今日のタスクをLINEへ送ります。\n\nまだの場合は、LINEでbotを友だち追加して一度メッセージを送ってください（接続が完了します）。');
-    };
-    window.lineDisable = function(){ var c = lineCfg(); c.enabled = false; lineSave(c); renderLineUI(); lineSyncNow(); };
-    window.lineCheckStatus = function(){
-      var el = document.getElementById('lineStatusLine');
-      if (el) el.textContent = '確認中…';
-      lineStatus().then(function(s){
-        if (!el) return;
-        if (!s){ el.textContent = '確認できませんでした。URL/合言葉を見直してください。'; return; }
-        el.innerHTML = (s.linked ? '✅ LINEと接続済み' : '⚠️ 未接続：botを友だち追加して一度メッセージを送ってください')
-          + (s.enabled ? '｜配信オン' : '｜配信オフ')
-          + (s.sentDate ? '｜最終送信 ' + s.sentDate : '');
-        el.style.color = s.linked ? '#06c755' : '#c8860f';
-      });
-    };
-
-    // 起動時＆復帰時：UI描画・タスク同期・LINE取り込み
-    function lineBoot(){
-      try { renderLineUI(); } catch(e){}
-      try { var c = lineCfg(); if (c.endpoint){ lineSyncNow(); if (c.enabled) linePull(); } } catch(e){}
-    }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', lineBoot);
-    else lineBoot();
-    try {
-      window.addEventListener('focus', function(){
-        try { var c = lineCfg(); if (c.endpoint){ lineSyncSoon(); if (c.enabled) linePull(); renderLineUI(); } } catch(e){}
-      });
-    } catch(e){}
-
-  })();
 
 
 </script>
@@ -31520,7 +29446,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function gcText(st){
     if (!st) return '確認中…';
     if (!st.authorized) return 'Googleの許可をまだサーバーに渡していません（同期すると自動で渡します）';
-    if (!st.on) return 'オフ（今は GAS が同期しています）';
+    if (!st.on) return 'オフ（サーバーの同期が止まっています）';
     var L = st.last; if (!L) return 'オン ／ まだ動いていません（1分以内に始まります）';
     var ERR = { calendar_not_found:'タスク用のカレンダーが見つかりません', no_refresh:'Googleの許可がありません（Googleカレンダーにつなぎ直してください）' };
     if (!L.ok){ var m = String(L.error || ''); return '⚠️ ' + (ERR[m] || (/refresh_failed/.test(m) ? 'Googleの許可を更新できませんでした（' + m.replace('refresh_failed:', '') + '）' : m)) + ' ／ ' + fmt(L.at); }
@@ -31530,15 +29456,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (st) gcLast = st;
     var el = $('gcSrvStatus'), b = $('gcSrvBtn');
     if (el) el.textContent = gcText(gcLast);
-    if (b) b.textContent = (gcLast && gcLast.on) ? 'GASに戻す' : 'サーバーに任せる';
   }
   async function gcRefresh(){ try{ gcRender(await gpost('/gstatus', {})); }catch(e){ var el = $('gcSrvStatus'); if (el) el.textContent = '⚠️ ' + e.message; } }
-  window.gcSrvToggle = async function(){
-    var on = !(gcLast && gcLast.on);
-    if (on && !confirm('GAS のトリガーは止めましたか？\n\n両方が動くと、Googleカレンダーに予定が二重にできます。止めてから「OK」を押してください。')) return;
-    try{ await ensureGauth(); gcRender(await gpost('/gswitch', { on:on })); if (on) window.gcSrvRunNow(); }
-    catch(e){ var el = $('gcSrvStatus'); if (el) el.textContent = '⚠️ ' + e.message; }
-  };
   window.gcSrvRunNow = async function(){
     var el = $('gcSrvStatus'); if (el) el.textContent = '実行中…';
     try{ await syncOnce(true); gcRender(await gpost('/grun', {})); }catch(e){ if (el) el.textContent = '⚠️ ' + e.message; }
