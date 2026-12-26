@@ -183,8 +183,16 @@ const parse = v => { try { return v == null ? null : JSON.parse(v); } catch (e) 
 const inRange = (d, from, to) => (!from || d >= from) && (!to || d <= to);
 
 const DATA_GUIDE = `NotionTODO（谷口さんの予定・タスク・勤怠アプリ）のデータです。
+【最重要・データの置き場】2026-12-09 に Notion はやめました。アプリが見ているのは、このサーバーのデータベースだけです。
+  タスク・プロジェクト・ごほうび・コイン・勤怠・日課は、必ずこのサーバーのツールで読み書きしてください。
+  Notion（Notion の MCP・Notion の画面）に書いても、アプリには一生出ません（2026-12-23 に「Claude資格①〜⑤」を Notion に作ってしまい、アプリに出なかった事故があった）。
+  Notion に残っているのは、移行前の古いコピーと、AI 同士の引き継ぎメモ・長い文章の置き場だけです。
+  ・プロジェクトを作る → add_project（名前・期間・状態を渡すだけ）。直す・消すは update_notion_page。
+  ・タスクを作る → add_task。ごほうび・コイン履歴などの行 → create_notion_page。
+  ・プロジェクトの長い説明・学習記録の本文は Notion のページに書いてよいが、アプリに出す行（名前・期間・状態）は必ずこちらにも作る。
+  ・書いたあとは query_notion_pages / list_tasks で、本当に入ったかを読み直して確かめる。
 ・タスク（やること・予定）もここにあります（g='t'）。list_tasks / add_task / update_task / complete_task / delete_task を使ってください。
-  アプリが Notion のデータベース「suiseiToDO」にも写します（移行中。Notion から Google カレンダーへは別の仕組みがコピー）。
+  （Notion の「suiseiToDO」には写しません。Google カレンダーへはこのサーバーが直接つなぎます。）
   タスクの形：name（名前）、_type（'time'=日時あり／'later'=あとでやる／'repeat'=繰り返しのひな型）、'(A)done'（完了）、
   '(A)実行日'={start:"YYYY-MM-DDTHH:MM", end:"…"}（終日は start:"YYYY-MM-DD" と _allDay:true）、'(B)種類'（仕事・雑務・勉強・習慣 など）、
   '(C)見込み/h'（所要時間・時間単位、0.5=30分）、'(e)memo'。id が habit_ / rep_ で始まるものは繰り返しから自動で作られた1回分。
@@ -252,7 +260,8 @@ const TOOLS = [
   { name: 'list_groups', description: '保存されているデータの種類（グループ g）と件数の一覧。まずこれで全体を見渡せる（att＝勤怠、t＝タスク、ls＝設定、m_xxx＝日課・ごほうび・スタンプなどの項目ごとのデータ、sp＝シールの絵）。Notion の代わりに持っているプロジェクト・ごほうび・コイン履歴は list_notion_dbs / query_notion_pages。', inputSchema: { type: 'object', properties: {} } },
   { name: 'dump_group', description: 'あるグループ g の項目を、中身ごとまとめて取得する（件数 limit は既定200・最大1000、返す文字数が大きくなりすぎたら途中まで。続きは offset）。例：g=att（勤怠ぜんぶ）、g=ls（設定ぜんぶ）。', inputSchema: { type: 'object', properties: { g: { type: 'string' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['g'] } },
   { name: 'list_notion_dbs', description: 'Notion の代わりにこのデータベースへ写してある Notion データベース（プロジェクト・ごほうび・コインの獲得履歴など）の一覧。id・名前・項目名・ページ数。', inputSchema: { type: 'object', properties: {} } },
-  { name: 'create_notion_page', description: 'list_notion_dbs の id のデータベース（ごほうび・プロジェクトなど）に1行足す。props は {項目名: 値} のかんたんな形でよい（文字・数・true/false・選択肢の名前・日付 YYYY-MM-DD・複数選択は名前の配列）。項目名は list_notion_dbs の properties と同じ名前で。アプリには次の同期で出る。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, props: { type: 'object' } }, required: ['db', 'props'] } },
+  { name: 'create_notion_page', description: '【Notion の MCP ではなく、こちらに書くこと。Notion に書いてもアプリには出ない】list_notion_dbs の id のデータベース（ごほうび・プロジェクトなど）に1行足す。プロジェクトは add_project が簡単。props は {項目名: 値} のかんたんな形でよい（文字・数・true/false・選択肢の名前・日付 YYYY-MM-DD・複数選択は名前の配列）。項目名は list_notion_dbs の properties と同じ名前で。アプリには次の同期で出る。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, props: { type: 'object' } }, required: ['db', 'props'] } },
+  { name: 'add_project', description: '【プロジェクトはここで作る。Notion に作ってもアプリには出ない】アプリのプロジェクト画面に出るプロジェクトを1つ作る。name（名前）必須、start（開始日 YYYY-MM-DD）、end（終了日。無ければ省略）、status（未着手／進行中／完了。既定は未着手）。作ったあと query_notion_pages で入ったか確かめること。', inputSchema: { type: 'object', properties: { name: { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, status: { type: 'string' } }, required: ['name'] } },
   { name: 'update_notion_page', description: 'query_notion_pages の id のページ（行）を書き換える。props は create_notion_page と同じ形で、指定した項目だけ上書き。archived:true で削除（ごほうびなら一覧から消える）、false で戻す。', inputSchema: { type: 'object', properties: { id: { type: 'string' }, props: { type: 'object' }, archived: { type: 'boolean' } }, required: ['id'] } },
   { name: 'query_notion_pages', description: 'list_notion_dbs の id を指定して、そのデータベースのページ（行）を取得する。各ページの項目は読みやすい値に直して返す（props）。include_archived:true で削除済みも。limit 既定100・最大500、続きは offset。', inputSchema: { type: 'object', properties: { db: { type: 'string' }, include_archived: { type: 'boolean' }, limit: { type: 'number' }, offset: { type: 'number' } }, required: ['db'] } },
 ].concat(TASK_TOOLS);
@@ -403,6 +412,16 @@ async function callTool(env, name, a) {
       return { id: x.id, title, ignored: !!x.ignored, properties: Object.keys(dd.properties || {}), pages: (cnt[x.id] || {}).pages || 0, archived: (cnt[x.id] || {}).archived || 0,
         note: x.ignored ? 'タスクのデータベース（ページは持たない。タスクは list_tasks）' : undefined };
     });
+  }
+  if (name === 'add_project') {
+    if (!a.name) throw new Error('name（プロジェクト名）が要ります');
+    const dbs = await env.DB.prepare('SELECT id, data, ignored FROM ndbs').all();
+    const hit = (dbs.results || []).find(x => { if (x.ignored) return false; const pr = (parse(x.data) || {}).properties || {}; return pr['(A)期間'] && pr['(A)ステータス'] && pr['(b)タスク']; });
+    if (!hit) throw new Error('プロジェクトのデータベースが見つかりません（list_notion_dbs を見てください）');
+    const props = { '名前': String(a.name), '(A)ステータス': a.status || '未着手' };
+    if (a.start) props['(A)期間'] = a.end ? { start: String(a.start), end: String(a.end) } : String(a.start);
+    const r = await callTool(env, 'create_notion_page', { db: hit.id, props });
+    return Object.assign({ db: hit.id, note: 'アプリのプロジェクト画面には次の同期で出ます。query_notion_pages で入ったか確かめてください。' }, r);
   }
   if (name === 'create_notion_page' || name === 'update_notion_page') {
     // かんたんな値 → Notion の形（データベースの項目の種類に合わせる）
