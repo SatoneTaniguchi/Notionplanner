@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1192</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1193</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1192</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1193</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6589,7 +6589,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         let run = [];
         const flush = () => {
           const tot = run.reduce((x, r) => x + (r[1] - r[0]), 0);
-          if (tot >= 60) { const H = Math.min(260, 190 + (tot - 60) / 60 * 24); run.forEach(r => { _freeRunH[r[0]] = H * (r[1] - r[0]) / tot; }); }
+          if (tot >= 60) { const H = Math.min(300, 190 + (tot - 60) / 60 * 30); run.forEach(r => { _freeRunH[r[0]] = H * (r[1] - r[0]) / tot; }); }
           run = [];
         };
         for (let i = 0; i < bps.length - 1; i++) {
@@ -6684,6 +6684,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
     // ── 時間ラベル + 横罫線（累積マッピング後）──
     const _markerMins = [ROUTINE_START, ROUTINE_END];
+    let _lastLblY = -999;   // 2026-12-27 空き時間のなかで時刻ラベルが詰まらないよう、30px未満の間隔のラベルは間引く
     for (let h = START_H; h <= END_H; h++) {
       const hMin = h * 60;
       if (_markerMins.includes(hMin)) continue;   // 起床/就寝マーカーが自前で描くので重複させない
@@ -6694,6 +6695,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       // ○:00ちょうどにカードが無く、その時間内に中途半端開始カードがある場合は
       // ○:00ラベル/罫線が冗長（例: 11:00と11:15の二重表示）→ 中途半端ラベルに任せてスキップ
       if (!cardStartMinsAll.includes(hMin) && !hourLineSpanned(hMin) && hourHasMidStart(hMin)) continue;
+      if (!cardStartMinsAll.includes(hMin) && !hourLineSpanned(hMin) && y - _lastLblY < 30) continue;
+      _lastLblY = y;
       const isMajor = h % 3 === 0;
       const line = document.createElement('div');
       line.className = 'tl-hline';
