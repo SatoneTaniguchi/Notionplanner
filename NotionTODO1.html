@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1208</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1209</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1208</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1209</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11915,10 +11915,17 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const wrap = document.getElementById('rwListView');
     if (!wrap) return;
     document.querySelectorAll('[data-coin-count]').forEach(el => { el.textContent = getCoinBalance(); });
-    wrap.innerHTML = '<div style="text-align:center;color:#bdb7c0;padding:30px;">読み込み中...</div>';
+    // 2026-12-27 遅いので、前回の一覧（端末に覚えたもの）を先に出し、裏で取り直して違ったときだけ描き直す
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('rewardListCache') || 'null'); } catch (e) {}
+    if (Array.isArray(cached) && cached.length) { if (!(_rewardCache && _rewardCache.length)) _rewardCache = cached; _drawRewardList(wrap, cached); }
+    else wrap.innerHTML = '<div style="text-align:center;color:#bdb7c0;padding:30px;">読み込み中...</div>';
     let rewards = [];
     try { rewards = await rewardFetchAll(); }
-    catch (e) { wrap.innerHTML = '<div style="text-align:center;color:#e8607a;padding:30px;">取得に失敗しました</div>'; return; }
+    catch (e) { if (!(Array.isArray(cached) && cached.length)) wrap.innerHTML = '<div style="text-align:center;color:#e8607a;padding:30px;">取得に失敗しました</div>'; return; }
+    try { const js = JSON.stringify(rewards); if (js !== JSON.stringify(cached)) { localStorage.setItem('rewardListCache', js); _drawRewardList(wrap, rewards); } } catch (e) { _drawRewardList(wrap, rewards); }
+  }
+  function _drawRewardList(wrap, rewards) {
     const bal = getCoinBalance(), tkN = stampLoad().tickets.length;
     const card = r => {
       const pl = rewardRedeemPlan(r);
