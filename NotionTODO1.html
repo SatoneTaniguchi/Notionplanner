@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1200</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1201</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1200</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1201</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -17355,7 +17355,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const t0 = new Date(); t0.setHours(0,0,0,0);
     const t1 = new Date(t0); t1.setDate(t1.getDate() + 366);
     let list = {}; try { list = JSON.parse(localStorage.getItem('bdList') || '{}') || {}; } catch (e) {}
-    let ok = false;
+    let ok = false; const seen = {};
     await Promise.all(cals.map(async cal => {
       try {
         const u = new URL('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(cal.id) + '/events');
@@ -17370,7 +17370,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           if ((ev.eventType !== 'birthday' && !_bc) || !ev.start || !ev.start.date || !ev.summary) return;
           const p = ev.start.date.split('-'); if (p.length < 3) return;
           const key = ev.recurringEventId || ev.id;
-          list[key] = { n: ev.summary, m: +p[1], d: +p[2] };
+          if (seen[key] && seen[key] <= ev.start.date) return; seen[key] = ev.start.date;   // 近い方の1件を残す
+          list[key] = { n: ev.summary, m: +p[1], d: +p[2], e: {
+            id: ev.id, title: ev.summary, isAllDay: true, color: cal.color,
+            calendarName: (ev.eventType === 'birthday' ? '誕生日' : cal.name), calendarId: cal.id, _calendarId: cal.id,
+            _rawStartDate: ev.start.date, _rawEndDate: (ev.end && ev.end.date) || null,
+            _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _bdCal: _bc,
+            _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null } };
         });
       } catch (e) {}
     }));
@@ -17383,12 +17389,19 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     const rows = Object.keys(list).map(k => {
       const b = list[k]; let nx = new Date(now.getFullYear(), b.m - 1, b.d);
       if (nx < now) nx = new Date(now.getFullYear() + 1, b.m - 1, b.d);
-      return { n: b.n, m: b.m, d: b.d, left: Math.round((nx - now) / 86400000) };
+      return { k: k, n: b.n, m: b.m, d: b.d, left: Math.round((nx - now) / 86400000) };
     }).sort((x, y) => x.left - y.left);
     const body = sheet.querySelector('.bd-body');
     body.innerHTML = rows.length
-      ? rows.map(r => '<div style="display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #f0ecf1;"><span style="flex:none;min-width:52px;font-weight:700;color:#cc4d8a;font-size:14px;">' + r.m + '/' + r.d + '</span><span style="flex:1;min-width:0;font-size:14px;color:#2a2730;font-weight:600;">' + String(r.n).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</span><span style="flex:none;font-size:12px;color:' + (r.left <= 7 ? '#d2445c' : '#716b78') + ';font-weight:600;">' + (r.left === 0 ? '今日' : 'あと' + r.left + '日') + '</span></div>').join('')
+      ? rows.map(r => '<div class="bd-row" data-k="' + String(r.k).replace(/[&<>"]/g, '') + '" style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #f0ecf1;"><span style="flex:none;min-width:52px;font-weight:700;color:#cc4d8a;font-size:14px;">' + r.m + '/' + r.d + '</span><span style="flex:1;min-width:0;font-size:14px;color:#2a2730;font-weight:600;">' + String(r.n).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</span><span style="flex:none;font-size:12px;color:' + (r.left <= 7 ? '#d2445c' : '#716b78') + ';font-weight:600;">' + (r.left === 0 ? '今日' : 'あと' + r.left + '日') + '</span></div>').join('')
       : '<div style="padding:24px 4px;color:#716b78;font-size:13px;text-align:center;">' + (note || '誕生日の予定がまだ見つかっていません') + '</div>';
+    // 2026-12-27 行を押すと、カレンダーの予定と同じ編集シートが開く
+    body.querySelectorAll('.bd-row').forEach(el => el.addEventListener('click', () => {
+      const b = list[el.getAttribute('data-k')];
+      if (!b || !b.e) return;
+      try { sheet.remove(); } catch (e) {}
+      if (typeof gcalOpenEditExisting === 'function') gcalOpenEditExisting(b.e);
+    }));
   }
   async function openBirthdayList() {
     try { const o = document.getElementById('bdListSheet'); if (o) o.remove(); } catch (e) {}
