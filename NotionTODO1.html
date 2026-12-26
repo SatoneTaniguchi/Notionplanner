@@ -1721,9 +1721,9 @@
     font-size: 15px;
     font-weight: 700;
     color: #2a2730;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;            /* 2026-12-27 長い名前は途切れず折り返す */
+    overflow-wrap: anywhere;
+    line-height: 1.35;
   }
   .proj-card-count {
     font-size: 12px;
@@ -1749,6 +1749,7 @@
     padding: 1px 7px;
     vertical-align: middle;
     margin-left: 2px;
+      white-space: nowrap; flex-shrink: 0; margin-top: 1px;
   }
   .proj-sort-btn {
     font-size: 12px;
@@ -2845,7 +2846,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1205</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1206</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3130,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1205</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1206</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -18764,7 +18765,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       html += `<div class="proj-card${open?' open':''}">
         <div class="proj-card-head" data-proj-toggle="${_escapeHtml(p.id)}">
           <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <div style="display:flex;align-items:flex-start;gap:6px;min-width:0;">
               <span class="proj-card-name" style="flex:0 1 auto;">📁 ${_escapeHtml(p.name)}</span>
               ${statusChip(p.status)}
             </div>
