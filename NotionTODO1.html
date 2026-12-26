@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1187</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1188</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1187</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1188</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -25758,17 +25758,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var whoTxt = String(who || '家の天気').replace(/の天気$/, '');
           var whoIco = (!who || who === '家の天気') ? '🏠' : '📍';
           // 2026-12-27 体感のパネル：寒さ暑さを8段階のものさし＋体感気温＋大きな絵で伝える
-          var LVS = ['暑い','夏日','快適','やや涼しい','肌寒い','寒い','とても寒い','真冬の寒さ'];
-          var LV_ICO = ['🥵','😎','😊','🍃','🧥','🥶','🥶','🧊'];
-          var LV_COL = ['#e74c3c','#f29a5b','#5fb39a','#7fc4a0','#6fa8dc','#4a90d9','#6a5ae0','#5b4bc4'];
-          var li = LVS.indexOf(L.lv); if (li < 0) li = 4;
+          var LVS = ['猛暑','暑い','やや暑い','夏日','快適','ちょうどいい','過ごしやすい','やや涼しい','少し肌寒い','肌寒い','ひんやり','寒い','かなり寒い','とても寒い','凍える寒さ','真冬の寒さ','極寒'];
+          var LV_ICO = ['🥵','🥵','😅','😎','😊','😊','🍃','🍃','🧥','🧥','🧥','🥶','🥶','🥶','🧊','🧊','🧊'];
+          var LV_COL = ['#d6392b','#e74c3c','#ef7a3c','#f29a5b','#8fcf7a','#5fb39a','#55b0b0','#5ab4d6','#5aa5e0','#4a90d9','#3f7fd0','#4a6fd6','#5a62dc','#6a5ae0','#7a52d6','#5b4bc4','#4a3aa8'];
           var feelT = (d.tmax * 0.6 + (d.tmin == null ? d.tmax : d.tmin) * 0.4) - ((d.wind != null && d.wind / 3.6 >= 7) ? 2 : 0);
           var feelTxt = Math.round(feelT);
-          var cold = li >= 4, hot = li <= 1;
+          // 暑い側は最高気温、涼しい側は体感気温を2℃刻みで分ける
+          var li = d.tmax >= 35 ? 0 : d.tmax >= 30 ? 1 : d.tmax >= 27 ? 2 : d.tmax >= 25 ? 3
+                 : feelT >= 22 ? 4 : feelT >= 20 ? 5 : feelT >= 18 ? 6 : feelT >= 16 ? 7 : feelT >= 14 ? 8
+                 : feelT >= 12 ? 9 : feelT >= 10 ? 10 : feelT >= 8 ? 11 : feelT >= 6 ? 12 : feelT >= 4 ? 13
+                 : feelT >= 2 ? 14 : feelT >= 0 ? 15 : 16;
+          var cold = li >= 8, hot = li <= 3;
           var panelBg = cold ? 'linear-gradient(135deg,#e4f1ff 0%,#dcd9ff 100%)' : hot ? 'linear-gradient(135deg,#fff0e0,#ffe0e0)' : 'linear-gradient(135deg,#e7f5ef,#f4f9e8)';
-          var flakes = li >= 5 ? '<div style="position:absolute;right:56px;top:1px;font-size:' + (li >= 6 ? 15 : 12) + 'px;opacity:.28;letter-spacing:4px;pointer-events:none;">❄️' + (li >= 6 ? '❄️' : '') + (li >= 7 ? '❄️' : '') + '</div>' : '';
+          var flakes = li >= 11 ? '<div style="position:absolute;right:56px;top:1px;font-size:' + (li >= 13 ? 15 : 12) + 'px;opacity:.28;letter-spacing:4px;pointer-events:none;">❄️' + (li >= 13 ? '❄️' : '') + (li >= 15 ? '❄️' : '') + '</div>' : '';
           var segs = '';
-          for (var si = 0; si < 8; si++){
+          for (var si = 0; si < LVS.length; si++){
             var on = si === li;
             segs += '<div style="flex:1;height:' + (on ? 9 : 5) + 'px;border-radius:6px;background:' + LV_COL[si] + ';opacity:' + (on ? 1 : .35) + ';' + (on ? 'box-shadow:0 0 0 1.5px #fff,0 0 0 3px ' + LV_COL[si] + ';' : '') + '"></div>';
           }
@@ -25777,11 +25781,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             + '<div style="display:flex;align-items:center;gap:8px;">'
             +   '<div style="font-size:26px;line-height:1;">' + LV_ICO[li] + '</div>'
             +   '<div style="flex:1;min-width:0;"><div style="font-size:10px;font-weight:700;color:#716b78;line-height:1.2;">' + lbls[i] + 'の体感</div>'
-            +   '<div style="font-size:16px;font-weight:900;color:' + LV_COL[li] + ';line-height:1.2;">' + L.lv + '</div></div>'
+            +   '<div style="font-size:16px;font-weight:900;color:' + LV_COL[li] + ';line-height:1.2;">' + LVS[li] + '</div></div>'
             +   '<div style="text-align:right;line-height:1;"><div style="font-size:9.5px;font-weight:700;color:#716b78;">体感</div>'
             +   '<div style="font-size:20px;font-weight:900;color:' + LV_COL[li] + ';">' + feelTxt + '°</div></div>'
             + '</div>'
-            + '<div style="display:flex;align-items:center;gap:3px;margin-top:6px;padding:0 2px;">' + segs + '</div>'
+            + '<div style="display:flex;align-items:center;gap:2px;margin-top:6px;padding:0 2px;">' + segs + '</div>'
             + '</div>';
           cards += '<div data-keep-emoji="1" style="flex:1 1 100%;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px;border:1px solid #ece9f7;">'
             + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:#716b78;"><span style="background:#f4f1ff;color:#6a5ae0;border-radius:999px;padding:2px 10px;">' + whoIco + ' ' + whoTxt + '</span><span>' + dateTxt + '</span></div>'
