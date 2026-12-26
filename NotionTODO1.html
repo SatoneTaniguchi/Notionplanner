@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1195</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1196</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1195</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1196</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -24771,7 +24771,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
               const nb = { summary: body.summary, eventType: 'birthday', start: { date: bd }, end: { date: gcalAddDaysStr(bd, 1) }, visibility: 'private', transparency: 'transparent',
                 recurrence: [ (bd.slice(5) === '02-29') ? 'RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'RRULE:FREQ=YEARLY' ] };
               if (body.reminders) nb.reminders = body.reminders;
-              await gcalApiInsert(gcalEditState.moveTo, nb);
+              try { await gcalApiInsert(gcalEditState.moveTo, nb); }
+              catch (e1) {
+                // 誕生日の種類はメインカレンダー以外に作れないことがある → 毎年くり返す終日の通常の予定として作る
+                delete nb.eventType; delete nb.visibility; delete nb.transparency;
+                await gcalApiInsert(gcalEditState.moveTo, nb);
+              }
               await gcalApiDelete(ev.calendarId, ev._recurringId || ev.id);
             } else alert('誕生日などの特別な予定は、Googleの仕様でカレンダーを移せません。名前と通知だけ保存しました。');
           }
