@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1179</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1180</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1179</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1180</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -32477,16 +32477,16 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       try{ if(typeof renderTimeline==='function') renderTimeline(); if(typeof renderLater==='function') renderLater(); }catch(e){}
     };
     var draw=function(){
-      var h='<div class="gq-sheet"><div class="gq-sh"><b>今日の絶対やるを選ぶ</b><span>'+(sel.length+doneIds.length)+'個</span><button class="gq-x" type="button">×</button></div>';
+      var h='<div class="gq-sheet"><div class="gq-grab"></div><div class="gq-sh"><b>今日の絶対やるを選ぶ</b><span>'+(sel.length+doneIds.length)+'個</span><button class="gq-x" type="button">×</button></div>';
       h+='<div class="gq-me"><b>あとで苦労するのは、私。</b><span>今日やらなかった分は、そのまま明日以降の私に積み上がる。</span></div>';
-      h+='<div class="gq-tools"><button type="button" class="gq-tg'+(ordered?' on':'')+'" data-a="ord">🔢 順番をつける（任意）</button><button type="button" class="gq-tg" data-a="none">今日はなし</button><button type="button" class="gq-tg" data-a="sick">🤒 体調不良</button><button type="button" class="gq-tg'+(dayOff(today())&&leaveFullToday()?' on':'')+'" data-a="leave">🏖 今日は有給</button></div>';
+      h+='<div class="gq-tools"><button type="button" class="gq-tg'+(ordered?' on':'')+'" data-a="ord">順番をつける</button><button type="button" class="gq-tg" data-a="none">今日はなし</button><button type="button" class="gq-tg" data-a="sick">体調不良</button><button type="button" class="gq-tg'+(dayOff(today())&&leaveFullToday()?' on':'')+'" data-a="leave">今日は有給</button></div>';
       if(newX) h+='<div class="gq-sec" style="margin-top:0">➕ 今から足す分は「追加クエスト」（1つ＋20円・全部で＋10円×個数＋シール）になります</div>';
       h+='<div class="gq-list">';
-      if(doneIds.length) h+='<div class="gq-sec">✓ 終わった絶対やる</div>'+doneIds.map(function(id){ return '<div class="gq-opt on" style="opacity:.6"><span class="gq-ck">✓</span><span class="gq-nm">'+esc(nameOf(id))+'</span>'+(isXid(id)?'<span class="gq-tag">➕追加</span>':'')+'</div>'; }).join('');
+      if(doneIds.length) h+='<div class="gq-sec">終わった絶対やる</div>'+doneIds.map(function(id){ return '<div class="gq-opt on" style="opacity:.6"><span class="gq-ck">✓</span><span class="gq-nm">'+esc(nameOf(id))+'</span>'+(isXid(id)?'<span class="gq-tag">➕追加</span>':'')+'</div>'; }).join('');
       if(ordered && sel.length) h+='<div class="gq-sec">順番（上から1番）</div>'+sel.map(function(id,i){ return '<div class="gq-ord"><span class="gq-no">'+(doneIds.length+i+1)+'</span><span class="gq-nm">'+esc(nameOf(id))+'</span><button type="button" data-up="'+i+'" '+(i?'':'disabled')+'>↑</button><button type="button" data-dn="'+i+'" '+(i<sel.length-1?'':'disabled')+'>↓</button></div>'; }).join('');
       if(!cands.length) h+='<div class="gq-empty">選べるタスクがありません</div>';
       var _sec='';
-      cands.forEach(function(t){ var sc=isToday(t)?'📅 今日の予定':'📌 あとでやる（期限切れ・日付なし）'; if(sc!==_sec){ _sec=sc; h+='<div class="gq-sec">'+sc+'</div>'; } var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)&&t['(A)実行日'].start.length>10?'<span class="gq-tag">'+esc(String(t['(A)実行日'].start).slice(11,16).replace(/^0/,''))+'</span>':'')+(window.gameAgeBadge?window.gameAgeBadge(t):'')+'</button>'; });
+      cands.forEach(function(t){ var sc=isToday(t)?'今日の予定':'あとでやる'; if(sc!==_sec){ _sec=sc; h+='<div class="gq-sec">'+sc+(isToday(t)?'':'<small>期限切れ・日付なし</small>')+'</div>'; } var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)&&t['(A)実行日'].start.length>10?'<span class="gq-tag">'+esc(String(t['(A)実行日'].start).slice(11,16).replace(/^0/,''))+'</span>':'')+(window.gameAgeBadge?window.gameAgeBadge(t):'')+'</button>'; });
       h+='</div><button type="button" class="gq-new">＋ 新しいタスクを作る</button><button type="button" class="gq-ok"'+((sel.length||doneIds.length)?'':' disabled')+'>この'+(sel.length+doneIds.length)+'個で行く</button></div>';
       ov.innerHTML=h;
       ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
@@ -32815,6 +32815,43 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 .gr-lg b.gr-c{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-right:4px}
 
 </style>
+<style id="gq-style-v2">
+/* 絶対やるを選ぶシートをすっきり（2026-12-26）：箱をやめて区切り線の一覧、色は紫1色、絵文字なし */
+.gq-ov{background:rgba(24,20,40,.38);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.gq-sheet{border-radius:28px 28px 0 0;padding:8px 20px calc(18px + env(safe-area-inset-bottom,0px));max-height:86vh;box-shadow:0 -12px 40px rgba(40,30,90,.18)}
+.gq-ov .gq-grab{width:38px;height:4px;border-radius:2px;background:#ddd8e2;margin:2px auto 14px}
+.gq-ov .gq-sh{margin-bottom:10px;gap:10px}
+.gq-ov .gq-sh b{font-size:21px;font-weight:800;letter-spacing:.2px;color:#2a2730}
+.gq-ov .gq-sh span{font-size:12px;font-weight:800;color:#6a5ae0;background:#f1eefe;border-radius:10px;padding:2px 9px}
+.gq-ov .gq-x{background:transparent;color:#a49eab;width:30px;height:30px;font-size:22px;font-weight:300}
+.gq-ov .gq-me{background:transparent;border:none;border-left:3px solid #f0647a;border-radius:2px;padding:1px 0 1px 11px;margin:2px 0 14px;gap:3px}
+.gq-ov .gq-me b{font-size:14px;font-weight:800;color:#2a2730}
+.gq-ov .gq-me span{font-size:12px;font-weight:500;color:#8a838f}
+.gq-ov .gq-tools{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.gq-ov .gq-tools::-webkit-scrollbar{display:none}
+.gq-ov .gq-tg{flex:none;border:1px solid #e6e1ea;background:transparent;color:#716b78;font-size:12px;font-weight:700;border-radius:999px;padding:6px 9px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.gq-ov .gq-tg.on{background:#6a5ae0;border-color:#6a5ae0;color:#fff}
+.gq-ov .gq-sec{background:transparent;border-radius:0;padding:0;margin:20px 0 4px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#a49eab;display:flex;align-items:baseline;gap:8px}
+.gq-ov .gq-sec small{font-size:10.5px;font-weight:500;letter-spacing:0;color:#bdb7c0}
+.gq-ov .gq-sec:first-child{margin-top:12px}
+.gq-ov .gq-opt{border:none;border-bottom:1px solid #f0edf2;background:transparent;border-radius:0;margin:0;padding:13px 2px;gap:12px}
+.gq-ov .gq-opt .gq-nm{font-size:15px;font-weight:600}
+.gq-ov .gq-ck{width:24px;height:24px;border:1.8px solid #cfc8d6;font-size:13px}
+.gq-ov .gq-opt.on{background:transparent;border-color:#f0edf2}
+.gq-ov .gq-opt.on .gq-ck{background:#6a5ae0;border-color:#6a5ae0}
+.gq-ov .gq-opt.on .gq-nm{color:#4a3fb8;font-weight:700}
+.g-age{background:transparent;color:#a49eab;font-weight:700;padding:0;margin-left:6px;font-size:11px}
+.gq-ov .gq-tag{background:#f1eefe;color:#6a5ae0}
+.gq-ov .gq-ord{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #f0edf2}
+.gq-ov .gq-ord .gq-no{width:24px;height:24px;border-radius:50%;background:#6a5ae0;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.gq-ov .gq-ord .gq-nm{flex:1;min-width:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gq-ov .gq-ord button{border:none;background:#f4f1f6;color:#716b78;width:30px;height:30px;border-radius:50%;font-size:14px;cursor:pointer}
+.gq-ov .gq-ord button:disabled{opacity:.3}
+.gq-ov .gq-new{border:none;background:transparent;color:#6a5ae0;font-size:13px;font-weight:700;padding:12px 4px 4px;margin-top:2px}
+.gq-ov .gq-ok{margin-top:6px;background:linear-gradient(135deg,#8b7cf6,#6a5ae0);border-radius:999px;padding:15px;font-size:16px;font-weight:800;letter-spacing:.3px;box-shadow:0 8px 20px rgba(106,90,224,.32)}
+.gq-ov .gq-ok:disabled{opacity:1;background:#e9e5f2;color:#b3adbb;box-shadow:none}
+</style>
+
 
 <script>
 // ===== 今これ（いま優先する1つ・2026-12-11） =====
