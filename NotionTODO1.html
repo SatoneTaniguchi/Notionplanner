@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1181</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1182</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1181</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1182</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31949,8 +31949,42 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     try{ setTimeout(function(){ if(window.questNotifSync) window.questNotifSync(); }, 300); }catch(e){}
     try{ var L=J('gameQuestLog'); L[q.date]={ ids:q.ids.concat(q.xids||[]), none:!!q.none, ord:!!q.ordered }; JS('gameQuestLog', L); }catch(e){}   // ids は追加分も含める（ペナルティが追加分も数えるため）
   }
-  function qTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return q.ids.map(function(id){ return m[id]; }).filter(Boolean); }
-  function xTasks(q){ var m={}; T().forEach(function(t){ m[t.id]=t; }); return (q.xids||[]).map(function(id){ return m[id]; }).filter(Boolean); }   // 追加クエスト（ボーナスをもらったあとに足した分）
+  // 2026-12-26 習慣・定期（繰り返しのひな型）も絶対やるに入れられる：IDは 'h:<ひな型ID>'。中身はタスクではなく、その日の日課の完了記録（habitHistory）で見る仮のタスク
+  function qIsH(id){ return typeof id==='string' && id.indexOf('h:')===0; }
+  function qFind(id, ds){
+    if(!qIsH(id)) return T().find(function(x){ return x.id===id; });
+    var tid=id.slice(2), tpl=T().find(function(x){ return x.id===tid; }); if(!tpl) return null;
+    ds=ds||Q().date; var done=false;
+    try{ done=!!((typeof isHabitDoneOn==='function' && isHabitDoneOn(tid, ds)) || (typeof _repDoneOn==='function' && _repDoneOn(tpl, ds))); }catch(e){}
+    return { id:id, name:tpl.name||'(無題)', '(A)done':done, '(C)見込み/h':tpl['(C)見込み/h'], '(B)種類':tpl['(B)種類'], '(A)実行日':null, _type:'qh', _qh:true, _tid:tid };
+  }
+  function qHabitCands(){
+    var d=new Date(); d.setHours(0,0,0,0); var ds=ymdL(d), out=[];
+    T().forEach(function(t){
+      if(!t || t._habitTemplateId || t._type!=='repeat' || t._endedAt) return;
+      var ok=false;
+      try{ ok = !(typeof isHabitSkipped==='function' && isHabitSkipped(t.id, ds)) && ((typeof isRoutineKind==='function' && isRoutineKind(t)) ? habitOccursOn(t,d) : repeatTemplateOccursOn(t,d)); }catch(e){}
+      if(ok){ var v=qFind('h:'+t.id, ds); if(v) out.push(v); }
+    });
+    return out;
+  }
+  function qToggleH(id){
+    var tid=id.slice(2), tpl=T().find(function(x){ return x.id===tid; }); if(!tpl) return;
+    var ds=Q().date;
+    try{
+      if(typeof isRoutineKind==='function' && isRoutineKind(tpl)) toggleHabitDone(tid, ds);
+      else if(ds===today()) rtToggleRepeat(tid);
+      else {   // 0〜4時の猶予中（昨日の分）：昨日の日付で履歴を切り替える
+        var h=JSON.parse(localStorage.getItem('habitHistory')||'{}')||{}; h[tid]=h[tid]||{};
+        var on=!h[tid][ds]; if(on) h[tid][ds]=true; else delete h[tid][ds];
+        localStorage.setItem('habitHistory', JSON.stringify(h));
+        try{ if(on) awardCompletion(tid, tpl.name, ds, taskCoins(tpl)); else revokeCompletion(tid, ds); }catch(e){}
+        try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){}
+      }
+    }catch(e){ console.error(e); }
+  }
+  function qTasks(q){ return q.ids.map(function(id){ return qFind(id); }).filter(Boolean); }
+  function xTasks(q){ return (q.xids||[]).map(function(id){ return qFind(id); }).filter(Boolean); }   // 追加クエスト（ボーナスをもらったあとに足した分）
   function isDone(t){ return !!t['(A)done']; }
   function isSick(ds){ return !!J('gameSick')[ds||today()]; }
   window.gameIsSick=function(){ return isSick(); };
@@ -32418,7 +32452,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     document.body.appendChild(box); setTimeout(function(){ box.remove(); }, 2800);
   }
   window.gameQuestToggle=function(id){
-    try{ toggleTaskDone(id); }catch(e){}
+    if(qIsH(id)) qToggleH(id); else { try{ toggleTaskDone(id); }catch(e){} }
     setTimeout(function(){ render(); barRender(); checkClear(); updateRecord(); try{ if(typeof updateTdyChip==='function') updateTdyChip(); }catch(e){} }, 60);
     setTimeout(function(){ render(); barRender(); checkClear(); }, 700);   // 確認ダイアログのあとに完了したとき
   };
@@ -32431,7 +32465,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         if(i===1 && now.getHours()<4) continue;   // 昨日分は朝4時まで猶予
         if(!e || PL[k]!==undefined) continue;
         if(!e.ids || !e.ids.length || e.none || S[k] || dayOff(k)){ PL[k]=0; changed=true; continue; }
-        var rest=e.ids.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && !isDone(t); }).length;
+        var rest=e.ids.filter(function(id){ var t=qFind(id,k); return t && !isDone(t); }).length;
         var bal=0; try{ bal=getCoinBalance(); }catch(er){}
         var pen=Math.min(20*rest, bal);
         PL[k]=pen; changed=true; JS('gamePenaltyLog', PL);   // 残高は PL の合計を引いて出すので、先に保存してから次の日の残高を見る
@@ -32445,15 +32479,15 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   window.gameQuestPick=function(){
     var q=Q(), d=today();
     var allIds=q.ids.concat(q.xids||[]), isXid=function(id){ return (q.xids||[]).indexOf(id)>=0; }, newX=(q.bonusN||0)>0;   // ボーナスをもらったあとに足した分は「追加クエスト」
-    var doneIds=allIds.filter(function(id){ var t=T().find(function(x){ return x.id===id; }); return t && isDone(t); });
+    var doneIds=allIds.filter(function(id){ var t=qFind(id); return t && isDone(t); });
     var sel=allIds.filter(function(id){ return doneIds.indexOf(id)<0; }), ordered=!!q.ordered;
     var placeX=function(id){ return isXid(id) || (q.ids.indexOf(id)<0 && newX); };
     var isToday=function(t){ var j=t['(A)実行日']; return j && j.start && String(j.start).slice(0,10)===d; };
     var laterIds={}; try{ (typeof collectLaterTasks==='function'?collectLaterTasks():[]).forEach(function(t){ laterIds[t.id]=1; }); }catch(e){}
     var cands=T().filter(function(t){ return isGameTask(t) && !isDone(t) && (isToday(t) || laterIds[t.id] || sel.indexOf(t.id)>=0); });
     cands.sort(function(a,b){ var ta=isToday(a)?0:1, tb=isToday(b)?0:1; if(ta!==tb) return ta-tb; if(ta===0) return String((a['(A)実行日']||{}).start||'').localeCompare(String((b['(A)実行日']||{}).start||'')); return ageDays(b)-ageDays(a); });
-    cands=cands.slice(0,80);
-    var nameOf=function(id){ var t=T().find(function(x){ return x.id===id; }); return t?(t.name||'(無題)'):'(消えたタスク)'; };
+    cands=cands.slice(0,80).concat(qHabitCands().filter(function(v){ return !isDone(v); }));   // 習慣・定期は最後の枠に
+    var nameOf=function(id){ var t=qFind(id); return t?(t.name||'(無題)'):'(消えたタスク)'; };
     var ov=document.createElement('div'); ov.className='gq-ov'; ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
     var commit=function(none){
       var q2=Q();
@@ -32486,7 +32520,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if(ordered && sel.length) h+='<div class="gq-sec">順番（上から1番）</div>'+sel.map(function(id,i){ return '<div class="gq-ord"><span class="gq-no">'+(doneIds.length+i+1)+'</span><span class="gq-nm">'+esc(nameOf(id))+'</span><button type="button" data-up="'+i+'" '+(i?'':'disabled')+'>↑</button><button type="button" data-dn="'+i+'" '+(i<sel.length-1?'':'disabled')+'>↓</button></div>'; }).join('');
       if(!cands.length) h+='<div class="gq-empty">選べるタスクがありません</div>';
       var _sec='';
-      cands.forEach(function(t){ var sc=isToday(t)?'今日の予定':'あとでやる'; if(sc!==_sec){ _sec=sc; h+='<div class="gq-sec">'+sc+(isToday(t)?'':'<small>期限切れ・日付なし</small>')+'</div>'; } var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)&&t['(A)実行日'].start.length>10?'<span class="gq-tag">'+esc(String(t['(A)実行日'].start).slice(11,16).replace(/^0/,''))+'</span>':'')+(window.gameAgeBadge?window.gameAgeBadge(t):'')+'</button>'; });
+      cands.forEach(function(t){ var sc=t._qh?'習慣・定期':(isToday(t)?'今日の予定':'あとでやる'); if(sc!==_sec){ _sec=sc; h+='<div class="gq-sec">'+sc+((isToday(t)||t._qh)?'':'<small>期限切れ・日付なし</small>')+'</div>'; } var on=sel.indexOf(t.id)>=0; h+='<button type="button" class="gq-opt'+(on?' on':'')+'" data-id="'+esc(t.id)+'"><span class="gq-ck">'+(on?'✓':'')+'</span><span class="gq-nm">'+esc(t.name||'(無題)')+'</span>'+(isToday(t)&&t['(A)実行日'].start.length>10?'<span class="gq-tag">'+esc(String(t['(A)実行日'].start).slice(11,16).replace(/^0/,''))+'</span>':'')+(t._qh?'<span class="gq-tag">'+esc(t['(B)種類']||'定期')+'</span>':'')+(window.gameAgeBadge&&!t._qh?window.gameAgeBadge(t):'')+'</button>'; });
       h+='</div><button type="button" class="gq-new">＋ 新しいタスクを作る</button><button type="button" class="gq-ok"'+((sel.length||doneIds.length)?'':' disabled')+'>この'+(sel.length+doneIds.length)+'個で行く</button></div>';
       ov.innerHTML=h;
       ov.querySelector('.gq-x').onclick=function(){ ov.remove(); };
@@ -32633,7 +32667,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     window.addEventListener('tasks:changed', function(){ setTimeout(function(){ markSeen(); render(); barRender(); checkClear(); updateRecord(); syncQuestNotif(); }, 80); });
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ try{ judgePenalty(); barRender(); }catch(e){} } });
     setInterval(function(){ try{ updateEstNote(); }catch(e){} }, 800);
-    setInterval(function(){ try{ minCheck(); updateRecord(); barRender(); syncQuestNotif(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
+    setInterval(function(){ try{ minCheck(); updateRecord(); barRender(); checkClear(); syncQuestNotif(); if(new Date().getHours()>=4) judgePenalty(); }catch(e){} }, 60000);
     var chip=document.getElementById('tdyChip'); if(chip) chip.addEventListener('click', function(){ setTimeout(render, 30); });
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
