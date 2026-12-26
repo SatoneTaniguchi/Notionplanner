@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1199</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1200</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1199</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1200</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -6193,7 +6193,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         alldayArea.appendChild(item);
       }
       // 2026-12-27 誕生日の種類の予定は、ふつうの予定と分けて1つの「誕生日」の枠にまとめる（1行で全幅）
-      const _bdEvs = gcalAlldayEvs.filter(ev => ev._evType === 'birthday' && ev.title && ev.title.trim());
+      const _bdEvs = gcalAlldayEvs.filter(ev => (ev._evType === 'birthday' || ev._bdCal) && ev.title && ev.title.trim());
       if (_bdEvs.length) {
         const bd = document.createElement('div');
         bd.className = 'allday-item allday-bd';
@@ -6213,7 +6213,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       }
       gcalAlldayEvs.forEach(ev => {
         if (!ev.title || !ev.title.trim()) return;
-        if (ev._evType === 'birthday') return;   // 上の「誕生日」の枠に出した
+        if (ev._evType === 'birthday' || ev._bdCal) return;   // 上の「誕生日」の枠に出した
         const _gcHb = /習慣|habit/i.test(ev.calendarName||'');
         const color = _gcHb ? '#b3adb8' : ((typeof gcalEventColor==='function') ? gcalEventColor(ev) : (ev.color || '#4285f4'));
         const item = document.createElement('div');
@@ -17346,6 +17346,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   // Google／Notion の設定パネル、予定の編集、ごほうびの追加フォーム、まとめて削除。タブを押したら閉じる
   // ===== 誕生日の一覧（2026-12-27）：Google の誕生日の種類の予定を、別に覚えて一覧にする =====
   // localStorage `bdList`＝{ キー: {n:名前, m:月, d:日} }。開くたびに Google から今日〜1年先の分を取り直して足す（取れないときは覚えている分を出す）
+  // 2026-12-27 Googleの「誕生日」カレンダー（連絡先の誕生日・名前に誕生日を含むカレンダー）の予定は種類に関係なく誕生日扱い
+  function _isBdCal(cal) { return !!cal && /addressbook#contacts|誕生日|birthday/i.test((cal.id || '') + ' ' + (cal.name || '')); }
   async function _bdRefresh() {
     if (typeof gcalAccessToken === 'undefined' || !gcalAccessToken) return false;
     if (!gcalCalendars.length) { try { await gcalFetchCalendars(); } catch (e) {} }
@@ -17359,12 +17361,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         const u = new URL('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(cal.id) + '/events');
         u.searchParams.set('timeMin', t0.toISOString()); u.searchParams.set('timeMax', t1.toISOString());
         u.searchParams.set('singleEvents', 'true'); u.searchParams.set('maxResults', '250');
-        u.searchParams.append('eventTypes', 'birthday');
+        const _bc = _isBdCal(cal);
+        if (!_bc) u.searchParams.append('eventTypes', 'birthday');
         const r = await fetch(u.toString(), { headers: { Authorization: 'Bearer ' + gcalAccessToken } });
         if (!r.ok) return;
         const data = await r.json(); ok = true;
         (data.items || []).forEach(ev => {
-          if (ev.eventType !== 'birthday' || !ev.start || !ev.start.date || !ev.summary) return;
+          if ((ev.eventType !== 'birthday' && !_bc) || !ev.start || !ev.start.date || !ev.summary) return;
           const p = ev.start.date.split('-'); if (p.length < 3) return;
           const key = ev.recurringEventId || ev.id;
           list[key] = { n: ev.summary, m: +p[1], d: +p[2] };
@@ -23157,7 +23160,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
               _calendarId: cal.id,
               _rawStartDate: ev.start?.date || null,
               _rawEndDate: ev.end?.date || null,
-              _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+              _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _bdCal: _isBdCal(cal), _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
             });
             return;
           }
@@ -23187,7 +23190,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             _calendarId: cal.id,
             _rawStart: ev.start.dateTime,
             _rawEnd: ev.end?.dateTime || ev.start.dateTime,
-            _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+            _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _bdCal: _isBdCal(cal), _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
           });
         });
       } catch(e) { console.error('gcalFetchEvents cal error', cal.id, e); }
@@ -23248,7 +23251,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                   id: ev.id, title: ev.summary || '(タイトルなし)', isAllDay: true,
                   color: cal.color, calendarName: (ev.eventType === 'birthday' ? '誕生日' : cal.name), calendarId: cal.id, _calendarId: cal.id,
                   _rawStartDate: ev.start.date || null, _rawEndDate: ev.end && ev.end.date || null,
-                  _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+                  _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _bdCal: _isBdCal(cal), _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
                 });
               });
               return;
@@ -23267,7 +23270,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                 endTime: pad(ee.getHours()) + ':' + pad(ee.getMinutes()),
                 color: cal.color, calendarName: (ev.eventType === 'birthday' ? '誕生日' : cal.name), calendarId: cal.id, _calendarId: cal.id,
                 _rawStart: ev.start.dateTime, _rawEnd: ev.end && ev.end.dateTime || ev.start.dateTime,
-                _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+                _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _bdCal: _isBdCal(cal), _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
               });
             });
           });
