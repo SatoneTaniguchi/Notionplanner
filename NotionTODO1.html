@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1184</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1185</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1184</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1185</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -25688,41 +25688,85 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           var d = homeDays[i], o = wxOutfit(d); if (!o) continue;
           var info = wxInfo(d.code), L = o.L;
           var prob = d.prob == null ? '—' : d.prob + '%';
+          // 2026-12-27 文字を減らし、アイコンのタイルで一目で分かる形に。細かい注意は「くわしく」に畳む
           var row = function(k, v, color){
-            return '<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid #efedf7;font-size:13.5px;line-height:1.45;">'
-              + '<div style="flex:0 0 56px;color:#9a94a0;font-size:12px;font-weight:700;padding-top:1px;">' + k + '</div>'
+            return '<div style="display:flex;gap:8px;padding:4px 0;border-top:1px solid #efedf7;font-size:12.5px;line-height:1.45;">'
+              + '<div style="flex:0 0 48px;color:#9a94a0;font-size:11.5px;font-weight:700;">' + k + '</div>'
               + '<div style="flex:1;color:' + (color || '#2a2730') + ';font-weight:600;">' + v + '</div></div>';
           };
-          // 2026-12-27 紫外線は値と強さを毎回1行で出す（強いときの注意は同じ行にまとめる）
-          var exs = wxExtras(d, o), uvAdv = null;
-          exs = exs.filter(function(r){ if (r[0] === '紫外線'){ uvAdv = r; return false; } return true; });
-          var uvRow = '';
+          var sh = function(t){ return String(t || '').replace(/（[^）]*）/g, '').replace(/[。／].*$/, '').trim(); };
+          var tile = function(ico, label, val, color, sub){
+            return '<div style="background:#faf9fc;border-radius:12px;padding:8px 4px 7px;text-align:center;min-width:0;">'
+              + '<div style="font-size:26px;line-height:1.15;">' + ico + '</div>'
+              + '<div style="font-size:10.5px;color:#9a94a0;font-weight:700;margin-top:1px;">' + label + '</div>'
+              + '<div style="font-size:12.5px;font-weight:800;line-height:1.3;color:' + (color || '#2a2730') + ';margin-top:1px;">' + val + '</div>'
+              + (sub || '') + '</div>';
+          };
+          var exs = wxExtras(d, o), uvAdv = null, lnd = null;
+          exs = exs.filter(function(r){
+            if (r[0] === '紫外線'){ uvAdv = r; return false; }
+            if (r[0] === '洗濯'){ lnd = r; return false; }
+            return true;
+          });
+          // トップス・羽織り
+          var topIco = /ニット|裏起毛/.test(L.top) ? '🧶' : /半袖|ノースリーブ/.test(L.top) ? '👕' : '👔';
+          var noOuter = /^不要/.test(L.outer);
+          var outTxt = noOuter ? '不要' : sh(L.outer);
+          // 小物はアイコンだけ並べる（名前は小さく）
+          var smMap = { 'マフラー':'🧣', '手袋':'🧤', 'ニット帽':'🧢', 'カイロ':'🔥', '帽子':'👒', '日焼け止め':'🧴', 'こまめに水分':'🥤', 'ネックウォーマー':'🧣', 'ストール':'🧣' };
+          var smItems = L.extra ? L.extra.split('・') : [], smIco = '';
+          smItems.forEach(function(t){ for (var k in smMap){ if (t.indexOf(k) >= 0){ smIco += smMap[k]; return; } } });
+          var smTile = L.extra
+            ? tile('<span style="font-size:17px;white-space:nowrap;">' + (smIco || '🎒') + '</span>', '小物', smItems.map(function(t){ return sh(t).replace('朝晩だけ薄手の',''); }).join('・'), '#2a2730').replace('font-size:12.5px;font-weight:800', 'font-size:11px;font-weight:700')
+            : tile('🎒', '小物', 'なし', '#9a94a0');
+          // 雨
+          var rIco = /雪/.test(o.rain) ? '❄️' : /必要/.test(o.rain) ? '☔' : /折りたたみ/.test(o.rain) ? '🌂' : '☀️';
+          var rTxt = /雪/.test(o.rain) ? '雪' : /必要/.test(o.rain) ? '傘が必要' : /折りたたみ/.test(o.rain) ? '折りたたみ傘' : '傘は不要';
+          // 紫外線：値と強さ＋色のものさし
+          var uvTile = '';
           if (d.uv != null){
             var uvv = Math.round(d.uv * 10) / 10;
             var uvw = d.uv >= 11 ? '極端に強い' : d.uv >= 8 ? '非常に強い' : d.uv >= 6 ? '強い' : d.uv >= 3 ? '中程度' : '弱い';
             var uvc = d.uv >= 8 ? '#d2445c' : d.uv >= 6 ? '#c46a2e' : d.uv >= 3 ? '#8e6a00' : '#3e8c76';
-            uvRow = row('紫外線', 'UV指数 ' + uvv + '（' + uvw + '）' + (uvAdv ? '<div style="font-size:12.5px;font-weight:600;margin-top:2px;">' + uvAdv[1] + '</div>' : ''), uvc);
+            var pos = Math.min(100, Math.max(0, d.uv / 11 * 100));
+            var bar = '<div style="position:relative;height:6px;border-radius:3px;margin:5px 8px 0;background:linear-gradient(90deg,#5fb39a,#e8c547 40%,#f29a5b 62%,#f0647a 80%,#8b7cf6);">'
+              + '<div style="position:absolute;top:-3px;left:calc(' + pos + '% - 6px);width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid ' + uvc + ';box-sizing:border-box;"></div></div>';
+            uvTile = tile('☀️', 'UV指数 ' + uvv, uvw, uvc, bar);
           }
-          var extra = exs.map(function(r){ return row(r[0], r[1], r[2]); }).join('');
+          // 洗濯
+          var lndTile = '';
+          if (lnd){
+            var lOk = /外干し/.test(lnd[1]);
+            lndTile = tile(lOk ? '👕' : '🏠', '洗濯', lOk ? '外干しOK' : '部屋干し', lnd[2]);
+          }
+          var tiles = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">'
+            + tile(topIco, 'トップス', sh(L.top), '#2a2730')
+            + tile('🧥', '羽織り', outTxt, noOuter ? '#9a94a0' : '#2a2730').replace('<div style="font-size:26px', noOuter ? '<div style="opacity:.3;font-size:26px' : '<div style="font-size:26px')
+            + smTile
+            + tile(rIco, '雨', rTxt, o.rcol)
+            + uvTile + lndTile
+            + '</div>';
+          // 細かい注意は畳む（朝晩・紫外線の対策・風・湿度・昨日比・体調など）
+          var notes = (o.note ? row('朝晩', o.note, '#8e6a00') : '')
+            + (uvAdv ? row('紫外線', uvAdv[1], uvAdv[2]) : '')
+            + exs.map(function(r){ return row(r[0], r[1], r[2]); }).join('')
+            + (lnd && !/外干しOK/.test(lnd[1]) ? row('洗濯', lnd[1], lnd[2]) : '');
+          var nCount = (o.note ? 1 : 0) + (uvAdv ? 1 : 0) + exs.length;
+          var details = nCount ? '<details style="margin-top:2px;"><summary style="font-size:12px;font-weight:700;color:#6a5ae0;padding:4px 0;list-style:none;cursor:pointer;">ひとこと（' + nCount + '）▾</summary>' + notes + '</details>' : '';
           var dtx = new Date(d.date + 'T00:00:00');
           var dateTxt = isNaN(dtx.getTime()) ? '' : ((dtx.getMonth()+1) + '/' + dtx.getDate() + '（' + WDAY[dtx.getDay()] + '）');
           var whoTxt = String(who || '家の天気').replace(/の天気$/, '');
           var whoIco = (!who || who === '家の天気') ? '🏠' : '📍';
           cards += '<div style="flex:1 1 100%;background:#fff;border-radius:14px;padding:10px 12px;margin-top:8px;border:1px solid #ece9f7;">'
-            + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;font-weight:700;color:#716b78;"><span style="background:#f4f1ff;color:#6a5ae0;border-radius:999px;padding:2px 10px;">' + whoIco + ' ' + whoTxt + '</span><span>' + dateTxt + '</span></div>'
-            + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
-            +   '<span style="font-size:14px;font-weight:800;color:#2a2730;">' + lbls[i] + '</span>'
-            +   '<span style="font-size:13px;">' + info[0] + ' ' + info[1] + '</span>'
-            +   '<span style="margin-left:auto;font-size:12.5px;color:#716b78;">最高 <b style="color:#e74c3c">' + Math.round(d.tmax) + '°</b>／最低 <b style="color:#3498db">' + Math.round(d.tmin) + '°</b>／降水 <b>' + prob + '</b></span>'
+            + '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;font-weight:700;color:#716b78;"><span style="background:#f4f1ff;color:#6a5ae0;border-radius:999px;padding:2px 10px;">' + whoIco + ' ' + whoTxt + '</span><span>' + dateTxt + '</span></div>'
+            + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">'
+            +   '<div style="font-size:38px;line-height:1;">' + info[0] + '</div>'
+            +   '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:800;color:#2a2730;">' + lbls[i] + '　<span style="font-size:13px;font-weight:700;color:#716b78;">' + info[1] + '</span></div>'
+            +   '<div style="font-size:12px;color:#716b78;margin-top:2px;">💧降水 <b>' + prob + '</b></div></div>'
+            +   '<div style="text-align:right;line-height:1.1;"><span style="font-size:26px;font-weight:800;color:#e74c3c;">' + Math.round(d.tmax) + '°</span><span style="font-size:15px;font-weight:700;color:#3498db;margin-left:4px;">' + Math.round(d.tmin) + '°</span></div>'
             + '</div>'
-            + '<div style="display:inline-flex;align-items:center;gap:6px;background:' + L.col + '1f;color:' + L.col + ';border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:800;margin-bottom:4px;">' + L.ico + ' ' + L.lv + '</div>'
-            + row('トップス', L.top)
-            + row('羽織り', L.outer)
-            + (L.extra ? row('小物', L.extra) : '')
-            + row('雨具', o.rain, o.rcol)
-            + (o.note ? row('朝晩', o.note, '#8e6a00') : '')
-            + uvRow
-            + extra
+            + '<div style="display:flex;align-items:center;justify-content:center;gap:6px;background:' + L.col + '1f;color:' + L.col + ';border-radius:12px;padding:6px 12px;font-size:15px;font-weight:800;margin-bottom:8px;"><span style="font-size:22px;">' + L.ico + '</span>' + L.lv + '</div>'
+            + tiles + details
             + '</div>';
         }
         if (!cards) return '';
