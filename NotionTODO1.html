@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1209</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1210</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1209</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1210</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -5850,19 +5850,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (_bdEvs.length) {
         const bd = document.createElement('div');
         bd.className = 'allday-item allday-bd';
-        bd.style.cssText = 'flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;background:#fdebf4;border:1.5px solid #cc4d8a8c;border-radius:10px;padding:5px 10px;font-size:12px;';
+        // 2026-12-27 ほかの終日のチップと同じ大きさ（高さ・文字・余白は .allday-item 共通）。名前は「・」でつなぐ
+        bd.style.cssText = 'background:#fdebf4;border:1.5px solid #cc4d8a8c;';
         const hd = document.createElement('span');
-        hd.style.cssText = 'font-weight:700;color:#cc4d8a;flex:none;';
-        hd.textContent = '🎂 誕生日';
+        hd.className = 'allday-title';
+        hd.style.cssText = 'color:#2a2730;';
+        hd.textContent = '🎂 ' + _bdEvs.map(ev => ev.title).join('・');
         bd.appendChild(hd);
-        _bdEvs.forEach(ev => {
-          const sp = document.createElement('span');
-          sp.style.cssText = 'color:#2a2730;font-weight:600;';
-          sp.textContent = ev.title;
-          sp.style.padding = '5px 4px';
-          sp.addEventListener('click', e => { e.stopPropagation(); try { gcalOpenEditExisting(ev); } catch (er) { try { toast('開けませんでした：' + er.message); } catch (e2) {} } });
-          bd.appendChild(sp);
-        });
         // 2026-12-27 枠のどこを押しても反応するように（名前の文字だけでは押せなかった）：1人なら編集シート、複数なら一覧
         bd.style.cursor = 'pointer';
         bd.addEventListener('click', () => {
