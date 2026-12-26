@@ -2845,7 +2845,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1193</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1194</div>
       </div>
     </div>
     <div class="header-right">
@@ -3129,7 +3129,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1193</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1194</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -23075,7 +23075,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
               _calendarId: cal.id,
               _rawStartDate: ev.start?.date || null,
               _rawEndDate: ev.end?.date || null,
-              _recurringId: ev.recurringEventId || null, _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+              _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
             });
             return;
           }
@@ -23105,7 +23105,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
             _calendarId: cal.id,
             _rawStart: ev.start.dateTime,
             _rawEnd: ev.end?.dateTime || ev.start.dateTime,
-            _recurringId: ev.recurringEventId || null, _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+            _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
           });
         });
       } catch(e) { console.error('gcalFetchEvents cal error', cal.id, e); }
@@ -23166,7 +23166,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                   id: ev.id, title: ev.summary || '(タイトルなし)', isAllDay: true,
                   color: cal.color, calendarName: cal.name, calendarId: cal.id, _calendarId: cal.id,
                   _rawStartDate: ev.start.date || null, _rawEndDate: ev.end && ev.end.date || null,
-                  _recurringId: ev.recurringEventId || null, _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+                  _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
                 });
               });
               return;
@@ -23185,7 +23185,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
                 endTime: pad(ee.getHours()) + ':' + pad(ee.getMinutes()),
                 color: cal.color, calendarName: cal.name, calendarId: cal.id, _calendarId: cal.id,
                 _rawStart: ev.start.dateTime, _rawEnd: ev.end && ev.end.dateTime || ev.start.dateTime,
-                _recurringId: ev.recurringEventId || null, _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
+                _recurringId: ev.recurringEventId || null, _evType: ev.eventType || '', _loc: ev.location || '', _desc: ev.description || '', _rem: ev.reminders || null
               });
             });
           });
@@ -24758,6 +24758,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
         } else {
           body.start = { dateTime: body.start.dateTime, timeZone: body.start.timeZone, date: null };
           body.end   = { dateTime: body.end.dateTime,   timeZone: body.end.timeZone,   date: null };
+        }
+        // 誕生日などの特別な予定は、名前・色・通知しか変えられず、別のカレンダーへも移せない（Google の仕様。変更すると400になる）
+        const _special = ev._evType && ev._evType !== 'default';
+        if (_special) {
+          const sb = { summary: body.summary };
+          if (body.reminders) sb.reminders = body.reminders;
+          await gcalApiPatch(ev.calendarId, ev.id, sb);
+          if (gcalEditState.moveTo && gcalEditState.moveTo !== ev.calendarId) alert('誕生日などの特別な予定は、Googleの仕様でカレンダーを変えられません。名前と通知だけ保存しました。');
+          await gcalAfterWrite();
+          try { if (typeof syncGcalEventAlarms === 'function') syncGcalEventAlarms(); } catch(e){}
+          gcalCloseEdit();
+          return;
         }
         await gcalApiPatch(ev.calendarId, ev.id, body);
         // カレンダー（カテゴリ）を変えたときは移動。繰り返しの1回分はシリーズごとでないと移せないので、確認してシリーズを移す
