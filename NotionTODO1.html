@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1212</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1213</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1212</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1213</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -10916,7 +10916,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   //  2026-12-11 ポイント制：その日に終えたタスク（日課・クエスト・カード完成は数えない）ごとにポイントが貯まり、10ptで1枚（上限なし）。
   //  ポイントは翌日へ持ち越さない（余りはその日で消える）。実績が15分以下=2pt／16〜59分=3pt／60分以上=5pt／実績なし=1pt。
   //  数えたタスクIDを覚えておくので、完了を外して付け直しても二重には数えない
-  const STAMP_PT_PER = 10;
+  const STAMP_PT_PER = 6;   // 2026-12-27 10→6（もっと出やすく）
   function stampPtsFor(t) {
     let m = 0;
     try {
@@ -10924,10 +10924,10 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       if (tm) { m = (tm.netMs || 0) / 60000; if (tm.state === 'running' && tm.runningSince) m += (Date.now() - new Date(tm.runningSince).getTime()) / 60000; }
       const mh = parseFloat(t && t['(C)手入力実績時間_out']); if (mh > 0) m = Math.max(m, mh * 60);
     } catch (e) {}
-    if (m >= 60) return 5;
-    if (m > 15) return 3;
-    if (m > 0) return 2;
-    return 1;
+    if (m >= 60) return 8;
+    if (m > 15) return 5;
+    if (m > 0) return 3;
+    return 2;
   }
   // 今日のポイントに足して、10ptごとに1枚出す。{got:出た枚数, left:次の1枚まであと何pt}
   function stampAddPoints(pts, ds) {
@@ -10944,7 +10944,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   window.stampAddPoints = stampAddPoints;
   window.stampAwardedOf = function(ds){ try { return (stampLoad().awarded || {})[ds] || {}; } catch (e) { return {}; } };
-  window.stampPtToday = function(){ try { const a = (stampLoad().awarded || {})[ymd(new Date())] || {}; return { pt: (a.pt || 0) % STAMP_PT_PER, per: STAMP_PT_PER }; } catch (e) { return { pt: 0, per: 10 }; } };
+  window.stampPtToday = function(){ try { const a = (stampLoad().awarded || {})[ymd(new Date())] || {}; return { pt: (a.pt || 0) % STAMP_PT_PER, per: STAMP_PT_PER }; } catch (e) { return { pt: 0, per: STAMP_PT_PER }; } };
   function stampTaskDone(key, dateStr) {
     try {
       key = String(key || '');
@@ -11867,7 +11867,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <div class="${a.main ? 'ok' : 'no'}">${a.main ? '✅' : '⬜'} 継続${f ? '「' + stampEsc(f.name) + '」' : ''}を記録（1枚）</div>
           <div class="${a.bonus ? 'ok' : 'no'}">${a.bonus ? '✅' : '⬜'} 今日の🎠定期をぜんぶ達成（1枚）</div>
           <div class="${a.dc ? 'ok' : 'no'}">${a.dc ? '✅' : '⬜'} 今日のタスク＋定期をぜんぶクリア（1枚）</div>
-          <div class="ok">⭐ タスクのポイント ${a.pt || 0}pt（あと${STAMP_PT_PER - ((a.pt || 0) % STAMP_PT_PER)}ptで1枚・今日 ${a.pg || 0}枚）<br><small style="color:#9a94a0">実績15分以下2pt／16〜59分3pt／60分以上5pt／実績なし1pt。10ptで1枚。余りは明日に持ち越しません</small></div>
+          <div class="ok">⭐ タスクのポイント ${a.pt || 0}pt（あと${STAMP_PT_PER - ((a.pt || 0) % STAMP_PT_PER)}ptで1枚・今日 ${a.pg || 0}枚）<br><small style="color:#9a94a0">実績15分以下3pt／16〜59分5pt／60分以上8pt／実績なし2pt。6ptで1枚。余りは明日に持ち越しません</small></div>
         </div>
       </div>
       <div class="st-card">
