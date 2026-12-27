@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1211</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1212</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1211</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1212</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3603,6 +3603,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <button class="modal-del" id="modalHeaderDelete" onclick="deleteTask()" title="削除" style="display:none;" aria-label="削除">
             <svg class="eic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7v13a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7M10 11v6M14 11v6"/></svg>
           </button>
+          <button class="modal-save" id="modalNowBtn" onclick="saveTaskNow()" style="background:#fff0e5;color:#c46a2e;">今すぐ</button>
           <button class="modal-save" onclick="saveTask()">保存</button>
         </div>
       </div>
@@ -8566,6 +8567,21 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function isAlldayOn() {
     const tog = document.getElementById('alldayToggle');
     return tog && tog.classList.contains('toggle-on');
+  }
+
+  // 2026-12-27 「今すぐ」：今日の今の時刻（5分刻みの切り捨て）で時間指定にして、そのまま保存
+  async function saveTaskNow() {
+    const nm = document.getElementById('taskNameInput');
+    if (!nm || !nm.value.trim()) { if (nm) nm.focus(); return; }
+    const et = editingTaskId ? tasks.find(t => t.id === editingTaskId) : null;
+    if (et && (et._type === 'repeat' || et._type === 'repeat_ended' || et._habitTemplateId)) { alert('定期のタスクは「今すぐ」にできません。'); return; }
+    if (currentTab !== 'time') { const tb = document.querySelectorAll('.modal-tab')[1]; if (tb) switchTab('time', tb, true); }
+    const n = new Date();
+    const hh = String(n.getHours()).padStart(2,'0'), mm = String(Math.floor(n.getMinutes()/5)*5).padStart(2,'0');
+    const d = document.getElementById('timeDateSelect'); if (d) d.value = n.toDateString();
+    const t = document.getElementById('startTimeSelect'); if (t) t.value = hh + ':' + mm;
+    const ad = document.getElementById('alldayToggle'); if (ad && ad.classList.contains('toggle-on')) { ad.classList.remove('toggle-on'); ad.classList.add('toggle-off'); }
+    return saveTask();
   }
 
   async function saveTask() {
