@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1214</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1215</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1214</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1215</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -31703,6 +31703,12 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   function afterEdit(){ try{ if(typeof persistTasks==='function') persistTasks(); }catch(e){} try{ if(typeof notifyTasksChanged==='function') notifyTasksChanged(); }catch(e){} try{ renderTimeline(); renderLater(); }catch(e){} }
   window.dcAct=function(id, act){
     var t=find(id); if(!t) return;
+    if(act==='done'){
+      // 2026-01-01 チェック忘れ：ふりかえりの中で完了にする（コイン・シールは今までの完了と同じ）
+      try{ if(typeof window.toggleTaskDone==='function') window.toggleTaskDone(id); }catch(e){}
+      var t2=find(id); if(t2 && t2['(A)done']){ afterEdit(); doneRow(id, '完了'); }
+      return;
+    }
     if(act==='today'){ moveTo(t, dk()); }
     else if(act==='later'){ t._type='later'; delete t['(A)実行日']; t._localLastEdited=new Date().toISOString(); }
     else if(act==='drop'){ try{ if(typeof deleteTaskById==='function'){ deleteTaskById(id); } else { var i=T().indexOf(t); if(i>=0) tasks.splice(i,1); } }catch(e){} }
@@ -31728,6 +31734,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       pr.list.forEach(function(x){
         var t=x.t, st=String((t['(A)実行日']||{}).start||''), tm=st.length>10?st.slice(11,16).replace(/^0/,''):'終日';
         h+='<div class="dc-row" data-dcid="'+esc(t.id)+'"><div class="dc-name">'+esc(t.name)+'<span>'+dtxt(x.ds)+' '+tm+'</span></div><div class="dc-acts">'
+          +'<button type="button" class="dc-fin" onclick="dcAct(\''+esc(t.id)+'\',\'done\')">完了</button>'
           +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'today\')">今日やる</button>'
           +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'later\')">あとで</button>'
           +'<button type="button" onclick="dcAct(\''+esc(t.id)+'\',\'date\')">日付</button>'
@@ -31784,6 +31791,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   +'#dcReview .dc-row{border:1.5px solid #eee9ec;border-radius:12px;padding:10px;margin-bottom:8px;}#dcReview .dc-row.dc-done{opacity:.55;}'
   +'#dcReview .dc-name{font-size:14px;font-weight:700;color:#2a2730;margin-bottom:8px;}#dcReview .dc-name span{font-size:11px;color:#9a94a0;font-weight:600;margin-left:6px;}'
   +'#dcReview .dc-acts{display:flex;gap:6px;flex-wrap:wrap;}#dcReview .dc-acts button{border:none;background:#f4f1ff;color:#6a5ae0;font-family:inherit;font-size:12.5px;font-weight:800;border-radius:10px;padding:7px 11px;}'
+  +'#dcReview .dc-acts .dc-fin{background:#e7f5ef;color:#3e8c76;}'
   +'#dcReview .dc-acts .dc-drop{background:#f4f1f1;color:#716b78;}#dcReview .dc-lbl{font-size:12.5px;font-weight:800;color:#3e8c76;}'
   +'#dcReview .dc-ok{width:100%;margin-top:8px;border:none;border-radius:12px;background:#8b7cf6;color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:12px;}'
   +'.dc-strip{grid-column:1/-1;width:100%;box-sizing:border-box;background:#fff;border-radius:14px;padding:10px 12px;margin:4px 0 12px;box-shadow:0 1px 3px rgba(40,30,90,.06);}'
