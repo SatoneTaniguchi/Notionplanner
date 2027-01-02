@@ -31801,5 +31801,62 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   try{ var st=document.createElement('style'); st.id='dayclear-v1'; st.textContent=css; document.head.appendChild(st); }catch(e){}
 })();
 </script>
+<!-- 小さな動き（くらしログとおそろい。外すときはこのブロックを消すだけ） -->
+<style>
+.mv-bit{position:fixed;left:0;top:0;z-index:100000;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  button{transition:scale .28s cubic-bezier(.34,1.45,.5,1),transform .12s ease,background-color .2s,color .2s,opacity .2s}
+  button:active:not(:disabled){scale:.93}
+  .mv-shake{animation:mvShake .4s ease}
+  .mv-pop{animation:mvPop .4s cubic-bezier(.34,1.45,.5,1)}
+  .toast.show,.mv-toast{animation:mvPop .4s cubic-bezier(.34,1.45,.5,1)}
+}
+@keyframes mvShake{20%{translate:-9px 0;rotate:-1.2deg}45%{translate:7px 0;rotate:.8deg}70%{translate:-4px 0}}
+@keyframes mvPop{from{scale:.7}}
+</style>
+<script>
+(function(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
+  var OUT='cubic-bezier(.22,.9,.3,1)';
+  function bit(x,y,css,text,frames,ms){
+    var s=document.createElement('span');s.className='mv-bit';s.textContent=text||'';s.style.cssText=css;document.body.appendChild(s);
+    s.animate(frames.map(function(f){return{transform:'translate('+(x+f[0])+'px,'+(y+f[1])+'px) translate(-50%,-50%) scale('+f[2]+')',opacity:f[3]}}),{duration:ms,easing:OUT,fill:'forwards'}).onfinish=function(){s.remove()};
+  }
+  function burst(el){
+    var r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,c=['#e6ff3d','#111','#ff9fb4','#8fdcc3'];
+    for(var i=0;i<12;i++){var a=i/12*Math.PI*2,d=i%2?28:42;bit(x,y,'width:7px;height:7px;border-radius:50%;background:'+c[i%4],'',[[0,0,1,1],[Math.cos(a)*d,Math.sin(a)*d,.2,0]],550)}
+  }
+  function replay(el,n){if(!el)return;el.classList.remove(n);void el.offsetWidth;el.classList.add(n);el.addEventListener('animationend',function(){el.classList.remove(n)},{once:true})}
+  function shown(el){return el&&el.getClientRects().length>0}
+  document.addEventListener('click',function(e){
+    var t=e.target.closest?e.target:null;if(!t)return;
+    // 完了チェック：粒がはじける
+    var chk=t.closest('.task-check:not(.checked),.habit-star:not(.done),.wt-check,.gtd-chk:not(.on)');
+    if(chk)burst(chk);
+    var row=t.closest('.cmain[data-id]'),circ=row&&row.querySelector('.circ');
+    if(circ&&!circ.textContent.trim()){var id=row.getAttribute('data-id');setTimeout(function(){
+      var n=document.querySelector('.cmain[data-id="'+CSS.escape(id)+'"] .circ');if(n&&n.textContent.indexOf('✓')>=0){burst(n);replay(n,'mv-pop')}},60)}
+    var b=t.closest('button');
+    // 削除：首を振る
+    if(b&&/削除|捨て|却下/.test(b.textContent))replay(b.closest('.sheet-body,.modal,li'),'mv-shake');
+    // 下のタブ：アイコンが弾み、画面がふわっと切り替わる
+    var nav=t.closest('.bottom-nav-item,.tabs button[data-tab]');
+    if(nav){
+      replay(nav.querySelector('svg'),'mv-pop');
+      setTimeout(function(){
+        ['view','todoScreen','routineScreen','graphScreen','projectScreen'].forEach(function(i){var v=document.getElementById(i);
+          if(shown(v))v.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:280,easing:OUT})});
+      },0);
+    }
+  },true);
+  // 下から出るシート：開いた瞬間だけ、下からすべり上がる
+  var open=false;
+  new MutationObserver(function(){
+    var s=document.querySelector('.sheet .sheet-body');
+    if(shown(s)){if(!open){open=true;s.animate([{translate:'0 100%'},{translate:'0 0'}],{duration:360,easing:'cubic-bezier(.34,1.25,.5,1)'})}}
+    else open=false;
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','style','class']});
+})();
+</script>
 </body>
 </html>
