@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1215</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1216</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1215</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1216</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -3550,7 +3550,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     </span>
     <span class="nav-label">日課</span>
   </button>
-  -->
   <button class="bottom-nav-item" id="navAtt" onclick="navAttTap()">
     <span class="nav-ico">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -3559,10 +3558,18 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     </span>
     <span class="nav-label">勤怠</span>
   </button>
+  <button class="bottom-nav-item" id="navMore" onclick="navMoreToggle()">
+    <span class="nav-ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>
+      </svg>
+    </span>
+    <span class="nav-label">その他</span>
+  </button>
 </nav>
 
-<!-- 日課タブをもう一度タップで出るメニュー（通知の設定・タイマー・グラフ） -->
-<div id="navMoreMenu" style="display:none;position:fixed;right:56px;bottom:74px;z-index:9300;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.16);padding:6px;min-width:168px;">
+<!-- 下の「その他」タブのメニュー（通知の設定・タイマー・誕生日の一覧・グラフ） -->
+<div id="navMoreMenu" style="display:none;position:fixed;right:8px;bottom:calc(var(--navh, 74px) + 8px);z-index:9750;background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,0.16);padding:6px;min-width:168px;">
   <button onclick="navMoreClose(); openNotifSettings();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;cursor:pointer;font-family:inherit;">
     <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
     通知の設定
@@ -3580,10 +3587,6 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     グラフ
   </button>
   <!-- 勤怠は下のタブに移した（2026-12-03）
-  <button onclick="navMoreClose(); if(window.openAttendanceScreen) openAttendanceScreen();" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;padding:11px 12px;border-radius:12px;font-size:14px;font-weight:600;color:#2a2730;font-family:inherit;cursor:pointer;">
-    <svg viewBox="0 0 24 24" style="width:19px;height:19px;fill:none;stroke:#8b7cf6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-    勤怠
-  </button>
   -->
 </div>
 <div id="navMoreBackdrop" style="display:none;position:fixed;inset:0;z-index:9250;" onclick="navMoreClose()"></div>
@@ -16528,7 +16531,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   window.updateTdyChip = updateTdyChip;
   // タイマーは「もっと」メニューから開くので、ナビ上は日課を点灯させておく
-  function openTimerScreen() { navMoreClose(); closeAppOverlays('timer'); const b = document.getElementById('mzLaunch'); if (b) b.click(); navSetActive('navRoutine'); syncNavHeight(); }
+  function openTimerScreen() { navMoreClose(); closeAppOverlays('timer'); const b = document.getElementById('mzLaunch'); if (b) b.click(); navSetActive('navMore'); syncNavHeight(); }
   // プロジェクトタブ: 全画面オーバーレイが開いていれば閉じてから切り替える
   function navProjectTap() { navMoreClose(); closeAppOverlays(null); switchScreen('project'); }
   function navMoreClose() {
@@ -16541,7 +16544,11 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     if (m) m.style.display = 'block';
     if (bd) bd.style.display = 'block';
   }
-  function navMoreGo(screen) { navMoreClose(); switchScreen(screen); }
+  function navMoreGo(screen) { navMoreClose(); closeAppOverlays(null); switchScreen(screen); }
+  function navMoreToggle() {
+    const m = document.getElementById('navMoreMenu');
+    if (m && m.style.display === 'block') navMoreClose(); else navMoreOpen();
+  }
   // ナビの実寸を --navh に反映（TODO・タイマー画面がナビに被らないように）
   function syncNavHeight() {
     const nav = document.getElementById('bottomNav');
@@ -16556,15 +16563,13 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
 
   // TODO・タイマーもタブのアクティブ表示を他タブと同じ挙動に
   function navSetActive(id) {
-    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAtt'].forEach(x => {
+    ['navTodo','navTdy','navProject','navTimer','navRoutine','navAtt','navMore'].forEach(x => {
       const el = document.getElementById(x);
       if (el) el.classList.toggle('active', x === id);
     });
   }
 
   function navRoutineTap() {
-    const m = document.getElementById('navMoreMenu');
-    const opened = m && m.style.display === 'block';
     // TODO・タイマー・GTDは全画面オーバーレイで、currentScreen が更新されない。
     // 開いている間は「別の画面にいる」と扱い、まず日課に戻す（反応しないように見えるのを防ぐ）
     const overlayOpen = ['tdyOverlay','mzOverlay','gtdOverlay','attOverlay'].some(id => {
@@ -16572,8 +16577,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       return el && el.classList.contains('open');
     });
     if (currentScreen === 'routine' && !overlayOpen) {
-      // 日課画面で、もう一度タップ → タイマー/グラフのメニュー
-      if (opened) navMoreClose(); else navMoreOpen();
+      // 日課画面でもう一度タップしても何もしない（メニューは「その他」タブ）
+      navMoreClose();
       return;
     }
     // 他の画面・オーバーレイ表示中は、まず日課に戻る
@@ -16757,7 +16762,8 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     document.getElementById('navTodo').classList.toggle('active', screen === 'todo');
     // プロジェクトは独立タブになったので、日課と分けて点灯させる
     { const np = document.getElementById('navProject'); if (np) np.classList.toggle('active', screen === 'project'); }
-    document.getElementById('navRoutine').classList.toggle('active', screen === 'routine' || screen === 'graph');
+    document.getElementById('navRoutine').classList.toggle('active', screen === 'routine');
+    document.getElementById('navMore').classList.toggle('active', screen === 'graph');
   }
 
   // ===== プロジェクト画面 =====
@@ -28408,7 +28414,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
   }
   function close(){ $('attOverlay').classList.remove('open'); clearInterval(liveTimer);
     // 勤怠タブの点灯を、いまの画面のタブに戻す
-    try{ var m={todo:'navTodo',routine:'navRoutine',graph:'navRoutine',project:'navProject'}; if(typeof navSetActive==='function' && typeof currentScreen!=='undefined') navSetActive(m[currentScreen]||'navTodo'); }catch(e){}
+    try{ var m={todo:'navTodo',routine:'navRoutine',graph:'navMore',project:'navProject'}; if(typeof navSetActive==='function' && typeof currentScreen!=='undefined') navSetActive(m[currentScreen]||'navTodo'); }catch(e){}
   }
 
   // ============ カレンダー操作 ============
