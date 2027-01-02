@@ -2782,7 +2782,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
       <div class="date-month-year">
         <div class="date-month" id="dateMonth">5月</div>
         <div class="date-year" id="dateYear">2026</div>
-        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1216</div>
+        <div class="date-year" id="buildTag" style="font-size:9px;color:#8b7cf6;font-weight:700;letter-spacing:0.3px;">v1217</div>
       </div>
     </div>
     <div class="header-right">
@@ -3066,7 +3066,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
           <span style="width:22px;height:22px;background:#2a2730;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:900;font-family:serif;">N</span>
           Notion連携
         </span>
-        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1216</span>
+        <span style="font-size:10.5px;color:#bdb7c0;font-weight:600;margin-left:6px;" title="アプリのバージョン">v1217</span>
       </div>
       <button onclick="closeNotionPanel()" style="background:none;border:none;font-size:22px;color:#9a94a0;cursor:pointer;">×</button>
     </div>
@@ -11148,7 +11148,7 @@ body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"
     //  （並びは同期で届いた順だったので、新しいシートが解放済みの中に混ざり、抽選に出てしまっていた）。
     //  解放は「最初の数シート＋1シート集めるごとに次の1つ」なので、後ろに置けば前のシートを集め終わるまでロックのまま。
     //  新しいシートを足したら ST_LATE の末尾にもIDを足す。
-    const ST_LATE = ['monsters1', 'chiikawamint1', 'kuromi1', 'kitty2'];
+    const ST_LATE = ['monsters1', 'chiikawamint1', 'kuromi1', 'kitty2', 'shin1'];
     const late = ST_LATE.map(id => L.find(x => x.id === id)).filter(Boolean);
     return L.filter(x => ST_LATE.indexOf(x.id) < 0).concat(late);
   }
