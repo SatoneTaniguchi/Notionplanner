@@ -6,7 +6,7 @@
 import { kvGet, kvSet } from './gcal.js';
 
 const SEED_URL = 'https://raw.githubusercontent.com/SatoneTaniguchi/Notionplanner/main/sync-worker/seed/';
-const SEED_FILES = ['chiikawa6', 'tamagotchi6', 'tamagotchi2c', 'chiikawaclinic6', 'chiikawaclinicpink4', 'shizukuchan2', 'stitch6', 'purin1', 'kitty1', 'bakery1', 'cinna1', 'hapi1', 'tamagotchi3', 'tamagotchi4c','monsters1','chiikawamint1','kuromi1','kitty2','shin5'];   // 2026-12-26 スティッチのシート（AI切り抜き MobileSAM で輪郭を取り直した版。stitch1〜4 は置き換え）
+const SEED_FILES = ['chiikawa6', 'tamagotchi6', 'tamagotchi2c', 'chiikawaclinic6', 'chiikawaclinicpink4', 'shizukuchan2', 'stitch6', 'purin1', 'kitty1', 'bakery1', 'cinna1', 'hapi1', 'tamagotchi3', 'tamagotchi4c','monsters1','chiikawamint1','kuromi1','kitty2','shin6'];   // 2026-12-26 スティッチのシート（AI切り抜き MobileSAM で輪郭を取り直した版。stitch1〜4 は置き換え）
    //   // 2026-12-11 しずくちゃんのシートを追加   // 2026-12-10 透明なフチを透けさせた版・たまごっちも台紙ごと
 
 function hexBytes(h) { const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
